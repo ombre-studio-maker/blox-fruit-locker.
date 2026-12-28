@@ -364,6 +364,14 @@ footer{max-width:1400px;margin:0 auto;padding:0 24px 30px;color:#75869b;font-siz
 .bflReleaseJournalRow span{flex:1;min-width:160px}
 </style>
 
+
+<style id="bfl-v6-header-fold-style">
+header.bfl-v6-header-collapsed .top{display:none!important}
+#bflV6HeaderToggle{display:block;margin:0 auto 8px;padding:7px 12px;border:1px solid #53677f;border-radius:10px;background:#17283b;color:#edf4ff;font:700 12px/1.2 inherit;cursor:pointer}
+#bflV6HeaderToggle:hover{border-color:#f3bd55}
+@media(max-width:600px){#bflV6HeaderToggle{width:100%;max-width:220px}}
+</style>
+
 </head>
 <body>
 <header><div class="top">
@@ -2346,6 +2354,34 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
 .bfl-social-panel .bfl-owner-block label{display:block;margin:9px 0 4px;color:#b9c9dc;font-size:12px}
 .bfl-social-panel .bfl-owner-block input,.bfl-social-panel .bfl-owner-block textarea,.bfl-social-panel .bfl-owner-block select{width:100%;box-sizing:border-box;background:#0a121d;color:#edf4ff;border:1px solid #34465d;border-radius:9px;padding:10px;font:inherit}
 </style>
+
+<script id="bfl-v6-header-fold">
+(function(){
+  function install(){
+    const header=document.querySelector('header');
+    const top=header&&header.querySelector('.top');
+    if(!header||!top||document.getElementById('bflV6HeaderToggle'))return;
+    const button=document.createElement('button');
+    button.id='bflV6HeaderToggle';
+    button.type='button';
+    button.setAttribute('aria-controls','bflSiteHeaderTop');
+    button.setAttribute('aria-expanded','true');
+    button.textContent='⌃ Réduire la partie supérieure';
+    top.id=top.id||'bflSiteHeaderTop';
+    const apply=collapsed=>{
+      header.classList.toggle('bfl-v6-header-collapsed',collapsed);
+      button.setAttribute('aria-expanded',String(!collapsed));
+      button.textContent=collapsed?'⌄ Déplier la partie supérieure':'⌃ Réduire la partie supérieure';
+    };
+    button.addEventListener('click',()=>apply(!header.classList.contains('bfl-v6-header-collapsed')));
+    header.insertBefore(button,top);
+    apply(false);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
+  else install();
+})();
+</script>
+
 </body></html>
 
 
