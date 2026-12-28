@@ -1612,9 +1612,9 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
       if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
       result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
      }else if(row.action==='publish_v6'&&row.entity_type==='code_release'){
-      const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 ne peut pas être activée tant que toutes les opérations précédentes ne sont pas publiées.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const roleResetResult=await sb.rpc('bfl_owner_reset_non_owner_roles');if(roleResetResult.error)throw roleResetResult.error;
-      const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
-      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});
+      const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 ne peut pas être activée tant que toutes les opérations précédentes ne sont pas publiées.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
+      if(!confirm('La mise en ligne de V6.5 remettra tous les comptes non-Owner au rôle Joueur. Cette action est incluse dans la publication. Continuer ?'))throw new Error('Publication V6.5 annulée avant le changement des rôles.');
+      result=await sb.rpc('bfl_owner_publish_v65',{p_settings:nextSettings});
       if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;window.BFL_REFRESH_HEADER?.();}
      }else if(row.action==='set_user_role'){
       result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});
