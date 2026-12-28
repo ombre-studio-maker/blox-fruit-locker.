@@ -11,12 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply validated site update
-        run: python .github/scripts/apply-bfl-release-tools.py
+      - name: Apply validated countdown and journal interface update
+        run: python .github/scripts/apply-bfl-countdown-journal.py
       - name: Commit and publish
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add index.html
-          git commit -m 'Add owner version journal and update countdown'
+          git commit -m 'Improve permanent countdown and version journal controls'
           git push
