@@ -26,6 +26,8 @@ jobs:
         run: python .github/scripts/apply-bfl-v6-header-fold.py
       - name: Apply YouTubeur and staff mission improvements
         run: python .github/scripts/apply-bfl-creator-staff.py
+      - name: Apply staff-only V5.5 version label
+        run: python .github/scripts/apply-bfl-v55-staff-version.py
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
