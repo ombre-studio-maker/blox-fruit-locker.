@@ -1362,8 +1362,8 @@ elif new_skin_date in s:
 else:
     done.append("skin trade-value check date skipped")
 
-old_skin_value_html = '<div class="skinmeta">Value trade : \${bflFormatTradeValue(skinTrade)}</div>'
-new_skin_value_html = '<div class="skinmeta">Value trade : \${bflFormatTradeValue(skinTrade)}\${name===\\'Gas\\'&&skin.name===\\'Hellfire\\'?\\' · Demande 6/10 · Stable · Vérifiée le 28/12/2026 · <a href="https://bffr.fr/en/value/hellfire-gas" target="_blank" rel="noopener noreferrer">Source BFFR</a>\\':\\'\\'}</div>'
+old_skin_value_html = '<div class="skinmeta">Value trade : ${bflFormatTradeValue(skinTrade)}</div>'
+new_skin_value_html = '<div class="skinmeta">Value trade : ${bflFormatTradeValue(skinTrade)}${name==="Gas"&&skin.name==="Hellfire"?" · Demande 6/10 · Stable · Vérifiée le 28/12/2026 · <a href=\"https://bffr.fr/en/value/hellfire-gas\" target=\"_blank\" rel=\"noopener noreferrer\">Source BFFR</a>":""}</div>'
 if new_skin_value_html not in s and old_skin_value_html in s:
     s=s.replace(old_skin_value_html,new_skin_value_html,1)
     done.append("show Hellfire value, demand, stability and source on the Gas skin card")
