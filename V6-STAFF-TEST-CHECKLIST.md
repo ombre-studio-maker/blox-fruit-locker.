@@ -49,6 +49,18 @@ Tester chaque ligne avec un compte de test distinct. Ne pas modifier les rôles 
 - [ ] Toute action sensible demande une confirmation claire.
 - [ ] Ne pas supprimer, réinitialiser ou modifier de vrais comptes.
 
+## 4 bis. Notifications de publication
+- [ ] Publier une version de test avec un compte Owner et vérifier la création d'une annonce dans le centre de notifications.
+- [ ] Vérifier la réception d'un e-mail sur l'adresse de test vérifiée et la prise en compte des préférences.
+- [ ] Vérifier la réception d'une notification push sur chaque appareil de test ayant accordé son autorisation.
+- [ ] Vérifier qu'aucune notification push n'est envoyée à un appareil qui n'a pas donné son autorisation ou qui s'est désabonné.
+- [ ] Vérifier les audiences : joueur standard, Owner, Admin, Testeur et YouTubeur ne reçoivent que les annonces auxquelles leur rôle leur donne accès.
+- [ ] Vérifier qu'une même publication ne déclenche pas plusieurs envois identiques.
+- [ ] Simuler un échec d'envoi et vérifier le suivi, la journalisation et la reprise contrôlée.
+- [ ] Vérifier que les préférences e-mail et push sont indépendantes.
+- [ ] Vérifier que les adresses e-mail et abonnements push ne sont jamais visibles par d'autres joueurs.
+- [ ] Vérifier les options de désinscription et les règles de consentement.
+
 ## 5. Panneau Admin
 
 - [ ] Consulter les signalements et rapports fictifs.
