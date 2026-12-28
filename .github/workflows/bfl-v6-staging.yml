@@ -22,9 +22,9 @@ jobs:
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
           count = 0
-          for i, match in enumerate(re.finditer(r'<script\\b([^>]*)>(.*?)</script\\s*>', source, re.I | re.S)):
+          for i, match in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)):
               attrs = match.group(1).lower()
-              type_match = re.search(r'type\\s*=\\s*["\\']([^"\\']+)', attrs)
+              type_match = re.search(r'type\s*=\s*["\']([^"\']+)', attrs)
               if type_match and type_match.group(1) not in ("text/javascript", "application/javascript", "module"):
                   continue
               path = Path(f"/tmp/bfl-v6-{i}.js")
