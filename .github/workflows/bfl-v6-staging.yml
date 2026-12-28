@@ -28,7 +28,7 @@ jobs:
         run: python .github/scripts/apply-bfl-v6-header-fold.py
       - name: Apply YouTubeur and staff mission improvements
         run: python .github/scripts/apply-bfl-creator-staff.py
-      - name: Apply V5.6 staff / V5.5 public version labels
+      - name: Apply public V5.6 version labels for all visitors
         run: python .github/scripts/apply-bfl-v55-staff-version.py
       - name: Restore community and trade navigation
         run: python .github/scripts/apply-bfl-social-buttons.py
