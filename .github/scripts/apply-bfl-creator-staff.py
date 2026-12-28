@@ -660,6 +660,20 @@ rep(
 "refresh BFL Live feed on creator publication changes"
 )
 
+
+rep(
+'''<button id="bflNavMessages" type="button">💬 Discussions</button><button id="bflNavNotifications" type="button">🔔 Notifications <span id="bflUnreadCount" hidden aria-label="notifications non lues"></span></button>''',
+'''<button id="bflNavMessages" type="button">💬 Discussions</button><button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavNotifications" type="button">🔔 Notifications <span id="bflUnreadCount" hidden aria-label="notifications non lues"></span></button>''',
+"add BFL Live to the public header"
+)
+
+
+rep(
+'''$('bflNavMessages').onclick=()=>openSocialSafely('messages');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+'''$('bflNavMessages').onclick=()=>openSocialSafely('messages');$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+"wire public BFL Live header navigation"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
