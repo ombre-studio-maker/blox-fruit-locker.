@@ -457,6 +457,40 @@ rep(
 "refresh unread notification badge after role/session refresh"
 )
 
+rep(
+'''<button id="bflNavTrades" type="button">🔁 Trades</button><button id="bflNavPlayers" type="button">👥 Joueurs</button>''',
+'''<button id="bflNavTrades" type="button">🔁 Trades</button><button id="bflNavBuilds" type="button">⚒️ Builds</button><button id="bflNavPlayers" type="button">👥 Joueurs</button>''',
+"add quick access to the private build planner"
+)
+
+rep(
+'''$('bflNavTrades').onclick=()=>openSocialSafely('trades');$('bflNavPlayers').onclick=()=>openSocialSafely('players');''',
+'''$('bflNavTrades').onclick=()=>openSocialSafely('trades');$('bflNavBuilds').onclick=()=>bflOpenBuilds();$('bflNavPlayers').onclick=()=>openSocialSafely('players');''',
+"wire private build planner navigation"
+)
+
+rep(
+'''function header(){''',
+'''function bflOpenBuilds(){
+ const key='bfl_builds_v1_'+(uid()||'local');
+ const items=arr=>Array.isArray(arr)?arr.map(x=>typeof x==='string'?x:x&&x.name).filter(Boolean):[];
+ const options=arr=>'<option value="">Non défini</option>'+items(arr).map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ let builds=[];try{const raw=localStorage.getItem(key);builds=raw?JSON.parse(raw):[];if(!Array.isArray(builds))builds=[];}catch(e){builds=[];}
+ let modal=$('bflBuildsModal');
+ if(!modal){modal=document.createElement('div');modal.id='bflBuildsModal';modal.className='bfl-social-overlay';modal.innerHTML='<section class="bfl-social-panel" role="dialog" aria-modal="true" aria-label="Mes builds"><button type="button" class="bfl-social-close" id="bflBuildsClose">✕ Fermer</button><h2>⚒️ Mes builds</h2><p>Prépare et conserve tes configurations Blox Fruits sur cet appareil. Tes builds restent privés et ne modifient pas ton Locker.</p><div class="bfl-social-grid"><label>Nom du build<input id="bflBuildName" maxlength="60" placeholder="Ex. PvP Dragon"></label><label>Fruit<select id="bflBuildFruit"></select></label><label>Épée<select id="bflBuildSword"></select></label><label>Arme<select id="bflBuildGun"></select></label><label>Style de combat<select id="bflBuildStyle"></select></label><label>Accessoire<select id="bflBuildAccessory"></select></label><label>Race<input id="bflBuildRace" maxlength="40" placeholder="Ta race"></label></div><button type="button" class="primary" id="bflBuildSave">Enregistrer ce build</button><p id="bflBuildStatus" class="bfl-social-muted" aria-live="polite"></p><h3>Builds enregistrés</h3><div id="bflBuildList"></div></section>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show');});}
+ const panel=modal.querySelector('.bfl-social-panel');
+ panel.querySelector('#bflBuildFruit').innerHTML=options((fruits||[]).map(x=>x.name));
+ panel.querySelector('#bflBuildSword').innerHTML=options(gearCatalog.swords);panel.querySelector('#bflBuildGun').innerHTML=options(gearCatalog.guns);panel.querySelector('#bflBuildStyle').innerHTML=options(gearCatalog.styles);panel.querySelector('#bflBuildAccessory').innerHTML=options(gearCatalog.accessories);
+ modal.classList.add('show');panel.querySelector('#bflBuildsClose').onclick=()=>modal.classList.remove('show');
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(builds));return true;}catch(e){panel.querySelector('#bflBuildStatus').textContent='Enregistrement local indisponible sur ce navigateur.';return false;}};
+ const render=()=>{const host=panel.querySelector('#bflBuildList');host.innerHTML=builds.length?builds.map(b=>'<article class="bfl-social-row"><strong>'+esc(b.name)+'</strong><p>'+['Fruit: '+(b.fruit||'—'),'Épée: '+(b.sword||'—'),'Arme: '+(b.gun||'—'),'Style: '+(b.style||'—'),'Accessoire: '+(b.accessory||'—'),'Race: '+(b.race||'—')].map(esc).join(' · ')+'</p><button type="button" data-build-delete="'+esc(b.id)+'">Supprimer</button></article>').join(''):'<p class="bfl-social-muted">Aucun build enregistré pour le moment.</p>';host.querySelectorAll('[data-build-delete]').forEach(button=>button.onclick=()=>{builds=builds.filter(b=>b.id!==button.dataset.buildDelete);if(save())render();});};
+ panel.querySelector('#bflBuildSave').onclick=()=>{const name=panel.querySelector('#bflBuildName').value.trim();if(!name){panel.querySelector('#bflBuildStatus').textContent='Donne un nom à ton build.';return;}const value=id=>panel.querySelector(id).value;builds.unshift({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),name,fruit:value('#bflBuildFruit'),sword:value('#bflBuildSword'),gun:value('#bflBuildGun'),style:value('#bflBuildStyle'),accessory:value('#bflBuildAccessory'),race:panel.querySelector('#bflBuildRace').value.trim()});if(save()){panel.querySelector('#bflBuildStatus').textContent='Build enregistré sur cet appareil.';panel.querySelector('#bflBuildName').value='';render();}};
+ render();
+}
+ function header(){''',
+"add local build planner with saved loadouts"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
