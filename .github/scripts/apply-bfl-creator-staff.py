@@ -847,6 +847,15 @@ dedupe_function('async function bflEventsView(c){',['async function bflRenderEve
 dedupe_function('async function bflRenderEventManager(target){',['async function bflLiveView(c){'])
 print('PATCH_OK deduplicate public feature views')
 
+dedupe_function('async function refreshUnreadNotifications(){',['function refreshHeader(){'])
+dedupe_function('function bflAssistantView(c){',['async function bflEventsView(c){'])
+creator_first=s.find('async function creatorView(c){')
+creator_second=s.find('async function creatorView(c){',creator_first+10)
+if creator_first >= 0 and creator_second > creator_first:
+    s=s[:creator_first]+s[creator_second:]
+s=s.replace("else if(tab==='creator')await creatorView(c);",'',1)
+print('PATCH_OK remove obsolete community creator tab and deduplicate helpers')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
