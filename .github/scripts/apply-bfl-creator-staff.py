@@ -1599,6 +1599,24 @@ v65_replace(
 "make V6.5 role reset and public version switch atomic with a second explicit Owner confirmation"
 )
 
+
+v65_replace(
+"""   const publicVersion=settings.v6_public_enabled===true?(settings.site_version||'V6.5'):(settings.public_version||'v5.5');""",
+"""   const privateStaffVersion=typeof hasPanelAccess==='function'&&(hasPanelAccess('owner')||hasPanelAccess('admin')||hasPanelAccess('testeur')||hasPanelAccess('youtubeur'));
+   const publicVersion=settings.v6_public_enabled===true?(settings.site_version||'V6.5'):(privateStaffVersion?'V6.5':(settings.public_version||'V5.5'));""",
+"show private V6.5 to authorized staff and keep V5.5 for regular players"
+)
+v65_replace(
+"""version=versionMatch?versionMatch[0].replace(/\\s+/g,''):rawVersion.trim()""",
+"""version=versionMatch?versionMatch[0].replace(/\\s+/g,'').toUpperCase():rawVersion.trim().toUpperCase()""",
+"normalize all visible site version labels to uppercase V notation"
+)
+v65_replace(
+"""window.BFL_CAN_EDIT_IMAGES=hasPanelAccess('admin')||hasPanelAccess('owner');bflRefreshImagePermissionUI();bflRefreshReleaseAccess();const soonest=""",
+"""window.BFL_CAN_EDIT_IMAGES=hasPanelAccess('admin')||hasPanelAccess('owner');bflRefreshImagePermissionUI();bflRefreshReleaseAccess();bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();const soonest=""",
+"refresh role-specific version labels after the authenticated role is loaded"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
