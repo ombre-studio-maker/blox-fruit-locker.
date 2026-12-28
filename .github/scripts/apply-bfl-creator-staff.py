@@ -919,6 +919,56 @@ while event_manager_call+event_manager_call in s:
     s=s.replace(event_manager_call+event_manager_call,event_manager_call)
 print("PATCH_OK deduplicate event manager mounting")
 
+
+# Keep owner-created catalog drafts in the Owner-only queue and publish them only there.
+rep(
+'''const {error}=await sb.from(BFL_QUEUE_TABLE).update({payload,expires_at:bflQueueExpiry('admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
+'''const {error}=await sb.from(BFL_QUEUE_TABLE).update({scope:isPermanentOwner()?'owner':'admin',payload,expires_at:bflQueueExpiry(isPermanentOwner()?'owner':'admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
+"keep catalog edits in the creator's authorized queue"
+)
+rep(
+'''merged.queue_id=await bflQueueInsert('admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
+'''merged.queue_id=await bflQueueInsert(isPermanentOwner()?'owner':'admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
+"route Owner catalog edits to the Owner queue"
+)
+rep(
+'''const rows=await bflFetchQueue('admin');
+  for(const r of rows){
+   if(r.entity_type!=='catalog')continue;''',
+'''const [adminRows,ownerRows]=await Promise.all([bflFetchQueue('admin'),bflFetchQueue('owner')]);const rows=[...adminRows,...ownerRows];
+  for(const r of rows){
+   if(r.entity_type!=='catalog')continue;''',
+"load catalog drafts from both role queues"
+)
+rep(
+'''<button type="button" class="primary" data-queue-publish="owner">Publier les modifications Owner des 7 derniers jours</button>''',
+'''<button type="button" class="primary" data-queue-publish="owner">Mettre en ligne les modifications des 7 derniers jours</button>''',
+"label the Owner publication action clearly"
+)
+rep(
+'''     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+'''     }else if(row.entity_type==='catalog'&&['upsert','delete'].includes(row.action)){
+      let image_url=p.image_url||null;
+      if(p.imageData){const clean=(p.imageName||'image.png').normalize('NFD').replace(/[\\\\u0300-\\\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');const path='catalog/'+Date.now()+'-'+clean;const blob=dataURLToBlob(p.imageData);const up=await sb.storage.from('locker images').upload(path,blob,{upsert:false,contentType:blob.type||'image/png'});if(up.error)throw up.error;image_url=path;}
+      if(row.action==='delete'){const del=await sb.from('locker_catalog').delete().eq('id',row.entity_id);if(del.error)throw del.error;if(image_url&&String(image_url).startsWith('catalog/'))await sb.storage.from('locker images').remove([image_url]);}
+      else{const catalogPayload={category:p.category,name:p.name,image_url,data:p.data||{},updated_at:new Date().toISOString()};const saved=p.id?await sb.from('locker_catalog').update(catalogPayload).eq('id',p.id):await sb.from('locker_catalog').insert(catalogPayload);if(saved.error)throw saved.error;}
+      result={error:null};
+     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+"support Owner publication of queued catalog changes"
+)
+rep(
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false;''',
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
+"keep the YouTubeur panel separate from Admin access"
+)
+rep(
+'''const isOwner=role==='owner',isStaff=['owner','admin'].includes(role),isCreator=role==='youtubeur'||isOwner;''',
+'''const isOwner=role==='owner',isStaff=false,isCreator=role==='youtubeur'||isOwner;''',
+"remove mission creation and assignment from the YouTubeur panel"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
