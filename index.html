@@ -364,6 +364,13 @@ footer{max-width:1400px;margin:0 auto;padding:0 24px 30px;color:#75869b;font-siz
 .bflReleaseJournalRow span{flex:1;min-width:160px}
 </style>
 
+<style id="bfl-v6-header-fold-style">
+header.bfl-v6-header-collapsed .top{display:none!important}
+#bflV6HeaderToggle{display:block;margin:0 auto 8px;padding:7px 12px;border:1px solid #53677f;border-radius:10px;background:#17283b;color:#edf4ff;font:700 12px/1.2 inherit;cursor:pointer}
+#bflV6HeaderToggle:hover{border-color:#f3bd55}
+@media(max-width:600px){#bflV6HeaderToggle{width:100%;max-width:220px}}
+</style>
+
 </head>
 <body>
 <header><div class="top">
@@ -2214,7 +2221,7 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
   const dateLabel=v=>v?new Date(v).toLocaleString('fr-FR'):'Aucune date limite';
   const statusLabel=v=>v==='approved'?'Validée':v==='rejected'?'À corriger':'En attente';
   const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be');}catch(e){return false;}};
-  let html='<h3>Programme partenaire YouTubeur</h3><p>Choisis une nouveauté à présenter, réalise une vidéo, puis envoie son lien. Après vérification par l’équipe, la récompense prévue pour la mission sera ajoutée à tes récompenses.</p>'+
+  let html='<h3>Programme partenaire YouTubeur</h3><p>Choisis une nouveauté à présenter, réalise une vidéo, puis envoie son lien. Après vérification par l’équipe, la mission validée et sa récompense prévue apparaîtront dans ton historique.</p>'+
    '<div class="bfl-social-grid"><div class="bfl-social-row"><strong>'+missions.filter(x=>x.is_active).length+'</strong><div class="bfl-social-muted">Missions disponibles</div></div><div class="bfl-social-row"><strong>'+pending.length+'</strong><div class="bfl-social-muted">En attente</div></div><div class="bfl-social-row"><strong>'+approved.length+'</strong><div class="bfl-social-muted">Missions validées</div></div></div>';
   if(isCreator)html+='<section class="bfl-owner-block"><h4>Mon profil partenaire</h4><label>Chaîne YouTube</label><input id="bflCreatorChannel" type="url" maxlength="300" placeholder="https://www.youtube.com/@MaChaine" value="'+esc(profile.channel_url)+'"><label>Présentation de ma chaîne</label><textarea id="bflCreatorBio" maxlength="500" rows="3" placeholder="Présente ta chaîne…">'+esc(profile.bio)+'</textarea><label>Vidéo mise en avant</label><input id="bflCreatorFeatured" type="url" maxlength="300" placeholder="https://youtu.be/…" value="'+esc(profile.featured_video_url)+'"><button class="primary" id="bflCreatorSave">Enregistrer mon profil</button><p id="bflCreatorProfileStatus" class="bfl-social-muted" aria-live="polite"></p></section>';
   if(isStaff)html+='<section class="bfl-owner-block"><h4>Créer une mission de présentation</h4><label>Titre de la nouveauté</label><input id="bflMissionTitle" maxlength="120" placeholder="Ex. Présenter la nouvelle collection"><label>Description</label><textarea id="bflMissionDescription" maxlength="2000" rows="3" placeholder="Explique ce qui vient de sortir…"></textarea><label>Éléments obligatoires à présenter</label><textarea id="bflMissionRequirements" maxlength="2000" rows="3" placeholder="Liste les points à montrer dans la vidéo…"></textarea><label>Récompense prévue</label><input id="bflMissionReward" maxlength="120" placeholder="Ex. Badge Créateur partenaire"><label>Détails de la récompense</label><textarea id="bflMissionRewardDetails" maxlength="1000" rows="2" placeholder="Décris la récompense…"></textarea><label>Date limite (facultative)</label><input id="bflMissionDue" type="datetime-local"><button class="primary" id="bflMissionCreate">Publier la mission</button><p id="bflMissionCreateStatus" class="bfl-social-muted" aria-live="polite"></p></section><section class="bfl-owner-block"><h4>Gestion des missions</h4><div id="bflMissionManager"></div></section><section class="bfl-owner-block"><h4>Vidéos envoyées à vérifier</h4><div id="bflMissionReviews"></div></section>';
@@ -2346,6 +2353,33 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
 .bfl-social-panel .bfl-owner-block label{display:block;margin:9px 0 4px;color:#b9c9dc;font-size:12px}
 .bfl-social-panel .bfl-owner-block input,.bfl-social-panel .bfl-owner-block textarea,.bfl-social-panel .bfl-owner-block select{width:100%;box-sizing:border-box;background:#0a121d;color:#edf4ff;border:1px solid #34465d;border-radius:9px;padding:10px;font:inherit}
 </style>
+<script id="bfl-v6-header-fold">
+(function(){
+  function install(){
+    const header=document.querySelector('header');
+    const top=header&&header.querySelector('.top');
+    if(!header||!top||document.getElementById('bflV6HeaderToggle'))return;
+    const button=document.createElement('button');
+    button.id='bflV6HeaderToggle';
+    button.type='button';
+    button.setAttribute('aria-controls','bflSiteHeaderTop');
+    button.setAttribute('aria-expanded','true');
+    button.textContent='⌃ Réduire la partie supérieure';
+    top.id=top.id||'bflSiteHeaderTop';
+    const apply=collapsed=>{
+      header.classList.toggle('bfl-v6-header-collapsed',collapsed);
+      button.setAttribute('aria-expanded',String(!collapsed));
+      button.textContent=collapsed?'⌄ Déplier la partie supérieure':'⌃ Réduire la partie supérieure';
+    };
+    button.addEventListener('click',()=>apply(!header.classList.contains('bfl-v6-header-collapsed')));
+    header.insertBefore(button,top);
+    apply(false);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
+  else install();
+})();
+</script>
+
 </body></html>
 
 
