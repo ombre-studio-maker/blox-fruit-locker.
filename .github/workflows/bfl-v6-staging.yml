@@ -6,6 +6,7 @@ on:
       - .github/scripts/apply-bfl-v6-header-fold.py
       - .github/scripts/apply-bfl-creator-staff.py
       - .github/scripts/apply-bfl-v55-staff-version.py
+      - .github/scripts/apply-bfl-social-buttons.py
       - .github/workflows/bfl-v6-staging.yml
   workflow_dispatch:
 permissions:
@@ -28,6 +29,8 @@ jobs:
         run: python .github/scripts/apply-bfl-creator-staff.py
       - name: Apply V5.6 staff / V5.5 public version labels
         run: python .github/scripts/apply-bfl-v55-staff-version.py
+      - name: Restore community and trade navigation
+        run: python .github/scripts/apply-bfl-social-buttons.py
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
