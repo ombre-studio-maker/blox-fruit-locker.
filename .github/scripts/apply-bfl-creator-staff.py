@@ -312,6 +312,12 @@ rep(
 "upgrade tester panel with per-feature test checklist and structured feedback"
 )
 
+rep(
+'''renderStaffPresence();bflRefreshReleaseAccess();}''',
+'''renderStaffPresence();}''',
+"avoid cross-module release refresh reference during panel initialization"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
