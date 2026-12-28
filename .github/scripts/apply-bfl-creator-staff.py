@@ -419,6 +419,37 @@ rep(
 "route trade status changes through the validated Supabase RPC"
 )
 
+rep(
+'''<button id="bflNavMessages" type="button">💬 Discussions</button><button id="bflNavTrades" type="button">🔁 Trades</button>''',
+'''<button id="bflNavMessages" type="button">💬 Discussions</button><button id="bflNavNotifications" type="button">🔔 Notifications <span id="bflUnreadCount" hidden aria-label="notifications non lues"></span></button><button id="bflNavTrades" type="button">🔁 Trades</button>''',
+"add direct notification navigation and unread badge"
+)
+
+rep(
+'''$('bflNavMessages').onclick=()=>openSocialSafely('messages');$('bflNavTrades').onclick=()=>openSocialSafely('trades');''',
+'''$('bflNavMessages').onclick=()=>openSocialSafely('messages');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');$('bflNavTrades').onclick=()=>openSocialSafely('trades');''',
+"wire notification quick navigation"
+)
+
+rep(
+'''await openSocial(tab);}catch(error){console.error('Ouverture communautaire impossible',error);''',
+'''await openSocial(tab);refreshUnreadNotifications();}catch(error){console.error('Ouverture communautaire impossible',error);''',
+"refresh notification count after opening community"
+)
+
+rep(
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;''',
+'''async function refreshUnreadNotifications(){const badge=$('bflUnreadCount');if(!badge)return;if(!signed()||!uid()){badge.hidden=true;badge.textContent='';return;}const {count,error}=await sb.from('bfl_notifications').select('id',{count:'exact',head:true}).eq('user_id',uid()).is('read_at',null);if(error){badge.hidden=true;badge.textContent='';return;}badge.textContent=count?String(count):'';badge.hidden=!count;}
+ function refreshHeader(){if(!$('bflHeaderActions'))return;''',
+"add unread notification counter"
+)
+
+rep(
+'''await notificationsView(c)}''',
+'''await notificationsView(c);refreshUnreadNotifications()}''',
+"refresh unread badge after marking a notification read"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
