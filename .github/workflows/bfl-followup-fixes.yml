@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/bfl-followup-fixes.yml
-      - .github/scripts/apply-bfl-countdown-journal.py
+      - .github/scripts/apply-bfl-release-anchor.py
 permissions:
   contents: write
 jobs:
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply validated countdown and journal interface
-        run: python .github/scripts/apply-bfl-countdown-journal.py
+      - name: Fix Owner settings anchor
+        run: python .github/scripts/apply-bfl-release-anchor.py
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
@@ -37,5 +37,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add index.html
-          git commit -m 'Improve permanent countdown and version journal controls'
+          git commit -m 'Fix Owner release settings navigation target'
           git push
