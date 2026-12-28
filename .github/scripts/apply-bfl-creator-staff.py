@@ -1055,7 +1055,7 @@ rep(
 )
 rep(
 '''<section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
-'''<section class="bfl-owner-block" style="display:\${window.BFL_V6_PUBLIC===true||role==='owner'?'block':'none'};margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
+'''<section class="bfl-owner-block" style="display:${window.BFL_V6_PUBLIC===true||role==='owner'?'block':'none'};margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
 "hide the V6 trade comparator until publication"
 )
 rep(
@@ -1078,8 +1078,9 @@ rep(
      }else if(row.action==='set_user_role'){''',
 "make the Owner publication button release V6 only after queued changes are processed"
 )
-const assistantHandler="$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');";
-while(s.count(assistantHandler)>1)s=s.replace(assistantHandler,'',1);
+assistant_handler="$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');"
+while s.count(assistant_handler)>1:
+    s=s.replace(assistant_handler,'',1)
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
