@@ -4,6 +4,7 @@ on:
     branches: [v6-xxl-staging]
     paths:
       - .github/scripts/apply-bfl-v6-header-fold.py
+      - .github/scripts/apply-bfl-creator-staff.py
       - .github/workflows/bfl-v6-staging.yml
   workflow_dispatch:
 permissions:
@@ -15,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Apply V6 header fold
         run: python .github/scripts/apply-bfl-v6-header-fold.py
+      - name: Apply YouTubeur and staff mission improvements
+        run: python .github/scripts/apply-bfl-creator-staff.py
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
@@ -42,5 +45,5 @@ jobs:
             echo "No site changes"
             exit 0
           fi
-          git commit -m 'V6 staging: add collapsible upper header'
+          git commit -m 'V6 staging: apply header and staff panel improvements'
           git push
