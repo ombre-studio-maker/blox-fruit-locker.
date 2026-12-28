@@ -912,6 +912,13 @@ while s.count(assistant_branch)>1:
     s=s.replace(assistant_branch,'',1)
 print("PATCH_OK normalize duplicate assistant and events navigation")
 
+
+# deduplicate event manager mounting; each staff panel gets exactly one calendar manager
+event_manager_call="await bflRenderEventManager(target);"
+while event_manager_call+event_manager_call in s:
+    s=s.replace(event_manager_call+event_manager_call,event_manager_call)
+print("PATCH_OK deduplicate event manager mounting")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
