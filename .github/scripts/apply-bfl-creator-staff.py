@@ -1442,6 +1442,44 @@ elif account_view_code in s:
 else:
     done.append("Account sections skipped: renderAuth boundary changed")
 
+
+# V6.5 follow-up: account sections and all staff-panel categories fold independently.
+def rep_v65(old,new,label):
+    global s
+    if new in s:
+        done.append(label+" (already applied)")
+    elif old in s:
+        s=s.replace(old,new,1)
+        done.append(label)
+    else:
+        done.append(label+" (skipped: source pattern changed)")
+
+rep_v65(
+"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\\n  if(scope)q=q.eq('scope',scope);",
+"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\\n  if(scope)q=q.eq('scope',scope);\\n  if(scope==='owner')q=q.eq('owner_decision','pending');",
+"hide assistant-managed Owner work from the Owner decision queue"
+)
+rep_v65(
+"  accountVersionBlock.className='bflCloudSection';\\n  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3>",
+"  accountVersionBlock.className='bflCloudSection bfl-owner-block';\\n  accountVersionBlock.innerHTML='<h4>Versions et fonctionnalités</h4>",
+"make Account version history an independent collapsible category"
+)
+rep_v65(
+"  accountFeedbackBlock.className='bflCloudSection';\\n  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3>",
+"  accountFeedbackBlock.className='bflCloudSection bfl-owner-block';\\n  accountFeedbackBlock.innerHTML='<h4>Retours et signalements</h4>",
+"make Account feedback and reports an independent collapsible category"
+)
+rep_v65(
+"['bflOwnerArea','bflAdminArea','bflCatalogArea'].forEach(id=>{",
+"['bflOwnerArea','bflAdminArea','bflCatalogArea','bflEarlyAccessArea','bflYouTubeurArea','bflAuthArea'].forEach(id=>{",
+"fold every independent category in Owner, Admin, Tester, YouTubeur and Account interfaces"
+)
+rep_v65(
+"['bflOwnerArea','bflAdminArea','bflCatalogArea'].forEach(id=>{const area=$id(id);if(area)bflV21PanelObserver.observe(area,{childList:true,subtree:true});});",
+"['bflOwnerArea','bflAdminArea','bflCatalogArea','bflEarlyAccessArea','bflYouTubeurArea','bflAuthArea'].forEach(id=>{const area=$id(id);if(area)bflV21PanelObserver.observe(area,{childList:true,subtree:true});});",
+"observe all account and staff interfaces for new collapsible categories"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
