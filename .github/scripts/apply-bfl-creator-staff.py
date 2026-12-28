@@ -1155,13 +1155,6 @@ rep(
 "avoid cross-script refreshHeader failure after successful V6 publication"
 )
 rep(
-'''const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};''',
-'''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 ne peut pas être activée tant que toutes les opérations précédentes ne sont pas publiées.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};''',
-"refuse to activate V6 while another Owner queue item is unresolved"
-)
-
-
-rep(
 '''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
 '''const tickCountdown=()=>{countdown.hidden=false;const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
 "keep the approved V5.5 public countdown visible independently of V6"
