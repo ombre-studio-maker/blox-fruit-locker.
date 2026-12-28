@@ -1554,132 +1554,19 @@ v65_replace(
 
 # V6.5 completion: Account profile/privacy, permanent self-deletion, Tester history,
 # YouTubeur publication statistics, and remove duplicate history/feedback from Tester UI.
-v65_replace(
-"""  const accountVersionBlock=document.createElement('section');""",
-"""  const accountProfileBlock=document.createElement('section');
+if "const accountProfileBlock=document.createElement('section')" in s:
+    done.append("restore the Account profile and privacy category using the existing secure profile editor (already applied)")
+elif "  const accountVersionBlock=document.createElement('section');" in s:
+    s=s.replace("  const accountVersionBlock=document.createElement('section');", """  const accountProfileBlock=document.createElement('section');
   accountProfileBlock.className='bflCloudSection bfl-owner-block';
   accountProfileBlock.innerHTML='<h4>Profil joueur et confidentialité</h4><div id="bflAccountProfile">Chargement du profil…</div>';
   area.append(accountProfileBlock);
   const accountProfileHost=$id('bflAccountProfile');
   if(accountProfileHost&&typeof profileView==='function')profileView(accountProfileHost).catch(error=>{accountProfileHost.textContent='Profil indisponible : '+(error?.message||error);});
-  const accountVersionBlock=document.createElement('section');""",
-"restore the Account profile and privacy category using the existing secure profile editor"
-)
-
-v65_replace(
-"""  }
- 
- }
- async function loadRole(){""",
-"""  }
-  const accountDeleteBlock=document.createElement('section');
-  accountDeleteBlock.className='bflCloudSection bfl-owner-block';
-  accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
-  area.append(accountDeleteBlock);
-  const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');
-  if(currentRole==='owner'){accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Le compte Owner ne peut pas être supprimé depuis cette interface.';}
-  else accountDeleteButton.onclick=async()=>{
-   if(!confirm('Confirmer la suppression définitive de ton compte et de ses données ? Cette action est irréversible.'))return;
-   const typed=prompt('Pour confirmer, écris exactement : SUPPRIMER MON COMPTE');
-   if(typed!=='SUPPRIMER MON COMPTE'){accountDeleteStatus.textContent='Confirmation incorrecte. Aucune suppression effectuée.';return;}
-   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Suppression sécurisée en cours…';
-   try{
-    const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});
-    if(error)throw error;
-    if(data?.error)throw new Error(data.error);
-    accountDeleteStatus.textContent='Compte supprimé définitivement.';
-    await sb.auth.signOut();
-    area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';
-   }catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}
-  };
- 
- }
- async function loadRole(){""",
-"add double-confirmed permanent self-deletion in Account; protect the Owner account"
-)
-
-v65_replace(
-"""<div class="bfl-owner-block"><h4>Versions et fonctionnalités</h4><div id="bflEarlyVersionHistory">Chargement du journal des versions…</div><hr><h4>Préversions et fonctionnalités en test</h4><div id="bflEarlyReleaseList">Chargement…</div></div>
-    <div class="bfl-owner-block"><h4>Retours et signalements</h4><div id="bflEarlyFeedbackList">Chargement des retours de préversion…</div><hr><h4>Tickets de support</h4><div id="bflEarlySupportList">Chargement…</div><hr><h4>Signalements de joueurs</h4><div id="bflEarlyReportsList">Chargement…</div></div>""",
-"""<div class="bfl-owner-block"><h4>Préversions et fonctionnalités en test</h4><div id="bflEarlyReleaseList">Chargement…</div></div>
-    <div class="bfl-owner-block" hidden><h4>Versions et fonctionnalités</h4><div id="bflEarlyVersionHistory"></div></div>
-    <div class="bfl-owner-block" hidden><h4>Retours et signalements</h4><div id="bflEarlyFeedbackList"></div><hr><h4>Tickets de support</h4><div id="bflEarlySupportList"></div><hr><h4>Signalements de joueurs</h4><div id="bflEarlyReportsList"></div></div>""",
-"move version history and feedback/report categories out of Tester panel; keep them in Account"
-)
-
-v65_replace(
-"""    const host=$id('bflTesterReleases');
-    const {data:releases,error}=await sb.from('bfl_early_access_releases')""",
-"""    const host=$id('bflTesterReleases');
-    const testerHistory=document.createElement('section');testerHistory.className='bfl-owner-block';testerHistory.innerHTML='<h4>Historique de mes tests</h4><div id="bflTesterHistory">Chargement…</div>';area.append(testerHistory);
-    const testerHistoryHost=$id('bflTesterHistory');
-    const {data:myReports,error:myReportsError}=await sb.from('bfl_early_access_feedback').select('feedback_type,message,status,created_at').eq('user_id',currentSession.user.id).order('created_at',{ascending:false}).limit(50);
-    if(testerHistoryHost){if(myReportsError)testerHistoryHost.textContent='Historique indisponible : '+myReportsError.message;else if(!myReports?.length)testerHistoryHost.textContent='Aucun compte-rendu envoyé pour le moment.';else{testerHistoryHost.replaceChildren();for(const report of myReports){const card=document.createElement('article');card.style.cssText='padding:8px 0;border-bottom:1px solid #2a3c52';const heading=document.createElement('strong');heading.textContent=(report.feedback_type||'retour').toUpperCase()+' · '+({new:'Nouveau',in_progress:'En cours',resolved:'Traité'}[report.status]||report.status);const meta=document.createElement('small');meta.textContent=' · '+new Date(report.created_at).toLocaleString('fr-FR');const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=report.message;card.append(heading,meta,body);testerHistoryHost.append(card);}}}
-    const {data:releases,error}=await sb.from('bfl_early_access_releases')""",
-"add a personal history of submitted tester reports"
-)
-
-v65_replace(
-"""'<div class="bfl-social-grid"><div class="bfl-social-row"><strong>'+missions.filter(x=>x.is_active).length+'</strong><div class="bfl-social-muted">Missions disponibles</div></div><div class="bfl-social-row"><strong>'+pending.length+'</strong><div class="bfl-social-muted">En attente</div></div><div class="bfl-social-row"><strong>'+approved.length+'</strong><div class="bfl-social-muted">Missions validées</div></div></div>';""",
-"""'<div class="bfl-social-grid"><div class="bfl-social-row"><strong>'+missions.filter(x=>x.is_active).length+'</strong><div class="bfl-social-muted">Missions disponibles</div></div><div class="bfl-social-row"><strong>'+pending.length+'</strong><div class="bfl-social-muted">En attente</div></div><div class="bfl-social-row"><strong>'+approved.length+'</strong><div class="bfl-social-muted">Missions validées</div></div><div class="bfl-social-row"><strong>'+creatorPosts.length+'</strong><div class="bfl-social-muted">Publications personnelles</div></div></div>';""",
-"add a publication counter to the YouTubeur dashboard"
-)
-
-v65_replace(
-"""const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};""",
-"""const roleResetResult=await sb.rpc('bfl_owner_reset_non_owner_roles');if(roleResetResult.error)throw roleResetResult.error;
-      const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};""",
-"stage the requested non-Owner role reset as a guarded step of the explicit V6.5 Owner release"
-)
-
-v65_replace(
-"""const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version')+(entry.title?' · '+entry.title:'');card.append(heading);""",
-"""const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version').toUpperCase()+(entry.title?' · '+entry.title:'');card.append(heading);""",
-"display version labels consistently as uppercase V numbers"
-)
-
-v65_replace(
-"""   accountHistory.replaceChildren();
-   if(!entries.length)accountHistory.textContent='Aucune version enregistrée.';""",
-"""   accountHistory.replaceChildren();
-   const historyNotice=document.createElement('p');historyNotice.className='bfl-social-muted';historyNotice.textContent='Historique reconstitué à partir des versions réellement documentées. Les numéros absents ne sont pas inventés.';accountHistory.append(historyNotice);
-   if(!entries.length)accountHistory.textContent='Aucune version enregistrée.';""",
-"explain that only documented version numbers are listed"
-)
-
-
-
-
-v65_replace(
-"""  const accountVersionBlock=document.createElement('section');""",
-"""  const accountDeleteBlock=document.createElement('section');
-  accountDeleteBlock.className='bflCloudSection bfl-owner-block';
-  accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
-  area.append(accountDeleteBlock);
-  const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');
-  if(currentRole==='owner'){accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Le compte Owner ne peut pas être supprimé depuis cette interface.';}
-  else accountDeleteButton.onclick=async()=>{
-   if(!confirm('Confirmer la suppression définitive de ton compte et de ses données ? Cette action est irréversible.'))return;
-   const typed=prompt('Pour confirmer, écris exactement : SUPPRIMER MON COMPTE');
-   if(typed!=='SUPPRIMER MON COMPTE'){accountDeleteStatus.textContent='Confirmation incorrecte. Aucune suppression effectuée.';return;}
-   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Suppression sécurisée en cours…';
-   try{const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});if(error)throw error;if(data?.error)throw new Error(data.error);accountDeleteStatus.textContent='Compte supprimé définitivement.';await sb.auth.signOut();area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';}
-   catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}
-  };
-  const accountVersionBlock=document.createElement('section');""",
-"add double-confirmed permanent self-deletion in Account; protect the Owner account"
-)
-
-
-v65_replace(
-"""const roleResetResult=await sb.rpc('bfl_owner_reset_non_owner_roles');if(roleResetResult.error)throw roleResetResult.error;
-      const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
-      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});""",
-"""const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
-      if(!confirm('La mise en ligne de V6.5 remettra tous les comptes non-Owner au rôle Joueur. Cette action est incluse dans la publication. Continuer ?'))throw new Error('Publication V6.5 annulée avant le changement des rôles.');
-      result=await sb.rpc('bfl_owner_publish_v65',{p_settings:nextSettings});""",
-"make V6.5 role reset and public version switch atomic with a second explicit Owner confirmation"
-)
+  const accountVersionBlock=document.createElement('section');""",1)
+    done.append("restore the Account profile and privacy category using the existing secure profile editor")
+else:
+    done.append("Account profile category skipped: source marker changed")
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
