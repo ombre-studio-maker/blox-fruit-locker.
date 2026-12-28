@@ -1176,21 +1176,22 @@ rep(
 
 
 # V6.5: deduplicate built-in version history after all source replacements.
-match = re.search(r"(const BFL_VERSION_NOTES=\\[)(.*?)(\\];)", s, re.S)
-if match:
-    seen_versions=set()
-    kept=[]
-    for line in match.group(2).splitlines():
-        vm=re.match(r"\\s*\\{v:'([^']+)'", line)
-        if vm and vm.group(1) in seen_versions:
-            continue
-        if vm:
-            seen_versions.add(vm.group(1))
-        kept.append(line)
-    s=s[:match.start(2)]+"\\n".join(kept)+s[match.end(2):]
-    done.append("deduplicate version journal entries")
-
+start=s.find('const BFL_VERSION_NOTES=[')
+if start >= 0:
+    end=s.find('];',start)
+    if end >= 0:
+        lines=s[start:end+2].splitlines()
+        seen_versions=set()
+        kept=[]
+        for line in lines:
+            stripped=line.lstrip()
+            if stripped.startswith("{v:'"):
+                version=stripped.split("'",2)[1]
+                if version in seen_versions:
+                    continue
+                seen_versions.add(version)
+            kept.append(line)
+        s=s[:start]+chr(10).join(kept)+s[end+2:]
+        done.append('deduplicate version journal entries')
 p.write_text(s,encoding="utf-8")
-print("PATCH_OK",done)
-
 print("PATCH_OK",done)
