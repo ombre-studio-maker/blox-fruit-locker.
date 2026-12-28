@@ -1,0 +1,41 @@
+name: Blox Fruits Locker follow-up fixes
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/bfl-followup-fixes.yml
+      - .github/scripts/apply-bfl-followup-fixes.py
+permissions:
+  contents: write
+jobs:
+  fix-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply validated fixes
+        run: python .github/scripts/apply-bfl-followup-fixes.py
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          count = 0
+          for i, match in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)):
+              attrs = match.group(1).lower()
+              type_match = re.search(r'type\s*=\s*["\']([^"\']+)', attrs)
+              if type_match and type_match.group(1) not in ("text/javascript", "application/javascript", "module"):
+                  continue
+              path = Path(f"/tmp/bfl-inline-{i}.js")
+              path.write_text(match.group(2), encoding="utf-8")
+              count += 1
+          print(f"Checking {count} inline JavaScript blocks")
+          PY
+          for file in /tmp/bfl-inline-*.js; do node --check "$file"; done
+      - name: Commit and publish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git commit -m 'Fix owner release queue, Hellfire image, and v5.4 title'
+          git push
