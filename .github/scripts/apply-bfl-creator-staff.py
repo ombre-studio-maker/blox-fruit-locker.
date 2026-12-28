@@ -1072,7 +1072,7 @@ rep(
       if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
       result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
      }else if(row.action==='publish_v6'&&row.entity_type==='code_release'){
-      const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      const nextSettings={...(window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
       result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});
       if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}
      }else if(row.action==='set_user_role'){''',
@@ -1517,7 +1517,7 @@ new_history = """   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.v
    const canSeePrivateVersions=(typeof isPermanentOwner==='function'&&isPermanentOwner())||hasPanelAccess('owner');
    if(canSeePrivateVersions){
     merged.set('V6.0',{v:'V6.0',title:'Base privée V6',visibility:'private',notes:['Première base privée V6 : panels indépendants, présence du staff, outils de communauté, échanges, calendrier, BFL Live et BFL Assistant. Les fonctionnalités restent soumises aux vérifications avant publication.']});
-    merged.set('V6.5',{v:'V6.5',title:'Préparation privée V6.5',visibility:'private',notes:['Consolidation privée des demandes Owner et des interfaces Compte, Testeur et YouTubeur.','Version de préparation : les fonctions non testées de bout en bout ne sont pas déclarées terminées.','Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner.']});
+    merged.set('V6.5',{v:'V6.5',title:'Préparation privée V6.5',visibility:'private',notes:['Consolidation privée des demandes Owner et des interfaces Compte, Testeur et YouTubeur.','Version de préparation : les fonctions non testées de bout en bout ne sont pas déclarées terminées.','Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner. Les sous-versions V5.6–V5.9 et V6.1–V6.4 ne sont pas attestées comme versions distinctes dans l’historique récupéré : aucun numéro ni date n’est inventé.']});
    }
    const entries=[...merged.values()].filter(entry=>{const version=String(entry.v||'');const isV6=/^v?6(?:\\.|$)/i.test(version);return canSeePrivateVersions||(!(entry.visibility==='private'||entry.public===false)&&(!isV6||window.BFL_V6_PUBLIC===true));}).sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));"""
 v65_replace(old_history,new_history,"show V6.0 and V6.5 only to Owner/staff; keep public journal on V5.5")
