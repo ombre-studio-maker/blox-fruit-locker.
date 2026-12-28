@@ -828,6 +828,25 @@ rep(
 "wire public Assistant header navigation"
 )
 
+def dedupe_function(name,boundaries):
+    global s
+    first=s.find(name)
+    if first < 0: return
+    while True:
+        second=s.find(name,first+len(name))
+        if second < 0: break
+        ends=[s.find(boundary,second+len(name)) for boundary in boundaries]
+        ends=[value for value in ends if value >= 0]
+        if not ends: break
+        end=min(ends)
+        s=s[:second]+s[end:]
+dedupe_function('async function leaderboardView(c){',['function achievementsView(c){'])
+dedupe_function('function achievementsView(c){',['async function bflAssistantView(c){','async function bflEventsView(c){','async function bflLiveView(c){','async function showTab(tab){'])
+dedupe_function('async function bflLiveView(c){',['async function leaderboardView(c){','async function showTab(tab){'])
+dedupe_function('async function bflEventsView(c){',['async function bflRenderEventManager(target){'])
+dedupe_function('async function bflRenderEventManager(target){',['async function bflLiveView(c){'])
+print('PATCH_OK deduplicate public feature views')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
