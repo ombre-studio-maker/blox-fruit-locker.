@@ -1372,6 +1372,76 @@ elif new_skin_value_html in s:
 else:
     done.append("Hellfire value display skipped: card marker changed")
 
+
+# V6.5 — expose the real version journal and the user's own support/report history in the Account view.
+account_view_marker = "\n }\n async function loadRole(){"
+account_view_code = r"""
+  const accountVersionBlock=document.createElement('section');
+  accountVersionBlock.className='bflCloudSection';
+  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3><div id="bflAccountVersionHistory">Chargement du journal des versions…</div>';
+  area.append(accountVersionBlock);
+  const accountHistory=$id('bflAccountVersionHistory');
+  if(accountHistory){
+   const merged=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));
+   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);
+   const entries=[...merged.values()].sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));
+   accountHistory.replaceChildren();
+   if(!entries.length)accountHistory.textContent='Aucune version enregistrée.';
+   for(const entry of entries){
+    const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+    const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version')+(entry.title?' · '+entry.title:'');card.append(heading);
+    for(const note of (Array.isArray(entry.notes)?entry.notes:[])){const line=document.createElement('p');line.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px';line.textContent='• '+note;card.append(line);}
+    accountHistory.append(card);
+   }
+  }
+  const accountFeedbackBlock=document.createElement('section');
+  accountFeedbackBlock.className='bflCloudSection';
+  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3><div id="bflAccountFeedback">Chargement des retours et signalements…</div>';
+  area.append(accountFeedbackBlock);
+  const accountFeedback=$id('bflAccountFeedback');
+  if(accountFeedback){
+   if(!currentSession)accountFeedback.textContent='Connecte-toi pour consulter tes demandes et signalements.';
+   else (async()=>{
+    const [threadResult,reportResult]=await Promise.all([
+     sb.from('bfl_support_threads').select('id,subject,status,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
+     sb.from('bfl_user_reports').select('id,category,details,status,created_at').order('created_at',{ascending:false}).limit(100)
+    ]);
+    if(threadResult.error){accountFeedback.textContent='Demandes de support indisponibles : '+threadResult.error.message;return;}
+    if(reportResult.error){accountFeedback.textContent='Signalements indisponibles : '+reportResult.error.message;return;}
+    const threads=threadResult.data||[],reports=reportResult.data||[];
+    const ids=threads.map(x=>x.id);
+    const messageResult=ids.length?await sb.from('bfl_support_messages').select('thread_id,body,created_at').in('thread_id',ids).order('created_at',{ascending:true}).limit(300):{data:[],error:null};
+    if(messageResult.error){accountFeedback.textContent='Messages indisponibles : '+messageResult.error.message;return;}
+    accountFeedback.replaceChildren();
+    if(!threads.length&&!reports.length){accountFeedback.textContent='Aucun retour, ticket ou signalement enregistré.';return;}
+    for(const thread of threads){
+     const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+     const heading=document.createElement('strong');heading.textContent=thread.subject||'Demande d’assistance';
+     const meta=document.createElement('small');meta.textContent=' · '+(thread.status==='open'?'Ouverte':'Fermée')+' · '+new Date(thread.updated_at||thread.created_at).toLocaleString('fr-FR');
+     card.append(heading,meta);
+     for(const msg of (messageResult.data||[]).filter(x=>x.thread_id===thread.id)){
+      const body=document.createElement('p');body.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px;white-space:pre-wrap';body.textContent=msg.body;card.append(body);
+     }
+     accountFeedback.append(card);
+    }
+    for(const report of reports){
+     const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+     const heading=document.createElement('strong');heading.textContent=(report.category||'Signalement').toUpperCase()+' · '+(report.status||'Nouveau');
+     const meta=document.createElement('small');meta.textContent=' · '+new Date(report.created_at).toLocaleString('fr-FR');
+     const details=document.createElement('p');details.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px;white-space:pre-wrap';details.textContent=report.details||'Aucun détail fourni.';
+     card.append(heading,meta,details);accountFeedback.append(card);
+    }
+   })().catch(error=>{accountFeedback.textContent='Chargement impossible : '+(error?.message||error);});
+  }
+"""
+if account_view_code not in s and account_view_marker in s:
+    s=s.replace(account_view_marker,"\n"+account_view_code+account_view_marker,1)
+    done.append("show version history and support/report messages in the Account view")
+elif account_view_code in s:
+    done.append("Account version and feedback sections already present")
+else:
+    done.append("Account sections skipped: renderAuth boundary changed")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
