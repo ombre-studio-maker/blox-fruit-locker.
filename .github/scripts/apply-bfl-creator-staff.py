@@ -1568,6 +1568,37 @@ elif "  const accountVersionBlock=document.createElement('section');" in s:
 else:
     done.append("Account profile category skipped: source marker changed")
 
+
+v65_replace(
+"""  const accountVersionBlock=document.createElement('section');""",
+"""  const accountDeleteBlock=document.createElement('section');
+  accountDeleteBlock.className='bflCloudSection bfl-owner-block';
+  accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
+  area.append(accountDeleteBlock);
+  const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');
+  if(currentRole==='owner'){accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Le compte Owner ne peut pas être supprimé depuis cette interface.';}
+  else accountDeleteButton.onclick=async()=>{
+   if(!confirm('Confirmer la suppression définitive de ton compte et de ses données ? Cette action est irréversible.'))return;
+   const typed=prompt('Pour confirmer, écris exactement : SUPPRIMER MON COMPTE');
+   if(typed!=='SUPPRIMER MON COMPTE'){accountDeleteStatus.textContent='Confirmation incorrecte. Aucune suppression effectuée.';return;}
+   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Suppression sécurisée en cours…';
+   try{const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});if(error)throw error;if(data?.error)throw new Error(data.error);accountDeleteStatus.textContent='Compte supprimé définitivement.';await sb.auth.signOut();area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';}
+   catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}
+  };
+  const accountVersionBlock=document.createElement('section');""",
+"add double-confirmed permanent self-deletion in Account; protect the Owner account"
+)
+
+v65_replace(
+"""const roleResetResult=await sb.rpc('bfl_owner_reset_non_owner_roles');if(roleResetResult.error)throw roleResetResult.error;
+      const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});""",
+"""const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
+      if(!confirm('La mise en ligne de V6.5 remettra tous les comptes non-Owner au rôle Joueur. Cette action est incluse dans la publication. Continuer ?'))throw new Error('Publication V6.5 annulée avant le changement des rôles.');
+      result=await sb.rpc('bfl_owner_publish_v65',{p_settings:nextSettings});""",
+"make V6.5 role reset and public version switch atomic with a second explicit Owner confirmation"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
