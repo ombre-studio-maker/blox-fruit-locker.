@@ -14,9 +14,9 @@ def rep(old,new,label):
         raise SystemExit(label+": pattern not found")
 
 rep(
-"async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=role!=='youtubeur';",
-"async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=!['youtubeur','owner','admin'].includes(role);",
-"allow Owner and Admin to open mission management"
+"async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=!['youtubeur','owner'].includes(role);",
+"async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=!['youtubeur','owner'].includes(role);",
+"preserve existing Owner and YouTubeur panel access"
 )
 
 rep(
