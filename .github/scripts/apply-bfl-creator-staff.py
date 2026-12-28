@@ -1519,7 +1519,7 @@ new_history = """   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.v
     merged.set('V6.0',{v:'V6.0',title:'Base privée V6',visibility:'private',notes:['Première base privée V6 : panels indépendants, présence du staff, outils de communauté, échanges, calendrier, BFL Live et BFL Assistant. Les fonctionnalités restent soumises aux vérifications avant publication.']});
     merged.set('V6.5',{v:'V6.5',title:'Préparation privée V6.5',visibility:'private',notes:['Consolidation privée des demandes Owner et des interfaces Compte, Testeur et YouTubeur.','Version de préparation : les fonctions non testées de bout en bout ne sont pas déclarées terminées.','Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner.']});
    }
-   const entries=[...merged.values()].filter(entry=>{const version=String(entry.v||'');const isV6=/^v?6(?:\\\\.|$)/i.test(version);return canSeePrivateVersions||(!(entry.visibility==='private'||entry.public===false)&&(!isV6||window.BFL_V6_PUBLIC===true));}).sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));"""
+   const entries=[...merged.values()].filter(entry=>{const version=String(entry.v||'');const isV6=/^v?6(?:\\.|$)/i.test(version);return canSeePrivateVersions||(!(entry.visibility==='private'||entry.public===false)&&(!isV6||window.BFL_V6_PUBLIC===true));}).sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));"""
 v65_replace(old_history,new_history,"show V6.0 and V6.5 only to Owner/staff; keep public journal on V5.5")
 
 # The countdown control is outside the countdown itself, so the logo, site name, version and menu stay visible.
