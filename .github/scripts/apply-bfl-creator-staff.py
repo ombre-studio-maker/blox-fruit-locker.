@@ -231,6 +231,19 @@ rep(
 "align presence fallback with staff directory"
 )
 
+
+# Preserve already-authorized staff roles across transient refresh errors.
+rep(
+'''async function refresh(){const {data}=await sb.auth.getSession();session=data?.session||null;role=null;temp=[];if(session){const r=await sb.from('user_roles').select('role').eq('user_id',uid()).maybeSingle();role=r.data?.role||'player';const t=await sb.rpc('bfl_get_my_temporary_panel_access');temp=Array.isArray(t.data)?t.data:[];}refreshHeader();await trackStaffPresence();}''',
+'''async function refresh(){const {data}=await sb.auth.getSession();const previousUid=uid(),previousRole=role,previousTemp=temp;const nextSession=data?.session||null;const nextUid=nextSession?.user?.id||null;if(!nextSession){session=null;role=null;temp=[];refreshHeader();await trackStaffPresence();return;}const sameUser=previousUid===nextUid;session=nextSession;const r=await sb.from('user_roles').select('role').eq('user_id',nextUid).maybeSingle();if(!r.error)role=r.data?.role||'player';else role=sameUser?previousRole:'player';const t=await sb.rpc('bfl_get_my_temporary_panel_access');if(!t.error)temp=Array.isArray(t.data)?t.data:[];else temp=sameUser?previousTemp:[];refreshHeader();await trackStaffPresence();}''',
+"keep staff panel visibility stable through temporary role lookup errors"
+)
+rep(
+'''async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','youtubeur'].includes(role)){if(staffChannel&&session)try{await staffChannel.untrack()}catch(e){}return;}''',
+'''async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','youtubeur'].includes(role)){if(staffChannel)try{await staffChannel.untrack()}catch(e){}return;}''',
+"untrack presence on logout or role loss"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
