@@ -1195,5 +1195,69 @@ if start >= 0:
             kept.append(line)
         s=s[:start]+chr(10).join(kept)+s[end+2:]
         done.append('deduplicate version journal entries')
+
+# V6.5: render each Owner request as an individually reviewable card.
+queue_start=s.find("async function bflRefreshQueuePanel(scope,root){")
+queue_end=s.find("\n\n async function bflPublishNonCatalogAdminQueue",queue_start)
+if queue_start < 0 or queue_end < 0:
+    raise SystemExit("Owner queue renderer boundaries not found")
+new_queue = r'''async function bflRefreshQueuePanel(scope,root){
+  const host=root?.querySelector('[data-queue-list="'+scope+'"]')||document.querySelector('[data-queue-list="'+scope+'"]');
+  const count=root?.querySelector('[data-queue-count="'+scope+'"]')||document.querySelector('[data-queue-count="'+scope+'"]');
+  if(!host)return;
+  host.textContent='Chargement…';
+  try{
+   const rows=await bflFetchQueue(scope);
+   if(count)count.textContent=rows.length+' en attente';
+   if(!rows.length){host.textContent='Aucune modification en attente.';return;}
+   const canDecide=scope==='owner'&&isPermanentOwner();
+   const labels={pending:'En attente de décision',accepted:'Acceptée · à réaliser',in_progress:'En cours',completed:'Terminée',rejected:'Refusée'};
+   host.replaceChildren();
+   rows.forEach(r=>{
+    const p=r.payload||{},title=p.title||p.name||r.entity_id||r.entity_type||'Modification';
+    const created=new Date(r.created_at),expires=new Date(r.expires_at),decision=r.owner_decision||'pending';
+    const card=document.createElement('article');
+    card.style.cssText='padding:12px 0;border-bottom:1px solid #2a3c52;display:grid;gap:6px';
+    const heading=document.createElement('strong');heading.textContent=title;card.append(heading);
+    const meta=document.createElement('small');meta.textContent='Par : '+(r.actor_username||'Pseudonyme indisponible')+' · Rôle : '+(r.actor_role==='owner'?'Owner':'Administrateur')+' · Le : '+created.toLocaleString('fr-FR');card.append(meta);
+    const expiry=document.createElement('small');expiry.textContent='Expire le '+expires.toLocaleString('fr-FR');card.append(expiry);
+    const type=document.createElement('small');type.textContent='Type : '+r.entity_type+' / '+r.action;card.append(type);
+    const state=document.createElement('strong');state.textContent='Décision Owner : '+(labels[decision]||decision);card.append(state);
+    const details=document.createElement('details');details.style.marginTop='6px';
+    const summary=document.createElement('summary');summary.textContent='Détails complets de la demande';details.append(summary);
+    const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#c5d3e4;max-height:260px;overflow:auto';pre.textContent=JSON.stringify(p,null,2);details.append(pre);card.append(details);
+    if(canDecide){
+     const panel=document.createElement('section');panel.className='bfl-owner-decision';panel.style.cssText='display:grid;gap:8px;margin-top:8px;padding:10px;border:1px solid #34465d;border-radius:10px';
+     const noteLabel=document.createElement('label');noteLabel.textContent='Note de décision (facultative)';panel.append(noteLabel);
+     const note=document.createElement('textarea');note.maxLength=2000;note.rows=2;note.placeholder='Précision ou motif…';panel.append(note);
+     const buttons=document.createElement('div');buttons.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+     const accept=document.createElement('button');accept.type='button';accept.textContent='✓ Accepter';accept.disabled=decision!=='pending';
+     const reject=document.createElement('button');reject.type='button';reject.textContent='✕ Refuser';reject.disabled=decision!=='pending';
+     const progress=document.createElement('select');progress.setAttribute('aria-label','État de la demande');
+     [['accepted','Acceptée'],['in_progress','En cours'],['completed','Terminée']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;progress.append(option);});
+     progress.value=['accepted','in_progress','completed'].includes(decision)?decision:'accepted';
+     const saveState=document.createElement('button');saveState.type='button';saveState.textContent='Enregistrer l’état';
+     const feedback=document.createElement('small');feedback.setAttribute('aria-live','polite');feedback.textContent='Seul l’Owner permanent peut décider. Accepter ne signifie ni que le développement est terminé ni que la modification est publiée.';
+     const decide=async(value,button)=>{
+      if(value==='rejected'&&!confirm('Refuser individuellement cette demande ?'))return;
+      button.disabled=true;feedback.textContent='Enregistrement de la décision…';
+      try{
+       const result=await sb.rpc('bfl_owner_decide_change',{p_change_id:r.id,p_decision:value,p_note:note.value.trim()});
+       if(result.error)throw result.error;
+       await bflRefreshQueuePanel(scope,root);
+      }catch(error){button.disabled=false;feedback.textContent='Décision non enregistrée : '+(error.message||'erreur inconnue');}
+     };
+     accept.addEventListener('click',()=>decide('accepted',accept));
+     reject.addEventListener('click',()=>decide('rejected',reject));
+     saveState.addEventListener('click',()=>decide(progress.value,saveState));
+     buttons.append(accept,reject,progress,saveState);panel.append(buttons,feedback);card.append(panel);
+    }
+    host.append(card);
+   });
+  }catch(e){host.textContent='File partagée indisponible : '+(e.message||'erreur inconnue');if(count)count.textContent='Erreur';}
+ }'''
+s=s[:queue_start]+new_queue+s[queue_end:]
+done.append("add individual Owner request cards and server-checked decisions")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
