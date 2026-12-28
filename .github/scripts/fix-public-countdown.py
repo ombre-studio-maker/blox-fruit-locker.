@@ -69,5 +69,29 @@ if 'id="bfl-v6-header-fold"' not in source:
         raise SystemExit("Header script insertion point not found.")
     source = source.replace(marker, fold_script + "</body></html>", 1)
 
+
+# 4) The header controls live in a separate script scope. Expose the manager
+#    explicitly so the clock and staff shortcuts can open the existing panel.
+export_marker = " function bflOpenVersionJournal(){"
+export_line = " window.BFL_OPEN_RELEASE_MANAGER=bflOpenReleaseManager;\n"
+if "window.BFL_OPEN_RELEASE_MANAGER=bflOpenReleaseManager;" not in source:
+    if source.count(export_marker) != 1:
+        raise SystemExit("Release-manager export point not found; refusing to patch.")
+    source = source.replace(export_marker, export_line + export_marker, 1)
+
+old_clock_handler = "$('bflCountdownSettingsButton').addEventListener('click',()=>bflOpenReleaseManager('countdown'));"
+new_clock_handler = "$('bflCountdownSettingsButton').addEventListener('click',()=>window.BFL_OPEN_RELEASE_MANAGER?.('countdown'));"
+if old_clock_handler in source:
+    source = source.replace(old_clock_handler, new_clock_handler, 1)
+elif new_clock_handler not in source:
+    raise SystemExit("Countdown button handler not found; refusing to patch.")
+
+old_staff_handler = "staffMenu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>bflOpenReleaseManager(button.dataset.releaseOpen)));"
+new_staff_handler = "staffMenu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>window.BFL_OPEN_RELEASE_MANAGER?.(button.dataset.releaseOpen)));"
+if old_staff_handler in source:
+    source = source.replace(old_staff_handler, new_staff_handler, 1)
+elif new_staff_handler not in source:
+    raise SystemExit("Staff release-button handler not found; refusing to patch.")
+
 path.write_text(source, encoding="utf-8")
 print("Applied 10:30 header fold, YouTuber mission-history copy, and live countdown repair.")
