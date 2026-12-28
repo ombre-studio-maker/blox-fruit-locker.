@@ -1340,6 +1340,38 @@ if support_code not in s and support_marker in s:
 elif support_code in s: done.append("support/report renderer already present")
 else: done.append("support/report renderer skipped")
 
+
+# V6.5 — refresh the Gas / Hellfire mutation trade data from BFFR.
+hellfire_value_marker = " 'Portal|Daydream':850000000\n};"
+hellfire_value_new = " 'Portal|Daydream':850000000,\n 'Gas|Hellfire':240000000\n};"
+if hellfire_value_new not in s and hellfire_value_marker in s:
+    s=s.replace(hellfire_value_marker,hellfire_value_new,1)
+    done.append("update Gas / Hellfire trade value to 240M from BFFR (2026-12-28)")
+elif hellfire_value_new in s:
+    done.append("Gas / Hellfire trade value already updated")
+else:
+    done.append("Gas / Hellfire trade value skipped: source marker changed")
+
+old_skin_date = "const BFL_SKIN_TRADE_VALUE_UPDATED='2026-12-25';"
+new_skin_date = "const BFL_SKIN_TRADE_VALUE_UPDATED='2026-12-28';"
+if new_skin_date not in s and old_skin_date in s:
+    s=s.replace(old_skin_date,new_skin_date,1)
+    done.append("refresh skin trade-value check date")
+elif new_skin_date in s:
+    done.append("skin trade-value check date already current")
+else:
+    done.append("skin trade-value check date skipped")
+
+old_skin_value_html = '<div class="skinmeta">Value trade : \${bflFormatTradeValue(skinTrade)}</div>'
+new_skin_value_html = '<div class="skinmeta">Value trade : \${bflFormatTradeValue(skinTrade)}\${name===\\'Gas\\'&&skin.name===\\'Hellfire\\'?\\' · Demande 6/10 · Stable · Vérifiée le 28/12/2026 · <a href="https://bffr.fr/en/value/hellfire-gas" target="_blank" rel="noopener noreferrer">Source BFFR</a>\\':\\'\\'}</div>'
+if new_skin_value_html not in s and old_skin_value_html in s:
+    s=s.replace(old_skin_value_html,new_skin_value_html,1)
+    done.append("show Hellfire value, demand, stability and source on the Gas skin card")
+elif new_skin_value_html in s:
+    done.append("Hellfire value details already displayed")
+else:
+    done.append("Hellfire value display skipped: card marker changed")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
