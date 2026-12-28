@@ -13,24 +13,33 @@ def rep(old,new,label):
     else:
         raise SystemExit(label+": pattern not found")
 
-# Dedicated quick-access buttons; each opens its own panel in the cloud overlay.
-rep(
-'''<button id="bflNavAdmin" type="button" hidden>🛡️ Admin Panel</button><button id="bflNavOwner" type="button" hidden>👑 Owner Panel</button>''',
-'''<button id="bflNavAdmin" type="button" hidden>🛡️ Admin Panel</button><button id="bflNavOwner" type="button" hidden>👑 Owner Panel</button><button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button><button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button>''',
-"add independent tester and YouTubeur navigation buttons"
-)
+# Dedicated quick-access buttons; add them only once.
+if 'id="bflNavTester"' not in s:
+    rep(
+    '''<button id="bflNavAdmin" type="button" hidden>🛡️ Admin Panel</button><button id="bflNavOwner" type="button" hidden>👑 Owner Panel</button>''',
+    '''<button id="bflNavAdmin" type="button" hidden>🛡️ Admin Panel</button><button id="bflNavOwner" type="button" hidden>👑 Owner Panel</button><button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button><button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button>''',
+    "add independent tester and YouTubeur navigation buttons"
+    )
+else:
+    done.append("staff panel navigation buttons already present")
 
-rep(
-'''$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');''',
-'''$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');''',
-"show panels only to their authorized roles"
-)
+if "$('bflNavTester').hidden" not in s:
+    rep(
+    '''$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');''',
+    '''$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
+    "show panels only to their authorized roles"
+    )
+else:
+    done.append("staff panel visibility rules already present")
 
-rep(
-'''$('bflNavAdmin').onclick=()=>openPanel('admin');$('bflNavOwner').onclick=()=>openPanel('owner');''',
-'''$('bflNavAdmin').onclick=()=>openPanel('admin');$('bflNavOwner').onclick=()=>openPanel('owner');$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');''',
-"connect dedicated panel buttons"
-)
+if "$('bflNavTester').onclick" not in s:
+    rep(
+    '''$('bflNavAdmin').onclick=()=>openPanel('admin');$('bflNavOwner').onclick=()=>openPanel('owner');''',
+    '''$('bflNavAdmin').onclick=()=>openPanel('admin');$('bflNavOwner').onclick=()=>openPanel('owner');$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');''',
+    "connect dedicated panel buttons"
+    )
+else:
+    done.append("staff panel click handlers already present")
 
 rep(
 '''async function openPanel(which){
@@ -200,6 +209,26 @@ rep(
 '''async function init(){header();createModal();updateList();await refresh();try{if(session){staffChannel=sb.channel('bfl-staff-online',{config:{presence:{key:uid()}}}).on('presence',{event:'sync'},()=>renderStaffPresence()).on('presence',{event:'join'},()=>renderStaffPresence()).on('presence',{event:'leave'},()=>renderStaffPresence()).subscribe(status=>{if(status==='SUBSCRIBED'){staffReady=true;trackStaffPresence();renderStaffPresence();}else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){staffReady=false;renderStaffPresence();}});}}catch(e){console.warn('Canal de présence staff indisponible',e)}setInterval(()=>{const box=$('bflStaffOnlineList');if(box&&!box.hidden&&signed())loadStaffDirectory();},30000);''',
 "initialize staff presence after auth and refresh join/leave events"
 )
+
+# Collapse duplicate injected controls and callbacks left by earlier non-idempotent runs.
+tester_button='<button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button>'
+youtube_button='<button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button>'
+panel_pair=tester_button+youtube_button
+while panel_pair+panel_pair in s:
+    s=s.replace(panel_pair+panel_pair,panel_pair)
+handler_pair="$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');"
+while handler_pair+handler_pair in s:
+    s=s.replace(handler_pair+handler_pair,handler_pair)
+visibility_pair="$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');"
+while visibility_pair+visibility_pair in s:
+    s=s.replace(visibility_pair+visibility_pair,visibility_pair)
+# The staff directory uses the same fallback name as the presence payload.
+rep(
+'''async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','youtubeur'].includes(role)){if(staffChannel&&session)try{await staffChannel.untrack()}catch(e){}return;}let username=({owner:'Owner',admin:'Admin',testeur:'Testeur',youtubeur:'YouTubeur'})[role]||'Staff';''',
+'''async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','youtubeur'].includes(role)){if(staffChannel&&session)try{await staffChannel.untrack()}catch(e){}return;}let username='Membre du staff';''',
+"align presence fallback with staff directory"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
