@@ -969,6 +969,63 @@ rep(
 "remove mission creation and assignment from the YouTubeur panel"
 )
 
+
+# Missions are drafted in the Owner queue and become visible only after Owner publication.
+rep(
+'''bflAttachQueuePanel(area,'owner');area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
+'''bflAttachQueuePanel(area,'owner');
+   const staffMissionSection=document.createElement('section');staffMissionSection.className='bfl-owner-block';staffMissionSection.innerHTML='<h4>Missions Testeur et YouTubeur</h4><p>Crée ici les missions et choisis le rôle destinataire. Elles restent privées dans la file Owner jusqu’au bouton « Mettre en ligne ».</p><label for="bflOwnerMissionTarget">Attribuer aux membres du rôle</label><select id="bflOwnerMissionTarget"><option value="testeur">Testeurs</option><option value="youtubeur">YouTubeurs</option></select><label for="bflOwnerMissionTitle">Titre</label><input id="bflOwnerMissionTitle" maxlength="120" placeholder="Titre de la mission"><label for="bflOwnerMissionDescription">Description</label><textarea id="bflOwnerMissionDescription" maxlength="2000" rows="3" placeholder="Objectif de la mission"></textarea><label for="bflOwnerMissionRequirements">Consignes</label><textarea id="bflOwnerMissionRequirements" maxlength="2000" rows="3" placeholder="Étapes et éléments à vérifier"></textarea><label for="bflOwnerMissionReward">Récompense</label><input id="bflOwnerMissionReward" maxlength="120" placeholder="Récompense prévue"><label for="bflOwnerMissionRewardDescription">Détails de la récompense</label><textarea id="bflOwnerMissionRewardDescription" maxlength="1000" rows="2"></textarea><label for="bflOwnerMissionDue">Date limite facultative</label><input id="bflOwnerMissionDue" type="datetime-local"><button type="button" class="primary" id="bflOwnerMissionCreate">Ajouter à la file Owner</button><p id="bflOwnerMissionFeedback" class="bflCloudStatus" aria-live="polite"></p><div id="bflOwnerPublishedMissions">Chargement des missions publiées…</div>';
+   const ownerQueuePanel=area.querySelector('#bflQueuePanel_owner');if(ownerQueuePanel)ownerQueuePanel.insertAdjacentElement('afterend',staffMissionSection);else area.append(staffMissionSection);
+   staffMissionSection.querySelector('#bflOwnerMissionCreate').onclick=async()=>{const button=staffMissionSection.querySelector('#bflOwnerMissionCreate'),feedback=staffMissionSection.querySelector('#bflOwnerMissionFeedback'),title=staffMissionSection.querySelector('#bflOwnerMissionTitle').value.trim(),target_role=staffMissionSection.querySelector('#bflOwnerMissionTarget').value,description=staffMissionSection.querySelector('#bflOwnerMissionDescription').value.trim(),requirements=staffMissionSection.querySelector('#bflOwnerMissionRequirements').value.trim(),reward_title=staffMissionSection.querySelector('#bflOwnerMissionReward').value.trim(),reward_description=staffMissionSection.querySelector('#bflOwnerMissionRewardDescription').value.trim(),due=staffMissionSection.querySelector('#bflOwnerMissionDue').value;if(title.length<3||!reward_title){feedback.textContent='Ajoute un titre et une récompense.';return;}button.disabled=true;try{const payload={target_role,title,description,requirements,reward_title,reward_description,due_at:due?new Date(due).toISOString():null};await bflQueueInsert('owner','create_staff_mission','staff_mission',title,payload);feedback.textContent='Mission ajoutée à la file Owner. Elle ne sera visible aux membres du rôle qu’après « Mettre en ligne ».';['bflOwnerMissionTitle','bflOwnerMissionDescription','bflOwnerMissionRequirements','bflOwnerMissionReward','bflOwnerMissionRewardDescription','bflOwnerMissionDue'].forEach(id=>{const el=staffMissionSection.querySelector('#'+id);if(el)el.value='';});await bflRefreshQueuePanel('owner',area);}catch(e){feedback.textContent='Mise en attente impossible : '+(e.message||e);}finally{button.disabled=false;}};
+   const publishedMissionResult=await sb.from('bfl_staff_missions').select('id,target_role,title,is_active,created_at').order('created_at',{ascending:false}).limit(100);const publishedHost=staffMissionSection.querySelector('#bflOwnerPublishedMissions');if(publishedHost){if(publishedMissionResult.error)publishedHost.textContent='Missions publiées indisponibles : '+publishedMissionResult.error.message;else publishedHost.innerHTML='<h4>Missions déjà mises en ligne</h4>'+(publishedMissionResult.data||[]).map(m=>'<p><strong>'+esc(m.title)+'</strong> · '+(m.target_role==='testeur'?'Testeurs':'YouTubeurs')+' · '+(m.is_active?'Active':'Fermée')+'</p>').join('')||'<p>Aucune mission publiée.</p>';}
+   area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
+"add Owner-only mission drafting to the Owner Panel"
+)
+rep(
+'''     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+"publish queued staff missions only through the Owner action"
+)
+rep(
+'''async function openPanel(which){
+  const allowed=''',
+'''async function bflRenderStaffMissions(targetRole,target){
+  if(!target||!['testeur','youtubeur'].includes(targetRole))return;
+  const result=await sb.from('bfl_staff_missions').select('id,title,description,requirements,reward_title,reward_description,due_at,created_at').eq('target_role',targetRole).eq('is_active',true).order('created_at',{ascending:false}).limit(100);
+  const section=document.createElement('section');section.className='bfl-owner-block';section.innerHTML='<h3>📌 Missions '+(targetRole==='testeur'?'Testeur':'YouTubeur')+'</h3>';
+  if(result.error)section.insertAdjacentHTML('beforeend','<p>Impossible de charger les missions : '+esc(result.error.message)+'</p>');
+  else if(!result.data?.length)section.insertAdjacentHTML('beforeend','<p>Aucune mission publiée pour le moment.</p>');
+  else section.insertAdjacentHTML('beforeend',result.data.map(m=>'<article class="bfl-social-row"><strong>'+esc(m.title)+'</strong><p>'+esc(m.description||'')+'</p><p><strong>Consignes :</strong> '+esc(m.requirements||'—')+'</p><p><strong>Récompense :</strong> '+esc(m.reward_title||'—')+' · '+esc(m.reward_description||'')+'</p><small>'+(m.due_at?'À terminer avant le '+new Date(m.due_at).toLocaleString('fr-FR'):'Sans date limite')+'</small></article>').join(''));
+  target.append(section);
+ }
+ async function openPanel(which){
+  const allowed=''',
+"render published staff missions only for their target role"
+)
+rep(
+'''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
+    target.hidden=false;''',
+'''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
+    await bflRenderStaffMissions('testeur',target);
+    target.hidden=false;''',
+"show published Testeur missions in the Testeur Panel"
+)
+rep(
+'''await creatorView(target);
+   }
+   target.hidden=false;''',
+'''await creatorView(target);
+    await bflRenderStaffMissions('youtubeur',target);
+   }
+   target.hidden=false;''',
+"show published YouTubeur missions in the YouTubeur Panel"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
