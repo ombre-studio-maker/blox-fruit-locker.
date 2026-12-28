@@ -1307,9 +1307,9 @@ else: done.append("version journal container skipped")
 
 version_marker="const list=$id('bflEarlyReleaseList'),feedbackHost=$id('bflEarlyFeedbackList');"
 version_code="""const historyHost=$id('bflEarlyVersionHistory');if(historyHost){const merged=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);const entries=[...merged.values()].sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));historyHost.replaceChildren();if(!entries.length)historyHost.textContent='Aucune version enregistrée.';for(const entry of entries){const card=document.createElement('section');card.style.cssText='padding:10px 0;border-bottom:1px solid #2a3c52';const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version')+(entry.title?' · '+entry.title:'');card.append(heading);if(entry.published_at){const date=document.createElement('small');date.textContent=' · '+new Date(entry.published_at).toLocaleDateString('fr-FR');card.append(date);}for(const note of (Array.isArray(entry.notes)?entry.notes:[])){const line=document.createElement('p');line.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px';line.textContent='• '+note;card.append(line);}historyHost.append(card);}}"""
-if version_code not in s and version_marker in s:
+if "const historyHost=$id('bflEarlyVersionHistory')" not in s and version_marker in s:
     s=s.replace(version_marker,version_marker+version_code,1);done.append("render actual version history")
-elif version_code in s: done.append("version history renderer already present")
+elif "const historyHost=$id('bflEarlyVersionHistory')" in s: done.append("version history renderer already present")
 else: done.append("version history renderer skipped")
 
 # V6.5: include actual support tickets and player reports in Owner feedback.
@@ -1648,13 +1648,11 @@ v65_replace(
 )
 
 
-v65_replace(
-"""  }
 
- }
- async function loadRole(){""",
-"""  }
-  const accountDeleteBlock=document.createElement('section');
+
+v65_replace(
+"""  const accountVersionBlock=document.createElement('section');""",
+"""  const accountDeleteBlock=document.createElement('section');
   accountDeleteBlock.className='bflCloudSection bfl-owner-block';
   accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
   area.append(accountDeleteBlock);
@@ -1668,11 +1666,10 @@ v65_replace(
    try{const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});if(error)throw error;if(data?.error)throw new Error(data.error);accountDeleteStatus.textContent='Compte supprimé définitivement.';await sb.auth.signOut();area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';}
    catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}
   };
-
- }
- async function loadRole(){""",
+  const accountVersionBlock=document.createElement('section');""",
 "add double-confirmed permanent self-deletion in Account; protect the Owner account"
 )
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
