@@ -31,16 +31,13 @@ const securedHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
 
   const admin = ctx.supabaseAdmin;
-  const [{ data: roleRow, error: roleError }, { data: principal, error: principalError }] =
-    await Promise.all([
-      admin.from("user_roles").select("role").eq("user_id", callerId).maybeSingle(),
-      admin.from("bfl_owner_principal").select("user_id").eq("user_id", callerId).maybeSingle(),
-    ]);
+  const { data: roleRow, error: roleError } = await admin
+    .from("user_roles").select("role").eq("user_id", callerId).maybeSingle();
 
-  if (roleError || principalError) {
+  if (roleError) {
     return json({ error: "Vérification des protections du compte impossible." }, 500);
   }
-  if (roleRow?.role === "owner" || principal) {
+  if (roleRow?.role === "owner") {
     return json({ error: "Le compte Owner permanent est protégé." }, 403);
   }
 
