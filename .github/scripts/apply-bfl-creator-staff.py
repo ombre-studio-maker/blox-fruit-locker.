@@ -554,6 +554,34 @@ rep(
 "retry staff presence while the online list is open"
 )
 
+
+rep(
+'''const getValue=(category,name)=>category==='fruits'&&name?bflFruitTradeValue({name}):null;''',
+'''const getValue=(category,name)=>{if(category!=='fruits'||!name)return null;const canonical=(fruits||[]).find(item=>String(item.name).toLocaleLowerCase()===name.toLocaleLowerCase())?.name;return canonical?bflFruitTradeValue({name:canonical}):null;};''',
+"match fruit trade values without case sensitivity"
+)
+
+
+rep(
+'''offerQty=Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1)),wantQty=Math.max(1,Math.min(999,Number($('bflWantQty').value)||1));''',
+'''offerQty=Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1))),wantQty=Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)));''',
+"round trade comparison quantities to whole items"
+)
+
+
+rep(
+'''quantity:Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1))''',
+'''quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))''',
+"validate offered trade quantity as an integer"
+)
+
+
+rep(
+'''quantity:Math.max(1,Math.min(999,Number($('bflWantQty').value)||1))''',
+'''quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))''',
+"validate requested trade quantity as an integer"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
