@@ -450,6 +450,13 @@ rep(
 "refresh unread badge after marking a notification read"
 )
 
+
+rep(
+'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();}''',
+'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+"refresh unread notification badge after role/session refresh"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
