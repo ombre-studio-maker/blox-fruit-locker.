@@ -5,6 +5,7 @@ on:
     paths:
       - .github/scripts/apply-bfl-v6-header-fold.py
       - .github/scripts/apply-bfl-creator-staff.py
+      - .github/scripts/apply-bfl-v55-staff-version.py
       - .github/workflows/bfl-v6-staging.yml
   workflow_dispatch:
 permissions:
