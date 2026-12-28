@@ -318,6 +318,44 @@ rep(
 "avoid cross-module release refresh reference during panel initialization"
 )
 
+
+rep(
+'''const [missionResult,submissionResult]=await Promise.all([
+   sb.from('bfl_creator_missions').select('id,title,description,requirements,reward_title,reward_description,due_at,is_active,created_at').order('created_at',{ascending:false}).limit(100),
+   sb.from('bfl_creator_mission_submissions').select('id,mission_id,creator_id,video_url,notes,status,review_note,submitted_at,reviewed_at,mission:bfl_creator_missions(title,reward_title,reward_description)').order('submitted_at',{ascending:false}).limit(200)
+  ]);''',
+'''const [missionResult,submissionResult,creatorPostsResult]=await Promise.all([
+   sb.from('bfl_creator_missions').select('id,title,description,requirements,reward_title,reward_description,due_at,is_active,created_at').order('created_at',{ascending:false}).limit(100),
+   sb.from('bfl_creator_mission_submissions').select('id,mission_id,creator_id,video_url,notes,status,review_note,submitted_at,reviewed_at,mission:bfl_creator_missions(title,reward_title,reward_description)').order('submitted_at',{ascending:false}).limit(200),
+   isCreator?sb.from('bfl_creator_posts').select('id,post_type,title,body,url,status,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[],error:null})
+  ]);''',
+"load creator publications for the dedicated YouTubeur panel"
+)
+rep(
+'''if(submissionResult.error)throw submissionResult.error;
+  const missions=missionResult.data||[],allSubmissions=submissionResult.data||[];''',
+'''if(submissionResult.error)throw submissionResult.error;
+  if(creatorPostsResult.error)throw creatorPostsResult.error;
+  const missions=missionResult.data||[],allSubmissions=submissionResult.data||[],creatorPosts=creatorPostsResult.data||[];''',
+"read creator publications"
+)
+rep(
+'''if(isCreator)html+='<section class="bfl-owner-block"><h4>Mes missions</h4><div id="bflMissionList"></div></section><section class="bfl-owner-block"><h4>Mes récompenses</h4><div id="bflMissionRewards"></div></section><section class="bfl-owner-block"><h4>Historique de mes présentations</h4><div id="bflMissionHistory"></div></section>';''',
+'''if(isCreator)html+='<section class="bfl-owner-block"><h4>Mes missions</h4><div id="bflMissionList"></div></section><section class="bfl-owner-block"><h4>Mes récompenses</h4><div id="bflMissionRewards"></div></section><section class="bfl-owner-block"><h4>Historique de mes présentations</h4><div id="bflMissionHistory"></div></section><section class="bfl-owner-block"><h4>Mes publications</h4><p>Partage tes vidéos et annonces Blox Fruits. Les suggestions sont transmises à l’équipe pour examen.</p><label>Type de publication</label><select id="bflCreatorPostType"><option value="video">Vidéo YouTube</option><option value="announcement">Annonce</option><option value="suggestion">Suggestion à l’équipe</option></select><label>Titre</label><input id="bflCreatorPostTitle" maxlength="120" placeholder="Titre de la publication"><label>Description ou message</label><textarea id="bflCreatorPostBody" maxlength="2000" rows="3" placeholder="Présente ta vidéo, ton annonce ou ton idée…"></textarea><label>Lien YouTube (obligatoire pour une vidéo)</label><input id="bflCreatorPostUrl" type="url" maxlength="500" placeholder="https://youtu.be/…"><button class="primary" id="bflCreatorPublish">Publier</button><p id="bflCreatorPostStatus" class="bfl-social-muted" aria-live="polite"></p><div id="bflCreatorPosts"></div></section>';''',
+"restore creator publication form inside the YouTubeur panel"
+)
+rep(
+'''b.disabled=false;f.textContent=error?'Enregistrement impossible : '+error.message:'Profil partenaire enregistré.';};
+   const host=$('bflMissionList'),active=missions.filter(x=>x.is_active);''',
+'''b.disabled=false;f.textContent=error?'Enregistrement impossible : '+error.message:'Profil partenaire enregistré.';};
+   $('bflCreatorPublish').onclick=async()=>{const button=$('bflCreatorPublish'),post_type=$('bflCreatorPostType').value,title=$('bflCreatorPostTitle').value.trim(),body=$('bflCreatorPostBody').value.trim(),url=$('bflCreatorPostUrl').value.trim(),feedback=$('bflCreatorPostStatus');if(!title){feedback.textContent='Ajoute un titre.';return;}if(post_type==='video'&&!url){feedback.textContent='Ajoute le lien de ta vidéo YouTube.';return;}if((post_type==='announcement'||post_type==='suggestion')&&!body){feedback.textContent='Ajoute une description ou un message.';return;}if(url&&!safeUrl(url)){feedback.textContent='Utilise un lien YouTube HTTPS valide.';return;}button.disabled=true;const statusValue=post_type==='suggestion'?'pending':'published';const {error}=await sb.from('bfl_creator_posts').insert({user_id:userId,post_type,title,body,url,status:statusValue});button.disabled=false;if(error){feedback.textContent='Publication impossible : '+error.message;return;}feedback.textContent=post_type==='suggestion'?'Suggestion envoyée à l’équipe.':'Publication mise en ligne.';await creatorView(c);};
+   const postsHost=$('bflCreatorPosts'),postLabels={video:'Vidéo',announcement:'Annonce',suggestion:'Suggestion'};
+   postsHost.innerHTML=creatorPosts.length?creatorPosts.map(post=>'<article class="bfl-social-row"><strong>'+esc(post.title)+'</strong><div class="bfl-social-muted">'+postLabels[post.post_type]+' · '+(post.status==='published'?'Publié':post.status==='pending'?'En attente':'Refusé')+' · '+new Date(post.created_at).toLocaleString('fr-FR')+'</div><p>'+esc(post.body||'')+'</p>'+(post.url&&safeUrl(post.url)?'<a href="'+esc(post.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':'')+'<button type="button" data-creator-delete="'+esc(post.id)+'">Supprimer</button></article>').join(''):'<p class="bfl-social-muted">Tu n’as encore rien publié.</p>';
+   postsHost.querySelectorAll('[data-creator-delete]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.from('bfl_creator_posts').delete().eq('id',button.dataset.creatorDelete).eq('user_id',userId);if(error){status('Suppression impossible : '+error.message);button.disabled=false;return;}await creatorView(c);});
+   const host=$('bflMissionList'),active=missions.filter(x=>x.is_active);''',
+"wire creator publication, validation, listing and deletion"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
