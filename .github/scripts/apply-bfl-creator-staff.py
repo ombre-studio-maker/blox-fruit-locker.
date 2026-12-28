@@ -1105,7 +1105,7 @@ rep(
 rep(
 '''const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
       result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
-'''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 reste masquée jusqu’à leur résolution.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+'''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 reste masquée jusqu’à leur résolution.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
       result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
 "merge Owner publication with the latest queued settings before enabling V6"
 )
