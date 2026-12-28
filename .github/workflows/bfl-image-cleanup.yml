@@ -1,0 +1,78 @@
+name: One-time Blox Fruits Locker image cleanup
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/bfl-image-cleanup.yml
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: contains(join(github.event.head_commit.added, ','), '.github/workflows/bfl-image-cleanup.yml')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply image corrections
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          replacements = [
+          (
+          "function bflApplyFruitImageTransparency(){const active=document.querySelector('.navitem.active')?.dataset?.view||'fruits';if(active!=='skins')return;document.querySelectorAll('.skinart img,.skinLockerArt img').forEach(img=>{if(img instanceof HTMLImageElement)bflMakeWhiteBackgroundTransparent(img);});}",
+          "function bflApplyFruitImageTransparency(){\n const active=document.querySelector('.navitem.active')?.dataset?.view||'fruits';if(active!=='skins')return;\n const blueBackgroundSkins=new Set(['Portal|Daydream','Ice|Moonstone','Dark|Sundown','Rocket|Bluesteel']);\n document.querySelectorAll('.skinart img,.skinLockerArt img').forEach(img=>{\n  if(!(img instanceof HTMLImageElement))return;\n  const key=(img.dataset.fruit||'')+'|'+(img.dataset.skin||'');\n  if(blueBackgroundSkins.has(key)){img.dataset.bflCorsAttempt=img.dataset.bflCorsAttempt||'1';bflRemoveEdgeBackground(img);}\n  else bflMakeWhiteBackgroundTransparent(img);\n });\n}",
+          'blue backgrounds on four fruit skins'),
+          (
+          "try{bflFruitTransparencyObserver.observe(document.getElementById('grid')||document.body,{childList:true,subtree:true});document.addEventListener('click',e=>{if(e.target.closest('.navitem'))setTimeout(bflApplyFruitImageTransparency,80);});}catch(e){}",
+          "try{bflFruitTransparencyObserver.observe(document.body,{childList:true,subtree:true});document.addEventListener('click',e=>{if(e.target.closest('.navitem'))setTimeout(bflApplyFruitImageTransparency,80);});}catch(e){}",
+          'observe dynamic skin images'),
+          (
+          "if(wikiImgUrl){const im=document.createElement('img');im.loading='eager';im.decoding='async';im.alt=n;im.src=wikiImgUrl;im.onerror=()=>{im.onerror=null;im.removeAttribute('src');im.alt=n+' — illustration officielle indisponible';im.classList.add('wikiImageMissing');};art.append(im)}",
+          "if(wikiImgUrl){const im=document.createElement('img');im.loading='eager';im.decoding='async';im.alt=n;im.src=wikiImgUrl;im.onerror=()=>{im.onerror=null;im.removeAttribute('src');im.alt=n+' — illustration officielle indisponible';im.classList.add('wikiImageMissing');};art.append(im);if(raceMode)bflMakeWhiteBackgroundTransparent(im)}",
+          'remove white background from race thumbnails'),
+          (
+          "if(raceMode){const im=document.createElement('img');im.alt=n;im.src=localWikiArt(n,'race');art.append(im)}",
+          "if(raceMode){const im=document.createElement('img');im.alt=n;im.src=localWikiArt(n,'race');art.append(im);bflMakeWhiteBackgroundTransparent(im)}",
+          'remove white background from race fallback images'),
+          (
+          "const detailHero=document.createElement('div');detailHero.className='wikiDetailHero';",
+          "const detailHero=document.createElement('div');detailHero.className='wikiDetailHero';if(raceMode){detailHero.style.background='transparent';detailHero.style.borderColor='transparent';detailHero.style.boxShadow='none';}",
+          'transparent race detail background'),
+          (
+          "if(detailImageUrl){const detailImg=document.createElement('img');detailImg.loading='eager';detailImg.decoding='async';detailImg.alt=name;detailImg.src=detailImageUrl;detailImg.onerror=()=>{detailImg.onerror=null;detailImg.removeAttribute('src');detailImg.alt=name+' — illustration officielle indisponible';detailImg.classList.add('wikiImageMissing');};detailHero.append(detailImg)}",
+          "if(detailImageUrl){const detailImg=document.createElement('img');detailImg.loading='eager';detailImg.decoding='async';detailImg.alt=name;detailImg.src=detailImageUrl;detailImg.onerror=()=>{detailImg.onerror=null;detailImg.removeAttribute('src');detailImg.alt=name+' — illustration officielle indisponible';detailImg.classList.add('wikiImageMissing');};detailHero.append(detailImg);if(raceMode)bflMakeWhiteBackgroundTransparent(detailImg)}",
+          'remove white background from race detail images'),
+          (
+          "if(raceMode){const im=document.createElement('img');im.alt=name;im.src=localWikiArt(name,'race');detailHero.append(im)}",
+          "if(raceMode){const im=document.createElement('img');im.alt=name;im.src=localWikiArt(name,'race');detailHero.append(im);bflMakeWhiteBackgroundTransparent(im)}",
+          'remove white background from race detail fallback'),
+          (
+          'https://bloxfruitsvalues.com/media/43/436f0dc35e159c37dcf74d3b05636961.png',
+          'https://bffr.fr/wiki/assets/img/venom/skins/ravenous.webp',
+          'verified Ravenous image source'),
+          (
+          'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp',
+          'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp?v=20261228',
+          'refresh Hellfire image source'),
+          (
+          'function bflSkinImageFallback(img){\n if(!img)return;\n if(img.dataset.werewolf===\'1\')',
+          'function bflSkinImageFallback(img){\n if(!img)return;\n if(img.dataset.bflCorsAttempt===\'1\'){img.dataset.bflCorsAttempt=\'2\';img.removeAttribute(\'crossorigin\');const retry=img.dataset.original||img.src;if(retry){img.src=retry;return;}}\n if(img.dataset.werewolf===\'1\')',
+          'fallback when a skin host does not permit CORS'),
+          (
+          'const img=skinVisual?`<img class="skinart-image" loading="eager" data-fruit="${escapeHtml(name)}" data-skin="${escapeHtml(skin.name)}" data-original="${escapeHtml(skin.image||\'\')}" ${name===\'Tiger\'&&skin.name===\'Werewolf\'?\'data-werewolf="1"\':\'\'} src="${skinVisual}" alt="${escapeHtml(skin.name)}" onerror="bflSkinImageFallback(this)">`:\'\';',
+          'const img=skinVisual?`<img class="skinart-image" loading="eager" data-fruit="${escapeHtml(name)}" data-skin="${escapeHtml(skin.name)}" data-original="${escapeHtml(skin.image||\'\')}" ${[\'Portal|Daydream\',\'Ice|Moonstone\',\'Dark|Sundown\',\'Rocket|Bluesteel\'].includes(name+\'|\'+skin.name)?\'crossorigin="anonymous" data-bfl-cors-attempt="1"\':\'\'} ${[\'Gas|Hellfire\',\'Venom|Ravenous\'].includes(name+\'|\'+skin.name)?\'referrerpolicy="no-referrer"\':\'\'} ${name===\'Tiger\'&&skin.name===\'Werewolf\'?\'data-werewolf="1"\':\'\'} src="${skinVisual}" alt="${escapeHtml(skin.name)}" onerror="bflSkinImageFallback(this)">`: \'\';',
+          'CORS-safe image processing and no-referrer for missing skins'),
+          ]
+          for old, new, label in replacements:
+              count = s.count(old)
+              if count != 1:
+                  raise SystemExit(f'{label}: expected 1 match, found {count}')
+              s = s.replace(old, new, 1)
+          p.write_text(s, encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git commit -m 'Fix race and fruit-skin image transparency'
+          git push
