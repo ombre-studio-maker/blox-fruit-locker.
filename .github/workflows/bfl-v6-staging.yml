@@ -7,6 +7,7 @@ on:
       - .github/scripts/apply-bfl-creator-staff.py
       - .github/scripts/apply-bfl-v55-staff-version.py
       - .github/scripts/apply-bfl-social-buttons.py
+      - .github/scripts/apply-bfl-owner-creator-access.py
       - .github/workflows/bfl-v6-staging.yml
   workflow_dispatch:
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: python .github/scripts/apply-bfl-v55-staff-version.py
       - name: Restore community and trade navigation
         run: python .github/scripts/apply-bfl-social-buttons.py
+      - name: Give Owner access to the YouTubeur panel
+        run: python .github/scripts/apply-bfl-owner-creator-access.py
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
