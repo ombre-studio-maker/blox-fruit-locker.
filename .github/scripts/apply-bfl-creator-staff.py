@@ -1160,6 +1160,13 @@ rep(
 "refuse to activate V6 while another Owner queue item is unresolved"
 )
 
+
+rep(
+'''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+'''const tickCountdown=()=>{countdown.hidden=false;const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+"keep the approved V5.5 public countdown visible independently of V6"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
