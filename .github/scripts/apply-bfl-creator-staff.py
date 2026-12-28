@@ -1160,6 +1160,20 @@ rep(
 "keep the approved V5.5 public countdown visible independently of V6"
 )
 
+
+# Keep the public identity on the last published release, while V6 is pending.
+if "Blox Fruits Locker v5.4" in s:
+    s=s.replace("Blox Fruits Locker v5.4","Blox Fruits Locker v5.5")
+    done.append("keep public title and social metadata on published V5.5")
+else:
+    done.append("public title already uses the published version or has a different source pattern")
+
+rep(
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>V6 — VERSION PRIVÉE</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);''',
+"show V6 as private and pending in the Owner Panel"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
