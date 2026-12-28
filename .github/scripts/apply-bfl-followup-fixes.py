@@ -87,8 +87,8 @@ rep(
  }""",
     "verify each Owner settings request is actually present in the pending queue")
 
-old = " " + chr(36) + """{name==='Tiger'&&skin.name==='Werewolf'?'data-werewolf="1"':''} src=\"""" + chr(36) + """{skinVisual}\""""
-new = " " + chr(36) + """{name==='Tiger'&&skin.name==='Werewolf'?'data-werewolf="1"':''} """ + chr(36) + """{name==='Gas'&&skin.name==='Hellfire'?'referrerpolicy="no-referrer"':''} src=\"""" + chr(36) + """{skinVisual}\""""
+old = " " + chr(36) + "{name==='Tiger'&&skin.name==='Werewolf'?'data-werewolf=\"1\"':''} src=\"" + chr(36) + "{skinVisual}\""
+new = " " + chr(36) + "{name==='Tiger'&&skin.name==='Werewolf'?'data-werewolf=\"1\"':''} " + chr(36) + "{name==='Gas'&&skin.name==='Hellfire'?'referrerpolicy=\"no-referrer\"':''} src=\"" + chr(36) + "{skinVisual}\""
 rep(old, new, "set no-referrer policy on the Hellfire skin image")
 
 p.write_text(s, encoding="utf-8")
