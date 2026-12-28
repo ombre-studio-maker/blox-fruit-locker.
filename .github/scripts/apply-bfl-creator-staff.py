@@ -1114,6 +1114,7 @@ rep(
 import re
 def dedupe_owner_queue_branch(pattern,label):
     global s
+    pattern=pattern.replace('\\\\','\\')
     matches=list(re.finditer(pattern,s,re.S))
     if len(matches)>1:
         for match in reversed(matches[1:]):
