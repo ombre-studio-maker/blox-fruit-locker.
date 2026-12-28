@@ -391,6 +391,18 @@ rep(
  }''',
 "add an indicative fruit trade value comparator to trade proposals"
 )
+
+trade_start=s.find("async function newTrade(other){")
+if trade_start < 0:
+    raise SystemExit("trade comparator function missing after patch")
+trade_end=s.find("\n async function tradesView",trade_start)
+if trade_end < 0:
+    raise SystemExit("trade comparator function end missing")
+trade=s[trade_start:trade_end]
+trade=trade.replace(chr(92)+"`","`").replace(chr(92)+"${","${")
+s=s[:trade_start]+trade+s[trade_end:]
+print("PATCH_OK normalize escaped template delimiters in the trade comparator")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
