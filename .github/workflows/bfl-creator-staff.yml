@@ -33,6 +33,26 @@ jobs:
           print(f"Checking {count} inline JavaScript blocks")
           PY
           for file in /tmp/bfl-creator-*.js; do node --check "$file"; done
+      - name: Check staff panel and feature wiring
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          required_ids = ["bflNavOwner", "bflNavAdmin", "bflNavTester", "bflNavYouTubeur"]
+          for item in required_ids:
+              count = source.count(f'id="{item}"')
+              assert count == 1, f"{item}: expected one navigation entry, found {count}"
+              assert f"$('{item}').onclick" in source, f"{item}: missing click handler"
+          for name in ["profileView", "playersView", "messagesView", "tradesView", "notificationsView", "blocksView", "leaderboardView", "achievementsView", "bflAssistantView", "bflEventsView", "bflRenderEventManager", "bflLiveView", "creatorView", "renderEarlyAccess", "openPanel"]:
+              count = len(re.findall(r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\(", source))
+              assert count == 1, f"{name}: expected one definition, found {count}"
+          for marker in ["bflTradeCompareResult", "bflCreatorPostType", "Hellfire", "bflNavBuilds", "bflNavNotifications"]:
+              assert marker in source, f"Missing V6 feature marker: {marker}"
+          assert source.count('<button id="bflNavAssistant" type="button">🤖 Assistant</button>') == 1, "Duplicate Assistant navigation"
+          assert source.count('<button data-tab="events">📅 Événements</button>') == 1, "Duplicate Events tab"
+          print("Staff panel and feature smoke checks passed")
+          PY
       - name: Commit and publish
         run: |
           git config user.name 'github-actions[bot]'
