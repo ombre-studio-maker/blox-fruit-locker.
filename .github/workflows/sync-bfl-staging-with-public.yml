@@ -1,0 +1,62 @@
+name: Synchronize BFL staging with public changes
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-bfl-staging-with-public.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bfl-staging-sync
+  cancel-in-progress: false
+jobs:
+  synchronize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Merge public changes into staging and reapply staging patches
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main v6-xxl-staging
+          git checkout -B v6-xxl-staging origin/v6-xxl-staging
+          git merge --no-edit -X theirs origin/main
+          python .github/scripts/apply-bfl-v6-header-fold.py
+          python .github/scripts/apply-bfl-creator-staff.py
+          python .github/scripts/apply-bfl-v55-staff-version.py
+          python .github/scripts/apply-bfl-owner-creator-access.py
+          python .github/scripts/sync-bfl-staging-with-public.py
+      - name: Validate inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          count = 0
+          for i, match in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)):
+              attrs = match.group(1).lower()
+              type_match = re.search(r'type\s*=\s*["\']([^"\']+)', attrs)
+              if type_match and type_match.group(1) not in ("text/javascript", "application/javascript", "module"):
+                  continue
+              Path(f"/tmp/bfl-sync-{i}.js").write_text(match.group(2), encoding="utf-8")
+              count += 1
+          print(f"Vérification de {count} blocs JavaScript")
+          if count == 0:
+              raise SystemExit("Aucun bloc JavaScript détecté")
+          PY
+          for file in /tmp/bfl-sync-*.js; do node --check "$file"; done
+      - name: Commit and push synchronized staging
+        run: |
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "La fusion ne nécessite aucun correctif supplémentaire."
+          else
+            git commit -m "Sync public main into V6 staging and restore staging fixes"
+          fi
+          git push origin HEAD:v6-xxl-staging
