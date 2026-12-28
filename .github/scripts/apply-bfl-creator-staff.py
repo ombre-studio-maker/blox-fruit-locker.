@@ -244,6 +244,70 @@ rep(
 "untrack presence on logout or role loss"
 )
 
+
+# Give Testeurs a per-feature checklist and a structured report using the existing feedback table.
+rep(
+'''if(!hasPanelAccess('owner')){
+    area.innerHTML='<h3>🧪 Accès anticipé — Testeur</h3><p>Les aperçus activés par le propriétaire apparaissent ici. Tu peux envoyer des suggestions, questions ou signalements de bugs. Attention : le site de préversion distinct et l’isolation des sauvegardes ne sont pas encore déployés. Ne teste pas de changement qui modifierait ta collection réelle.</p><div id="bflTesterReleases">Chargement…</div>';
+    const host=$id('bflTesterReleases');
+    const {data:releases,error}=await sb.from('bfl_early_access_releases').select('id,version,title,description,is_enabled,is_public,created_at').eq('is_enabled',true).eq('is_public',false).order('created_at',{ascending:false});
+    if(error){host.textContent='Accès anticipé indisponible : '+error.message;return;}
+    if(!releases?.length){host.textContent='Aucune nouveauté en test pour le moment.';return;}
+    host.innerHTML='';
+    for(const release of releases){
+     const {data:features,error:fe}=await sb.from('bfl_early_access_features').select('label').eq('release_id',release.id).eq('enabled',true);
+     const card=document.createElement('section');card.className='bfl-owner-block';
+     const h=document.createElement('h4');h.textContent=release.title+' · '+release.version;
+     const d=document.createElement('p');d.textContent=release.description||'Aucune description.';
+     const f=document.createElement('p');f.textContent=fe?'Fonctionnalités indisponibles.':'Fonctionnalités accessibles : '+((features||[]).map(x=>x.label).join(', ')||'Aucune sélectionnée.');
+     const kind=document.createElement('select');kind.innerHTML='<option value="feedback">Suggestion</option><option value="bug">Bug</option><option value="question">Question</option>';
+     const msg=document.createElement('textarea');msg.maxLength=3000;msg.rows=3;msg.placeholder='Décris ton retour…';msg.style.width='100%';
+     const send=document.createElement('button');send.type='button';send.className='primary';send.textContent='Envoyer mon retour';
+     const status=document.createElement('p');status.setAttribute('aria-live','polite');
+     send.onclick=async()=>{const body=msg.value.trim();if(!body){status.textContent='Écris un message avant l’envoi.';return;}send.disabled=true;const {error}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:kind.value,message:body});send.disabled=false;status.textContent=error?'Envoi impossible : '+error.message:'Retour envoyé au propriétaire.';if(!error)msg.value='';};
+     card.append(h,d,f,kind,msg,send,status);host.append(card);
+    }
+    return;
+   }''',
+'''if(!hasPanelAccess('owner')){
+    area.innerHTML='<h3>🧪 Espace Testeur</h3><p>Consulte les aperçus ouverts par l’Owner, vérifie chaque fonctionnalité et transmets un compte-rendu structuré. La préversion isolée et la séparation des sauvegardes ne sont pas encore déployées : ne teste pas d’action qui modifierait ta vraie collection.</p><div id="bflTesterReleases">Chargement…</div>';
+    const host=$id('bflTesterReleases');
+    const {data:releases,error}=await sb.from('bfl_early_access_releases').select('id,version,title,description,is_enabled,is_public,created_at').eq('is_enabled',true).eq('is_public',false).order('created_at',{ascending:false});
+    if(error){host.textContent='Accès anticipé indisponible : '+error.message;return;}
+    if(!releases?.length){host.innerHTML='<section class="bfl-owner-block"><h4>Aucun aperçu ouvert</h4><p>Les tests apparaîtront ici dès que l’Owner publiera un aperçu en accès anticipé.</p><p>Tu pourras alors vérifier chaque fonctionnalité, noter son résultat et envoyer un rapport.</p></section>';return;}
+    host.innerHTML='';
+    for(const release of releases){
+     const {data:features,error:fe}=await sb.from('bfl_early_access_features').select('label').eq('release_id',release.id).eq('enabled',true);
+     const card=document.createElement('section');card.className='bfl-owner-block';
+     const h=document.createElement('h4');h.textContent=release.title+' · '+release.version;
+     const d=document.createElement('p');d.textContent=release.description||'Aucune description.';
+     const sectionTitle=document.createElement('strong');sectionTitle.textContent='Checklist de vérification';
+     const taskList=document.createElement('div');taskList.style.cssText='display:grid;gap:9px;margin:10px 0';
+     const tasks=[];
+     if(fe){const warning=document.createElement('p');warning.textContent='Liste des fonctionnalités indisponible : '+fe.message;taskList.append(warning);}
+     for(const feature of features||[]){
+      const row=document.createElement('label');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,180px);gap:10px;align-items:center;padding:10px;border:1px solid #34465d;border-radius:10px;background:#111e2d';
+      const name=document.createElement('span');name.textContent=feature.label;
+      const result=document.createElement('select');result.setAttribute('aria-label','Résultat du test : '+feature.label);
+      result.innerHTML='<option value="todo">À tester</option><option value="pass">Fonctionne</option><option value="bug">Problème</option><option value="blocked">Bloqué</option>';
+      row.append(name,result);taskList.append(row);tasks.push({label:feature.label,result});
+     }
+     if(!tasks.length&&!fe){const empty=document.createElement('p');empty.textContent='Aucune fonctionnalité activée dans cet aperçu.';taskList.append(empty);}
+     const progress=document.createElement('p');progress.className='bfl-social-muted';
+     const updateProgress=()=>{const done=tasks.filter(x=>x.result.value!=='todo').length;progress.textContent=done+' / '+tasks.length+' fonctionnalité(s) vérifiée(s).';};
+     tasks.forEach(x=>x.result.addEventListener('change',updateProgress));updateProgress();
+     const kind=document.createElement('select');kind.setAttribute('aria-label','Type de compte-rendu');kind.innerHTML='<option value="feedback">Suggestion</option><option value="bug">Bug</option><option value="question">Question</option>';
+     const msg=document.createElement('textarea');msg.maxLength=2000;msg.rows=4;msg.placeholder='Détails, étapes observées ou remarque complémentaire…';msg.style.cssText='width:100%;box-sizing:border-box';
+     const send=document.createElement('button');send.type='button';send.className='primary';send.textContent='Envoyer le compte-rendu';
+     const status=document.createElement('p');status.setAttribute('aria-live','polite');
+     send.onclick=async()=>{const note=msg.value.trim(),completed=tasks.filter(x=>x.result.value!=='todo');if(!completed.length&&!note){status.textContent='Vérifie au moins une fonctionnalité ou ajoute un commentaire.';return;}const labels={todo:'À tester',pass:'Fonctionne',bug:'Problème',blocked:'Bloqué'};const lines=tasks.map(x=>'- '+x.label+' : '+labels[x.result.value]);const body=['Compte-rendu de test · '+release.version,...lines,note?'Commentaire : '+note:''].filter(Boolean).join('\n');if(body.length>3000){status.textContent='Le compte-rendu est trop long. Raccourcis le commentaire.';return;}const type=tasks.some(x=>x.result.value==='bug')?'bug':tasks.some(x=>x.result.value==='blocked')?'question':kind.value;send.disabled=true;try{const {error:saveError}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:type,message:body});if(saveError)throw saveError;status.textContent='Compte-rendu envoyé à l’Owner.';msg.value='';tasks.forEach(x=>x.result.value='todo');updateProgress();}catch(e){status.textContent='Envoi impossible : '+(e.message||'erreur inconnue');}finally{send.disabled=false;}};
+     card.append(h,d,sectionTitle,taskList,progress,kind,msg,send,status);host.append(card);
+    }
+    return;
+   }''',
+"upgrade tester panel with per-feature test checklist and structured feedback"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
