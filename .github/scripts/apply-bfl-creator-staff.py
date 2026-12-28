@@ -899,6 +899,19 @@ rep(
 "clarify release manager permissions for permanent owner"
 )
 
+
+# normalize duplicate navigation and dispatch entries
+assistant_button='<button id="bflNavAssistant" type="button">🤖 Assistant</button>'
+while s.count(assistant_button)>1:
+    s=s.replace(assistant_button,'',1)
+events_button='<button data-tab="events">📅 Événements</button>'
+while s.count(events_button)>1:
+    s=s.replace(events_button,'',1)
+assistant_branch="else if(tab==='assistant')bflAssistantView(c);"
+while s.count(assistant_branch)>1:
+    s=s.replace(assistant_branch,'',1)
+print("PATCH_OK normalize duplicate assistant and events navigation")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
