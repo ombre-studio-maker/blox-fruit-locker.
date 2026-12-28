@@ -688,6 +688,84 @@ keep_single_function_before('async function ensureStaffPresenceChannel(){','asyn
 keep_single_function_before('async function leaderboardView(c){','async function bflLiveView(c){')
 print('PATCH_OK deduplicate repeated feature helpers')
 
+rep(
+'''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button>''',
+'''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button><button data-tab="events">📅 Événements</button>''',
+"add public events calendar tab"
+)
+
+rep(
+'''async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=true;if(!signed()&&tab!=='live'){''',
+'''async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=true;if(!signed()&&tab!=='live'&&tab!=='events'){''',
+"allow public event calendar without login"
+)
+
+rep(
+'''b.hidden=!signed()&&b.dataset.tab!=='live';''',
+'''b.hidden=!signed()&&!['live','events'].includes(b.dataset.tab);''',
+"show public live and events tabs to logged-out visitors"
+)
+
+rep(
+'''else if(tab==='live')await bflLiveView(c);else if(tab==='leaderboard')await leaderboardView(c);''',
+'''else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);else if(tab==='leaderboard')await leaderboardView(c);''',
+"route public events tab to the calendar"
+)
+
+rep(
+'''async function bflLiveView(c){''',
+'''async function bflEventsView(c){
+ c.innerHTML='<h3>📅 Calendrier des événements</h3><p>Événements publiés par l’équipe Blox Fruits Locker. Les dates affichées sont celles saisies par le staff.</p><div id="bflEventsPublicList"><p>Chargement…</p></div>';
+ const host=c.querySelector('#bflEventsPublicList');const {data,error}=await sb.from('bfl_events').select('id,title,description,event_type,starts_at,ends_at,link').eq('is_public',true).order('starts_at',{ascending:true}).limit(100);
+ if(error){host.textContent='Calendrier indisponible : '+error.message;return;}if(!data?.length){host.innerHTML='<p class="bfl-social-muted">Aucun événement publié pour le moment.</p>';return;}
+ const labels={game_update:'Mise à jour du jeu',in_game:'Événement en jeu',community:'Communauté BFL',tournament:'Tournoi',other:'Autre'};const now=Date.now();
+ host.innerHTML=data.map(e=>{const start=new Date(e.starts_at),end=e.ends_at?new Date(e.ends_at):null,status=end&&end.getTime()<now?'Terminé':start.getTime()>now?'À venir':'En cours';let link='';try{const u=new URL(e.link);if(u.protocol==='https:')link=u.href;}catch(err){}return '<article class="bfl-social-row"><div class="bfl-social-muted">'+esc(labels[e.event_type]||'Événement')+' · '+status+'</div><strong>'+esc(e.title)+'</strong><p>'+esc(e.description||'')+'</p><div>'+start.toLocaleString('fr-FR')+(end?' — '+end.toLocaleString('fr-FR'):'')+'</div>'+(link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">En savoir plus</a></p>':'')+'</article>';}).join('');
+}
+async function bflRenderEventManager(target){
+ if(!target||!['owner','admin'].includes(role))return;
+ const section=document.createElement('section');section.className='bfl-owner-block';section.innerHTML='<h4>📅 Gestion du calendrier</h4><p>Crée, modifie et publie les événements affichés dans le calendrier public. Aucune date n’est inventée automatiquement.</p><label>Titre</label><input id="bflEventTitle" maxlength="120" placeholder="Nom de l’événement"><label>Description</label><textarea id="bflEventDescription" maxlength="2000" rows="3" placeholder="Informations utiles"></textarea><label>Type</label><select id="bflEventType"><option value="game_update">Mise à jour du jeu</option><option value="in_game">Événement en jeu</option><option value="community">Communauté BFL</option><option value="tournament">Tournoi</option><option value="other">Autre</option></select><label>Début</label><input id="bflEventStart" type="datetime-local"><label>Fin (facultative)</label><input id="bflEventEnd" type="datetime-local"><label>Lien HTTPS (facultatif)</label><input id="bflEventLink" type="url" maxlength="500" placeholder="https://…"><label><input id="bflEventPublic" type="checkbox" checked> Publier dans le calendrier public</label><button type="button" class="primary" id="bflEventSave">Créer l’événement</button><button type="button" id="bflEventCancel" hidden>Annuler la modification</button><p id="bflEventFeedback" class="bfl-social-muted" aria-live="polite"></p><div id="bflEventManagerList">Chargement…</div>';target.append(section);
+ const $e=id=>section.querySelector('#'+id);let editing=null;
+ const localValue=value=>{const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+ const reset=()=>{editing=null;$e('bflEventTitle').value='';$e('bflEventDescription').value='';$e('bflEventType').value='other';$e('bflEventStart').value='';$e('bflEventEnd').value='';$e('bflEventLink').value='';$e('bflEventPublic').checked=true;$e('bflEventSave').textContent='Créer l’événement';$e('bflEventCancel').hidden=true;};
+ const load=async()=>{const host=$e('bflEventManagerList');host.textContent='Chargement…';const {data,error}=await sb.from('bfl_events').select('id,title,event_type,starts_at,ends_at,is_public,link,description').order('starts_at',{ascending:false}).limit(100);if(error){host.textContent='Gestion indisponible : '+error.message;return;}const rows=data||[];host.innerHTML=rows.length?rows.map(e=>'<article class="bfl-social-row"><strong>'+esc(e.title)+'</strong><div class="bfl-social-muted">'+(e.is_public?'Publié':'Brouillon')+' · '+new Date(e.starts_at).toLocaleString('fr-FR')+'</div><button type="button" data-event-edit="'+esc(e.id)+'">Modifier</button> <button type="button" data-event-delete="'+esc(e.id)+'">Supprimer</button></article>').join(''):'<p class="bfl-social-muted">Aucun événement enregistré.</p>';host.querySelectorAll('[data-event-edit]').forEach(button=>button.onclick=()=>{const e=rows.find(x=>x.id===button.dataset.eventEdit);if(!e)return;editing=e.id;$e('bflEventTitle').value=e.title;$e('bflEventDescription').value=e.description||'';$e('bflEventType').value=e.event_type;$e('bflEventStart').value=localValue(e.starts_at);$e('bflEventEnd').value=e.ends_at?localValue(e.ends_at):'';$e('bflEventLink').value=e.link||'';$e('bflEventPublic').checked=!!e.is_public;$e('bflEventSave').textContent='Enregistrer les modifications';$e('bflEventCancel').hidden=false;});host.querySelectorAll('[data-event-delete]').forEach(button=>button.onclick=async()=>{if(!confirm('Supprimer cet événement ?'))return;button.disabled=true;const {error}=await sb.from('bfl_events').delete().eq('id',button.dataset.eventDelete);if(error){$e('bflEventFeedback').textContent='Suppression impossible : '+error.message;button.disabled=false;return;}if(editing===button.dataset.eventDelete)reset();$e('bflEventFeedback').textContent='Événement supprimé.';await load();});};
+ $e('bflEventCancel').onclick=reset;
+ $e('bflEventSave').onclick=async()=>{const title=$e('bflEventTitle').value.trim(),start=$e('bflEventStart').value,end=$e('bflEventEnd').value,link=$e('bflEventLink').value.trim();if(!title||!start){$e('bflEventFeedback').textContent='Le titre et la date de début sont obligatoires.';return;}if(link&&!/^https:\/\//i.test(link)){$e('bflEventFeedback').textContent='Le lien doit commencer par https://.';return;}const starts_at=new Date(start).toISOString(),ends_at=end?new Date(end).toISOString():null;if(ends_at&&new Date(ends_at)<=new Date(starts_at)){$e('bflEventFeedback').textContent='La fin doit être après le début.';return;}const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};const button=$e('bflEventSave');button.disabled=true;const result=editing?await sb.from('bfl_events').update(payload).eq('id',editing):await sb.from('bfl_events').insert({...payload,created_by:uid()});button.disabled=false;if(result.error){$e('bflEventFeedback').textContent='Enregistrement impossible : '+result.error.message;return;}reset();$e('bflEventFeedback').textContent='Événement enregistré.';await load();};
+ await load();
+}
+async function bflLiveView(c){''',
+"implement public events calendar and staff event manager"
+)
+
+rep(
+'''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();''',
+'''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();await bflRenderEventManager(target);''',
+"attach event manager to Admin Panel"
+)
+
+rep(
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);''',
+"attach event manager to Owner Panel"
+)
+
+rep(
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavNotifications"''',
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents" type="button">📅 Événements</button><button id="bflNavNotifications"''',
+"add events calendar to public header"
+)
+
+rep(
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+"wire public events calendar navigation"
+)
+
+rep(
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).subscribe();''',
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).on('postgres_changes',{event:'*',schema:'public',table:'bfl_events'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='events')showTab('events')}).subscribe();''',
+"refresh event calendar on staff changes"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
