@@ -479,9 +479,10 @@ const BFL_SKIN_TRADE_VALUES={
  'Portal|Divine':2400000000,
  'Lightning|Red':2070000000,
  'Pain|Celestial':930000000,
- 'Portal|Daydream':850000000
+ 'Portal|Daydream':850000000,
+ 'Gas|Hellfire':240000000
 };
-const BFL_SKIN_TRADE_VALUE_UPDATED='2026-12-25';
+const BFL_SKIN_TRADE_VALUE_UPDATED='2026-12-28';
 const BFL_SKIN_TRADE_VALUE_SOURCE='https://bloxfruitsvalues.com/value-list/skins';
 // Dates d’ajout confirmées par numéro de mise à jour ; les autres restent non renseignées.
 const BFL_RELEASE_DATES={
@@ -849,7 +850,7 @@ function renderSkinChoices(name,p){
 function bflSkinReleaseInfo(fruit,skin){return BFL_SKIN_RELEASE_INFO[fruit+'|'+skin.name]||((bflSkinEvent(fruit,skin)||'').includes('Halloween')?'Halloween (année/jour exact à confirmer)':(bflSkinEvent(fruit,skin)||'').includes('Noël')?'Événement de Noël (année/jour exact à confirmer)':(bflSkinEvent(fruit,skin)||'').includes('Été')?'Événement d’été (année/jour exact à confirmer)':'Date individuelle non publiée ; skin répertorié au 27 décembre 2026');}
 const skinDates=(rawSkin&&typeof rawSkin==='object'?'Obtention : '+(rawSkin.obtainedAt?new Date(rawSkin.obtainedAt).toLocaleDateString():'—')+' · Modifié : '+(rawSkin.modifiedAt?new Date(rawSkin.modifiedAt).toLocaleDateString():'—'):'Obtention : — · Modifié : —');
   const skinTrade=bflSkinTradeValue(name,skin.name);
-  card.innerHTML=`<div class="skinart">${img}<span class="skinplaceholder" style="display:${skinVisual?'none':'block'}">Visuel indisponible</span></div><div class="skinname">${escapeHtml(skin.name)}</div><span class="rarityTag ${rarityClass(skin.rarity||bflSkinRarity(name,skin))}">${escapeHtml(skin.rarity||bflSkinRarity(name,skin))}</span>${(skin.eventLabel||bflSkinEvent(name,skin))?`<div class="skinmeta">🎟️ ${escapeHtml(skin.eventLabel||bflSkinEvent(name,skin))}</div>`:''}<div class="skinmeta">${escapeHtml(skin.note||'Variante visuelle')} · ${/Chromatic/i.test(skin.note||'')?'Chromatic · Aucun prix Beli direct':'Pas de prix individuel officiel'}</div><div class="skinmeta">Value trade : ${bflFormatTradeValue(skinTrade)}</div><div class="skinmeta">${escapeHtml(skinDates)}</div><label class="skinowned"><input type="checkbox" ${owned?'checked':''}> Possédé</label><div class="skinselect">${p.selectedSkin===skin.name?'✓ Skin sélectionné':'Cliquer pour sélectionner'}</div>`;
+  card.innerHTML=`<div class="skinart">${img}<span class="skinplaceholder" style="display:${skinVisual?'none':'block'}">Visuel indisponible</span></div><div class="skinname">${escapeHtml(skin.name)}</div><span class="rarityTag ${rarityClass(skin.rarity||bflSkinRarity(name,skin))}">${escapeHtml(skin.rarity||bflSkinRarity(name,skin))}</span>${(skin.eventLabel||bflSkinEvent(name,skin))?`<div class="skinmeta">🎟️ ${escapeHtml(skin.eventLabel||bflSkinEvent(name,skin))}</div>`:''}<div class="skinmeta">${escapeHtml(skin.note||'Variante visuelle')} · ${/Chromatic/i.test(skin.note||'')?'Chromatic · Aucun prix Beli direct':'Pas de prix individuel officiel'}</div><div class="skinmeta">Value trade : ${bflFormatTradeValue(skinTrade)}${name==="Gas"&&skin.name==="Hellfire"?" · Demande 6/10 · Stable · Vérifiée le 28/12/2026 · <a href=https://bffr.fr/en/value/hellfire-gas target=_blank rel=noopener noreferrer>Source BFFR</a>":""}</div><div class="skinmeta">${escapeHtml(skinDates)}</div><label class="skinowned"><input type="checkbox" ${owned?'checked':''}> Possédé</label><div class="skinselect">${p.selectedSkin===skin.name?'✓ Skin sélectionné':'Cliquer pour sélectionner'}</div>`;
   const skinImg=card.querySelector('.skinart img');if(skinImg){skinImg.addEventListener('load',()=>bflMakeWhiteBackgroundTransparent(skinImg),{once:true});if(skinImg.complete&&skinImg.naturalWidth)bflMakeWhiteBackgroundTransparent(skinImg);}
   addSkinImageTools(card,name,skin.name,()=>renderSkinChoices(name,p));
   card.addEventListener('click',e=>{
