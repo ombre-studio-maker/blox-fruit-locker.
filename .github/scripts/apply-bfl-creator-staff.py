@@ -510,6 +510,45 @@ while early_access_export+early_access_export in s:
     s=s.replace(early_access_export+early_access_export,early_access_export,1)
 print("PATCH_OK deduplicate the early-access panel renderer export")
 
+rep(
+'''let session=null,role=null,temp=[],activeTab='profile',activeConversation=null,activeTrade=null,selectedPlayer=null,channel=null,staffChannel=null,staffReady=false,staffPresence={};''',
+'''let session=null,role=null,temp=[],activeTab='profile',activeConversation=null,activeTrade=null,selectedPlayer=null,channel=null,staffChannel=null,staffReady=false,staffPresenceUserId=null,staffPresenceError='',staffPresence={};''',
+"add staff presence session tracking"
+)
+
+rep(
+'''const label=!statusAvailable?'Connexion en cours…':isOnlineNow?'En ligne':'Hors ligne';const color=!statusAvailable?'#9aa7b5':isOnlineNow?'#25c56a':'#e04b4b';''',
+'''const label=staffPresenceError?'Connexion impossible':!statusAvailable?'Connexion en cours…':isOnlineNow?'En ligne':'Hors ligne';const color=staffPresenceError?'#9aa7b5':!statusAvailable?'#9aa7b5':isOnlineNow?'#25c56a':'#e04b4b';''',
+"show staff presence connection errors"
+)
+
+rep(
+'''async function init(){header();createModal();updateList();await refresh();try{if(session){staffChannel=sb.channel('bfl-staff-online',{config:{presence:{key:uid()}}}).on('presence',{event:'sync'},()=>renderStaffPresence()).on('presence',{event:'join'},()=>renderStaffPresence()).on('presence',{event:'leave'},()=>renderStaffPresence()).subscribe(status=>{if(status==='SUBSCRIBED'){staffReady=true;trackStaffPresence();renderStaffPresence();}else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){staffReady=false;renderStaffPresence();}});}}catch(e){console.warn('Canal de présence staff indisponible',e)}''',
+'''async function init(){header();createModal();updateList();await refresh();await ensureStaffPresenceChannel();''',
+"initialize staff presence after initial session refresh"
+)
+
+rep(
+'''await refresh();if($('bflSocialOverlay')?.classList.contains('show'))await showTab(activeTab);''',
+'''await refresh();await ensureStaffPresenceChannel();if($('bflSocialOverlay')?.classList.contains('show'))await showTab(activeTab);''',
+"reconnect staff presence after auth changes"
+)
+
+rep(
+'''async function init(){header();createModal();updateList();''',
+'''async function ensureStaffPresenceChannel(){
+ const currentId=uid();
+ if(!currentId){if(staffChannel){try{await staffChannel.untrack()}catch(e){}try{await sb.removeChannel(staffChannel)}catch(e){}}staffChannel=null;staffReady=false;staffPresenceUserId=null;staffDirectory=[];staffDirectoryError='Connecte-toi pour consulter le staff.';renderStaffPresence();return;}
+ if(staffChannel&&staffPresenceUserId===currentId)return;
+ if(staffChannel){try{await staffChannel.untrack()}catch(e){}try{await sb.removeChannel(staffChannel)}catch(e){}}
+ staffChannel=null;staffReady=false;staffPresenceError='';staffPresenceUserId=currentId;
+ try{staffChannel=sb.channel('bfl-staff-online',{config:{presence:{key:currentId}}}).on('presence',{event:'sync'},()=>renderStaffPresence()).on('presence',{event:'join'},()=>renderStaffPresence()).on('presence',{event:'leave'},()=>renderStaffPresence()).subscribe(status=>{if(status==='SUBSCRIBED'){staffReady=true;staffPresenceError='';trackStaffPresence();renderStaffPresence();}else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){staffReady=false;staffPresenceError='Connexion impossible';renderStaffPresence();}});}
+ catch(error){staffReady=false;staffPresenceError='Connexion impossible';staffChannel=null;console.warn('Canal de présence staff indisponible',error);renderStaffPresence();}
+}
+async function init(){header();createModal();updateList();''',
+"add lifecycle-aware staff presence channel management"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
