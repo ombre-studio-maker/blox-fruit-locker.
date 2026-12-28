@@ -1259,5 +1259,8 @@ new_queue = r'''async function bflRefreshQueuePanel(scope,root){
 s=s[:queue_start]+new_queue+s[queue_end:]
 done.append("add individual Owner request cards and server-checked decisions")
 
+
+# Keep the private Owner release label aligned with the requested V6.5 target.
+s=s.replace('V6 — VERSION PRIVÉE','V6.5 — VERSION PRIVÉE')
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
