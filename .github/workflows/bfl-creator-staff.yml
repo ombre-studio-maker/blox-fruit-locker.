@@ -1,4 +1,4 @@
-name: Blox Fruits Locker creator and staff update
+name: Blox Fruits Locker independent staff panels update
 on:
   push:
     branches: [main]
