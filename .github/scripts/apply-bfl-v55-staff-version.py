@@ -3,9 +3,12 @@ from pathlib import Path
 path = Path("index.html")
 source = path.read_text(encoding="utf-8")
 
+start = source.find("function bflApplyAudienceVersion(){")
+end = source.find("function bflRefreshReleaseAccess(){", start)
+if start < 0 or end < 0 or source.find("function bflApplyAudienceVersion(){", start + 1) >= 0:
+    raise SystemExit("Expected exactly one audience-version function followed by bflRefreshReleaseAccess; no change made")
+
 helper = """function bflApplyAudienceVersion(){
- const role=String(currentRole||'').toLowerCase();
- const staff=!!currentSession&&['owner','admin','testeur','premium_tester','youtubeur'].includes(role);
  const version='V5.6';
  const pageTitle='Blox Fruits Locker '+version;
  const sub=document.querySelector('.brand .sub');
@@ -18,25 +21,14 @@ helper = """function bflApplyAudienceVersion(){
  window.BFL_AUDIENCE_VERSION=version;
 }
 """
+source = source[:start] + helper + source[end:]
 
-if "function bflApplyAudienceVersion()" not in source:
-    marker = "function bflRefreshReleaseAccess(){"
-    if source.count(marker) != 1:
-        raise SystemExit("Expected exactly one bflRefreshReleaseAccess function; no change made")
-    source = source.replace(marker, helper + marker, 1)
-
-old_refresh = "function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;}"
-new_refresh = "function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();}"
-if old_refresh in source:
-    source = source.replace(old_refresh, new_refresh, 1)
-elif new_refresh not in source:
-    raise SystemExit("Could not safely locate release access function; no change made")
-
-marker = "if(typeof bflRenderLiveCounters==='function')bflRenderLiveCounters();"
-if "if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();\n"+marker not in source:
-    if source.count(marker) != 1:
-        raise SystemExit("Expected exactly one settings render marker; no change made")
-    source = source.replace(marker, "if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();\n"+marker, 1)
+old = "function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;}"
+new = "function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();}"
+if old in source:
+    source = source.replace(old, new, 1)
+elif new not in source:
+    raise SystemExit("Could not safely update release access refresh function")
 
 path.write_text(source, encoding="utf-8")
-print("Applied public V5.6 audience labels for every visitor.")
+print("PATCH_OK: V5.6 version label is public for every visitor, independent of role.")
