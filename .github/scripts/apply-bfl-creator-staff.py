@@ -403,6 +403,20 @@ trade=trade.replace(chr(92)+"`","`").replace(chr(92)+"${","${")
 s=s[:trade_start]+trade+s[trade_end:]
 print("PATCH_OK normalize escaped template delimiters in the trade comparator")
 
+
+rep(
+'''async function updateTrade(id,state){const {error}=await sb.from('bfl_trade_proposals').update({status:state,updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(error){status(error.message);return;}await showTab('trades');}''',
+'''async function updateTrade(id,state){
+  if(!['accepted','declined','cancelled'].includes(state)){status('Transition de statut non autorisée.');return;}
+  const {data,error}=await sb.rpc('bfl_update_trade_status',{p_trade_id:id,p_status:state});
+  if(error){status(error.message);return;}
+  if(!data||data.id!==id||data.status!==state){status('Supabase n’a pas confirmé le changement de statut.');return;}
+  status(state==='accepted'?'Proposition acceptée.':state==='declined'?'Proposition refusée.':'Proposition annulée.');
+  await showTab('trades');
+ }''',
+"route trade status changes through the validated Supabase RPC"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
