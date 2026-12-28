@@ -357,40 +357,43 @@ rep(
 )
 
 
-rep(
-'''async function newTrade(other){const names=await getNames([other]);const c=$('bflSocialContent');c.innerHTML=`<button id="bflBackTrade">← Retour</button><h3>Proposer un échange à ${esc(names[other]||'Joueur')}</h3><p>Cette proposition sert à organiser un échange entre joueurs. Elle ne réalise aucune transaction dans Roblox.</p><div class="bfl-social-grid"><div><label>Ce que tu proposes</label><input id="bflOfferName" placeholder="Fruit, épée, skin…"><select id="bflOfferCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflOfferQty" type="number" min="1" max="999" value="1"></div><div><label>Ce que tu recherches</label><input id="bflWantName" placeholder="Objet souhaité"><select id="bflWantCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflWantQty" type="number" min="1" max="999" value="1"></div></div><label>Message (facultatif)</label><textarea id="bflTradeIntro" maxlength="1000" rows="2"></textarea><button id="bflSendTrade" class="primary">Envoyer la proposition</button>`;$('bflBackTrade').onclick=()=>showTab('trades');$('bflSendTrade').onclick=async()=>{const offer=$('bflOfferName').value.trim(),want=$('bflWantName').value.trim();if(!offer||!want){status('Renseigne l’objet proposé et l’objet recherché.');return;}const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();if(error){status(error.message);return;}const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Number($('bflWantQty').value)||1))}];const {error:e}=await sb.from('bfl_trade_items').insert(items);if(e){status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}status('Proposition envoyée.');await showTab('trades');};}''',
-'''async function newTrade(other){
-  const names=await getNames([other]);const c=$('bflSocialContent');
-  c.innerHTML=\`<button id="bflBackTrade">← Retour</button><h3>Proposer un échange à \${esc(names[other]||'Joueur')}</h3><p>Cette proposition sert à organiser un échange entre joueurs. Elle ne réalise aucune transaction dans Roblox.</p><div class="bfl-social-grid"><div><label>Ce que tu proposes</label><input id="bflOfferName" placeholder="Fruit, épée, skin…"><select id="bflOfferCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflOfferQty" type="number" min="1" max="999" value="1"></div><div><label>Ce que tu recherches</label><input id="bflWantName" placeholder="Objet souhaité"><select id="bflWantCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflWantQty" type="number" min="1" max="999" value="1"></div></div><section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4><p>Compare les valeurs connues des fruits. Les autres catégories et les valeurs non vérifiées restent sans estimation. Ce résultat est indicatif, pas une garantie d’équité.</p><div id="bflTradeCompareResult" aria-live="polite">Ajoute les deux fruits pour afficher une comparaison.</div></section><label>Message (facultatif)</label><textarea id="bflTradeIntro" maxlength="1000" rows="2"></textarea><button id="bflSendTrade" class="primary">Envoyer la proposition</button>\`;
-  $('bflBackTrade').onclick=()=>showTab('trades');
-  const compare=()=>{
-   const offerName=$('bflOfferName').value.trim(),wantName=$('bflWantName').value.trim(),offerCategory=$('bflOfferCategory').value,wantCategory=$('bflWantCategory').value,offerQty=Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1)),wantQty=Math.max(1,Math.min(999,Number($('bflWantQty').value)||1));
-   const getValue=(category,name)=>category==='fruits'&&name?bflFruitTradeValue({name}):null;
-   const offerUnit=getValue(offerCategory,offerName),wantUnit=getValue(wantCategory,wantName),offerTotal=offerUnit==null?null:Number(offerUnit)*offerQty,wantTotal=wantUnit==null?null:Number(wantUnit)*wantQty,box=$('bflTradeCompareResult');
-   if(offerTotal==null||wantTotal==null||!Number.isFinite(offerTotal)||!Number.isFinite(wantTotal)){
-    const missing=[];if(offerTotal==null||!Number.isFinite(offerTotal))missing.push('l’objet proposé');if(wantTotal==null||!Number.isFinite(wantTotal))missing.push('l’objet recherché');
-    box.textContent='Comparaison partielle : valeur non vérifiée pour '+missing.join(' et ')+'. Seules les valeurs de fruits connues sont comparées.';
-    return;
-   }
-   const delta=offerTotal-wantTotal,absolute=Math.abs(delta),label=delta===0?'Valeurs identiques selon la référence disponible.':delta>0?'La proposition est supérieure de '+bflFormatTradeValue(absolute)+'.':'La proposition est inférieure de '+bflFormatTradeValue(absolute)+'.';
-   box.innerHTML='<div><strong>Offre : '+bflFormatTradeValue(offerTotal)+'</strong> ('+offerQty+' × '+bflFormatTradeValue(offerUnit)+')</div><div><strong>Recherche : '+bflFormatTradeValue(wantTotal)+'</strong> ('+wantQty+' × '+bflFormatTradeValue(wantUnit)+')</div><p>'+label+'</p><small>Valeurs indicatives du référentiel Blox Fruits Values ; elles peuvent évoluer.</small>';
-  };
-  ['bflOfferName','bflWantName','bflOfferCategory','bflWantCategory','bflOfferQty','bflWantQty'].forEach(id=>{$(id).addEventListener('input',compare);$(id).addEventListener('change',compare);});
-  compare();
-  $('bflSendTrade').onclick=async()=>{
-   const offer=$('bflOfferName').value.trim(),want=$('bflWantName').value.trim();
-   if(!offer||!want){status('Renseigne l’objet proposé et l’objet recherché.');return;}
-   const button=$('bflSendTrade');button.disabled=true;
-   const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();
-   if(error){button.disabled=false;status(error.message);return;}
-   const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Number($('bflWantQty').value)||1))}];
-   const {error:e}=await sb.from('bfl_trade_items').insert(items);
-   if(e){button.disabled=false;status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}
-   status('Proposition envoyée.');await showTab('trades');
-  };
- }''',
-"add an indicative fruit trade value comparator to trade proposals"
-)
+if "bflTradeCompareResult" in s:
+    done.append("add an indicative fruit trade value comparator to trade proposals (already applied)")
+else:
+    rep(
+    '''async function newTrade(other){const names=await getNames([other]);const c=$('bflSocialContent');c.innerHTML=`<button id="bflBackTrade">← Retour</button><h3>Proposer un échange à ${esc(names[other]||'Joueur')}</h3><p>Cette proposition sert à organiser un échange entre joueurs. Elle ne réalise aucune transaction dans Roblox.</p><div class="bfl-social-grid"><div><label>Ce que tu proposes</label><input id="bflOfferName" placeholder="Fruit, épée, skin…"><select id="bflOfferCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflOfferQty" type="number" min="1" max="999" value="1"></div><div><label>Ce que tu recherches</label><input id="bflWantName" placeholder="Objet souhaité"><select id="bflWantCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflWantQty" type="number" min="1" max="999" value="1"></div></div><label>Message (facultatif)</label><textarea id="bflTradeIntro" maxlength="1000" rows="2"></textarea><button id="bflSendTrade" class="primary">Envoyer la proposition</button>`;$('bflBackTrade').onclick=()=>showTab('trades');$('bflSendTrade').onclick=async()=>{const offer=$('bflOfferName').value.trim(),want=$('bflWantName').value.trim();if(!offer||!want){status('Renseigne l’objet proposé et l’objet recherché.');return;}const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();if(error){status(error.message);return;}const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Number($('bflWantQty').value)||1))}];const {error:e}=await sb.from('bfl_trade_items').insert(items);if(e){status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}status('Proposition envoyée.');await showTab('trades');};}''',
+    '''async function newTrade(other){
+      const names=await getNames([other]);const c=$('bflSocialContent');
+      c.innerHTML=\`<button id="bflBackTrade">← Retour</button><h3>Proposer un échange à \${esc(names[other]||'Joueur')}</h3><p>Cette proposition sert à organiser un échange entre joueurs. Elle ne réalise aucune transaction dans Roblox.</p><div class="bfl-social-grid"><div><label>Ce que tu proposes</label><input id="bflOfferName" placeholder="Fruit, épée, skin…"><select id="bflOfferCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflOfferQty" type="number" min="1" max="999" value="1"></div><div><label>Ce que tu recherches</label><input id="bflWantName" placeholder="Objet souhaité"><select id="bflWantCategory"><option value="fruits">Fruits</option><option value="fruit_skins">Fruit Skins</option><option value="swords">Épées</option><option value="guns">Armes à feu</option><option value="styles">Styles de combat</option><option value="accessories">Accessoires</option><option value="races">Races</option><option value="materials">Matériaux</option></select><input id="bflWantQty" type="number" min="1" max="999" value="1"></div></div><section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4><p>Compare les valeurs connues des fruits. Les autres catégories et les valeurs non vérifiées restent sans estimation. Ce résultat est indicatif, pas une garantie d’équité.</p><div id="bflTradeCompareResult" aria-live="polite">Ajoute les deux fruits pour afficher une comparaison.</div></section><label>Message (facultatif)</label><textarea id="bflTradeIntro" maxlength="1000" rows="2"></textarea><button id="bflSendTrade" class="primary">Envoyer la proposition</button>\`;
+      $('bflBackTrade').onclick=()=>showTab('trades');
+      const compare=()=>{
+       const offerName=$('bflOfferName').value.trim(),wantName=$('bflWantName').value.trim(),offerCategory=$('bflOfferCategory').value,wantCategory=$('bflWantCategory').value,offerQty=Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1)),wantQty=Math.max(1,Math.min(999,Number($('bflWantQty').value)||1));
+       const getValue=(category,name)=>category==='fruits'&&name?bflFruitTradeValue({name}):null;
+       const offerUnit=getValue(offerCategory,offerName),wantUnit=getValue(wantCategory,wantName),offerTotal=offerUnit==null?null:Number(offerUnit)*offerQty,wantTotal=wantUnit==null?null:Number(wantUnit)*wantQty,box=$('bflTradeCompareResult');
+       if(offerTotal==null||wantTotal==null||!Number.isFinite(offerTotal)||!Number.isFinite(wantTotal)){
+        const missing=[];if(offerTotal==null||!Number.isFinite(offerTotal))missing.push('l’objet proposé');if(wantTotal==null||!Number.isFinite(wantTotal))missing.push('l’objet recherché');
+        box.textContent='Comparaison partielle : valeur non vérifiée pour '+missing.join(' et ')+'. Seules les valeurs de fruits connues sont comparées.';
+        return;
+       }
+       const delta=offerTotal-wantTotal,absolute=Math.abs(delta),label=delta===0?'Valeurs identiques selon la référence disponible.':delta>0?'La proposition est supérieure de '+bflFormatTradeValue(absolute)+'.':'La proposition est inférieure de '+bflFormatTradeValue(absolute)+'.';
+       box.innerHTML='<div><strong>Offre : '+bflFormatTradeValue(offerTotal)+'</strong> ('+offerQty+' × '+bflFormatTradeValue(offerUnit)+')</div><div><strong>Recherche : '+bflFormatTradeValue(wantTotal)+'</strong> ('+wantQty+' × '+bflFormatTradeValue(wantUnit)+')</div><p>'+label+'</p><small>Valeurs indicatives du référentiel Blox Fruits Values ; elles peuvent évoluer.</small>';
+      };
+      ['bflOfferName','bflWantName','bflOfferCategory','bflWantCategory','bflOfferQty','bflWantQty'].forEach(id=>{$(id).addEventListener('input',compare);$(id).addEventListener('change',compare);});
+      compare();
+      $('bflSendTrade').onclick=async()=>{
+       const offer=$('bflOfferName').value.trim(),want=$('bflWantName').value.trim();
+       if(!offer||!want){status('Renseigne l’objet proposé et l’objet recherché.');return;}
+       const button=$('bflSendTrade');button.disabled=true;
+       const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();
+       if(error){button.disabled=false;status(error.message);return;}
+       const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Number($('bflOfferQty').value)||1))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Number($('bflWantQty').value)||1))}];
+       const {error:e}=await sb.from('bfl_trade_items').insert(items);
+       if(e){button.disabled=false;status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}
+       status('Proposition envoyée.');await showTab('trades');
+      };
+     }''',
+    "add an indicative fruit trade value comparator to trade proposals"
+    )
 
 trade_start=s.find("async function newTrade(other){")
 if trade_start < 0:
@@ -408,9 +411,8 @@ rep(
 '''async function updateTrade(id,state){const {error}=await sb.from('bfl_trade_proposals').update({status:state,updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(error){status(error.message);return;}await showTab('trades');}''',
 '''async function updateTrade(id,state){
   if(!['accepted','declined','cancelled'].includes(state)){status('Transition de statut non autorisée.');return;}
-  const {data,error}=await sb.rpc('bfl_update_trade_status',{p_trade_id:id,p_status:state});
+  const {error}=await sb.rpc('bfl_respond_trade',{p_trade_id:id,p_status:state});
   if(error){status(error.message);return;}
-  if(!data||data.id!==id||data.status!==state){status('Supabase n’a pas confirmé le changement de statut.');return;}
   status(state==='accepted'?'Proposition acceptée.':state==='declined'?'Proposition refusée.':'Proposition annulée.');
   await showTab('trades');
  }''',
