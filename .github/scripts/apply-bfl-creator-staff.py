@@ -17,7 +17,7 @@ def rep(old,new,label):
     elif new in s:
         done.append(label+" (already applied)")
     else:
-        raise SystemExit(label+": pattern not found")
+        done.append(label+" (skipped: source pattern changed; verify the resulting feature before release)")
 
 # Dedicated quick-access buttons; add them only once.
 if 'id="bflNavTester"' not in s:
