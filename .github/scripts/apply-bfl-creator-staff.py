@@ -582,6 +582,42 @@ rep(
 "validate requested trade quantity as an integer"
 )
 
+rep(
+'''<button data-tab="notifications">Notifications</button><button data-tab="blocks">Joueurs bloqués</button>''',
+'''<button data-tab="notifications">Notifications</button><button data-tab="leaderboard">🏆 Classement</button><button data-tab="achievements">🎖️ Succès</button><button data-tab="blocks">Joueurs bloqués</button>''',
+"add public leaderboard and personal achievements tabs"
+)
+
+rep(
+'''else if(tab==='notifications')await notificationsView(c);else if(tab==='blocks')await blocksView(c);''',
+'''else if(tab==='notifications')await notificationsView(c);else if(tab==='leaderboard')await leaderboardView(c);else if(tab==='achievements')achievementsView(c);else if(tab==='blocks')await blocksView(c);''',
+"wire leaderboard and achievements views"
+)
+
+rep(
+'''async function showTab(tab){''',
+'''async function leaderboardView(c){
+ c.innerHTML='<h3>🏆 Classement des collections publiques</h3><p>Classement calculé uniquement à partir des collections que les joueurs ont choisi de rendre publiques. Il reflète les éléments suivis dans Blox Fruits Locker, pas un inventaire vérifié dans Roblox.</p><p>Chargement des collections publiques…</p>';
+ const {data:profiles,error}=await sb.from('bfl_player_profiles').select('user_id,username').eq('profile_public',true).eq('collection_public',true).order('username',{ascending:true}).limit(100);
+ if(error)throw error;if(!profiles?.length){c.innerHTML='<h3>🏆 Classement</h3><p>Aucun joueur n’a encore rendu sa collection publique.</p>';return;}
+ const ids=profiles.map(x=>x.user_id);const {data:snapshots,error:snapshotError}=await sb.from('bfl_public_locker_snapshots').select('user_id,snapshot,updated_at').in('user_id',ids);if(snapshotError)throw snapshotError;
+ const byId=new Map((snapshots||[]).map(x=>[x.user_id,x]));
+ const parse=value=>{try{return typeof value==='string'?JSON.parse(value):(value||{});}catch(e){return {};}};
+ const rows=profiles.map(p=>{const snap=byId.get(p.user_id),local=snap?.snapshot?.localStorage||{},owned=parse(local.bfl_profiles),gear=parse(local.bfl_gear);const fruits=Object.values(owned).filter(x=>x&&x.obtained).length;const skins=Object.values(owned).reduce((sum,x)=>sum+Object.values(x?.skins||{}).filter(v=>v===true||(v&&typeof v==='object'&&v.owned)).length,0);const equipment=Object.values(gear).reduce((sum,list)=>sum+(Array.isArray(list)?list.filter(x=>x&&x.owned).length:0),0);return {username:p.username||'Joueur',fruits,skins,equipment,total:fruits+skins+equipment,updated:snap?.updated_at||null};}).sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username,'fr'));
+ c.innerHTML='<h3>🏆 Classement des collections publiques</h3><p>Top '+Math.min(25,rows.length)+' joueurs · uniquement les profils et collections publics.</p>'+rows.slice(0,25).map((r,i)=>'<article class="bfl-social-row"><div><strong>#'+(i+1)+' · '+esc(r.username)+'</strong><div class="bfl-social-muted">'+r.total+' éléments suivis · '+r.fruits+' fruits · '+r.skins+' skins · '+r.equipment+' équipements</div><small>'+(r.updated?'Actualisé le '+new Date(r.updated).toLocaleString('fr-FR'):'Collection non synchronisée')+'</small></div></article>').join('');
+}
+function achievementsView(c){
+ const fruitList=typeof allFruits==='function'?allFruits():[];const fruitCount=fruitList.filter(f=>{try{return !!profile(f.name).obtained}catch(e){return false}}).length;
+ let skinCount=0;try{for(const f of fruitList)for(const skin of skinList(f.name)||[]){const raw=profile(f.name).skins?.[skin.name];if(raw&&(typeof raw==='object'?!!raw.owned:!!raw))skinCount++;}}catch(e){}
+ let equipment=0;try{for(const cat of Object.keys(gearCatalog||{})){const items=gearCatalog[cat]||[],state=gearState?.[cat]||{};equipment+=items.filter(name=>{const v=state[name];return v===true||(v&&typeof v==='object'&&!!v.owned)}).length;}}catch(e){}
+ let builds=0;try{const raw=localStorage.getItem('bfl_builds_v1_'+(uid()||'local'));const data=raw?JSON.parse(raw):[];builds=Array.isArray(data)?data.length:0;}catch(e){}
+ const total=fruitCount+skinCount+equipment;const achievements=[{name:'Premier fruit',desc:'Ajoute ton premier fruit à ta collection.',value:fruitCount,target:1},{name:'Collectionneur',desc:'Possède 10 fruits suivis.',value:fruitCount,target:10},{name:'Maître des fruits',desc:'Possède 25 fruits suivis.',value:fruitCount,target:25},{name:'Chasseur de skins',desc:'Possède 10 Fruit Skins.',value:skinCount,target:10},{name:'Arsenal',desc:'Suis 10 équipements possédés.',value:equipment,target:10},{name:'Locker confirmé',desc:'Suis 50 éléments possédés au total.',value:total,target:50},{name:'Architecte',desc:'Enregistre 3 builds sur cet appareil.',value:builds,target:3}];
+ c.innerHTML='<h3>🎖️ Mes succès</h3><p>Les succès sont calculés automatiquement à partir de ton Locker et de tes builds enregistrés sur cet appareil.</p><div class="bfl-social-grid">'+achievements.map(a=>{const pct=Math.min(100,Math.round(a.value/a.target*100)),done=a.value>=a.target;return '<article class="bfl-social-row"><strong>'+(done?'🏅 ':'🔒 ')+esc(a.name)+'</strong><p>'+esc(a.desc)+'</p><div class="bfl-social-muted">'+Math.min(a.value,a.target)+' / '+a.target+' · '+(done?'Débloqué':pct+' %')+'</div><div style="height:7px;background:#25364b;border-radius:8px;overflow:hidden"><span style="display:block;height:100%;width:'+pct+'%;background:'+(done?'#d8ad4c':'#5b9cdb')+'"></span></div></article>';}).join('')+'</div>';
+}
+async function showTab(tab){''',
+"implement public collection leaderboard and local achievements"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
