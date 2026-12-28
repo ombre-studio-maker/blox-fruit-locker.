@@ -1831,7 +1831,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
 
  // BFL v2.2 — chaque section de commandes des panneaux est repliable. Les permissions réelles sont contrôlées côté Supabase, jamais par ce seul code client.
  function bflV21DecoratePanels(){
-  ['bflOwnerArea','bflAdminArea','bflCatalogArea'].forEach(id=>{
+  ['bflOwnerArea','bflAdminArea','bflCatalogArea','bflEarlyAccessArea','bflYouTubeurArea','bflAuthArea'].forEach(id=>{
    const area=$id(id);if(!area)return;
    area.querySelectorAll('.bfl-owner-block').forEach(block=>{
     if(block.dataset.v21Folded==='1')return;
@@ -1853,7 +1853,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
   if(access){const table=access.querySelector('tbody');if(table){[...table.querySelectorAll('tr')].forEach(tr=>{if(tr.dataset.v21Fold==='1')return;const extra=document.createElement('tr');extra.hidden=true;const td=document.createElement('td');td.colSpan=Math.max(1,tr.children.length);td.textContent='Détails de cet accès : '+tr.textContent.trim().replace(/\s+/g,' · ');extra.append(td);tr.after(extra);tr.style.cursor='pointer';tr.title='Cliquer pour afficher ou ranger les détails';tr.addEventListener('click',e=>{if(e.target.closest('button'))return;extra.hidden=!extra.hidden;});tr.dataset.v21Fold='1';});}}
  }
  const bflV21PanelObserver=new MutationObserver(()=>{try{bflV21DecoratePanels()}catch(e){console.warn('BFL v2.1 Panel UI',e)}});
- ['bflOwnerArea','bflAdminArea','bflCatalogArea'].forEach(id=>{const area=$id(id);if(area)bflV21PanelObserver.observe(area,{childList:true,subtree:true});});
+ ['bflOwnerArea','bflAdminArea','bflCatalogArea','bflEarlyAccessArea','bflYouTubeurArea','bflAuthArea'].forEach(id=>{const area=$id(id);if(area)bflV21PanelObserver.observe(area,{childList:true,subtree:true});});
  // Bug reporting uses the existing support inbox/ticket tables (no new database table required).
  function bflV2InstallBugButton(){
   if(document.getElementById('bflV2BugButton'))return;
