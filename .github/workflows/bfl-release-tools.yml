@@ -1,0 +1,23 @@
+name: Blox Fruits Locker release tools update
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/bfl-release-tools.yml
+permissions:
+  contents: write
+jobs:
+  update-site:
+    if: contains(join(github.event.head_commit.added, ','), '.github/workflows/bfl-release-tools.yml')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply validated site update
+        run: python .github/scripts/apply-bfl-release-tools.py
+      - name: Commit and publish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git commit -m 'Add owner version journal and update countdown'
+          git push
