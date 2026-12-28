@@ -41,6 +41,8 @@ jobs:
               path.write_text(match.group(2), encoding="utf-8")
               count += 1
           print(f"Checking {count} inline JavaScript blocks")
+          if count == 0:
+              raise SystemExit("No inline JavaScript blocks were found; refusing a false-green syntax check")
           PY
           for file in /tmp/bfl-v6-*.js; do node --check "$file"; done
       - name: Commit staging change
