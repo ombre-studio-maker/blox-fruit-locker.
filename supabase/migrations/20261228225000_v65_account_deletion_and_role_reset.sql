@@ -1,5 +1,5 @@
 -- V6.5 private preparation: secure account deletion and Owner-only role reset at release.
--- This migration is staged in the private repository; it is NOT applied to production yet.
+-- Applied to the Supabase project on 2026-12-28. Functions are dormant until explicitly called.
 
 create or replace function public.bfl_admin_prepare_user_deletion(p_user_id uuid)
 returns jsonb
