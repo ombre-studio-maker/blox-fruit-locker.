@@ -93,5 +93,45 @@ if old_staff_handler in source:
 elif new_staff_handler not in source:
     raise SystemExit("Staff release-button handler not found; refusing to patch.")
 
+
+
+# 5) Community navigation: keep buttons available while logged out (openSocial
+#    presents the sign-in prompt) and tolerate refresh/network errors.
+old_nav = "$('bflNavMessages').onclick=()=>openSocial('messages');$('bflNavTrades').onclick=()=>openSocial('trades');$('bflNavPlayers').onclick=()=>openSocial('players');"
+new_nav = "const openSocialSafely=async(tab)=>{try{await refresh();}catch(error){console.warn('Actualisation avant ouverture communautaire indisponible',error);}try{await openSocial(tab);}catch(error){console.error('Ouverture communautaire impossible',error);status('Impossible d’ouvrir cette rubrique. Réessaie dans un instant.');}};$('bflNavMessages').onclick=()=>openSocialSafely('messages');$('bflNavTrades').onclick=()=>openSocialSafely('trades');$('bflNavPlayers').onclick=()=>openSocialSafely('players');"
+if old_nav in source:
+    if source.count(old_nav) != 1:
+        raise SystemExit("Community navigation block is ambiguous; refusing to patch.")
+    source = source.replace(old_nav, new_nav, 1)
+elif "const openSocialSafely=async(tab)=>" not in source:
+    raise SystemExit("Community navigation block not found; refusing to patch.")
+
+old_disabled = "$('bflNavMessages').disabled=!signed();$('bflNavTrades').disabled=!signed();$('bflNavPlayers').disabled=!signed();"
+new_disabled = "$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;"
+if old_disabled in source:
+    if source.count(old_disabled) != 1:
+        raise SystemExit("Community button state is ambiguous; refusing to patch.")
+    source = source.replace(old_disabled, new_disabled, 1)
+elif new_disabled not in source:
+    raise SystemExit("Community button state not found; refusing to patch.")
+
+# 6) Owner may use the creator workspace; Admin is not implicitly granted.
+old_tab = "if(creatorTab)creatorTab.hidden=!['youtubeur','owner','admin'].includes(role);"
+new_tab = "if(creatorTab)creatorTab.hidden=!['youtubeur','owner'].includes(role);"
+if old_tab in source:
+    if source.count(old_tab) != 1:
+        raise SystemExit("Creator tab visibility is ambiguous; refusing to patch.")
+    source = source.replace(old_tab, new_tab, 1)
+elif new_tab not in source:
+    raise SystemExit("Creator tab visibility rule not found; refusing to patch.")
+
+old_guard = "if(role!=='youtubeur')throw new Error('Cet espace est réservé au rang YouTubeur.');"
+new_guard = "if(!['youtubeur','owner'].includes(role))throw new Error('Cet espace est réservé aux YouTubeurs et à l’Owner.');"
+if old_guard in source:
+    source = source.replace(old_guard, new_guard)
+elif new_guard not in source:
+    raise SystemExit("Creator workspace access guard not found; refusing to patch.")
+
+
 path.write_text(source, encoding="utf-8")
 print("Applied 10:30 header fold, YouTuber mission-history copy, and live countdown repair.")
