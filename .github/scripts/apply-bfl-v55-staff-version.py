@@ -6,7 +6,7 @@ source = path.read_text(encoding="utf-8")
 helper = """function bflApplyAudienceVersion(){
  const role=String(currentRole||'').toLowerCase();
  const staff=!!currentSession&&['owner','admin','testeur','premium_tester','youtubeur'].includes(role);
- const version=staff?'V5.6':'V5.5';
+ const version='V5.6';
  const pageTitle='Blox Fruits Locker '+version;
  const sub=document.querySelector('.brand .sub');
  if(sub)sub.textContent='COLLECTION · SUIVI · ÉCHANGES · '+version;
@@ -39,4 +39,4 @@ if "if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();\n"
     source = source.replace(marker, "if(typeof bflApplyAudienceVersion==='function')bflApplyAudienceVersion();\n"+marker, 1)
 
 path.write_text(source, encoding="utf-8")
-print("Applied V5.6 staff / V5.5 public audience labels.")
+print("Applied public V5.6 audience labels for every visitor.")
