@@ -1957,6 +1957,65 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
    $id('bflSignup').onclick=async()=>{const email=$id('bflAuthEmail').value.trim(),password=$id('bflAuthPassword').value;if(!email||password.length<6){setStatus('Saisis un e-mail valide et un mot de passe d’au moins 6 caractères.');return;}setStatus('Création du compte…');const {data,error}=await sb.auth.signUp({email,password});if(error)setStatus('Inscription impossible : '+error.message);else if(!data.session)setStatus('Compte créé. Vérifie ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.');else setStatus('Compte créé. Initialisation de la sauvegarde…');};
    $id('bflReset').onclick=async()=>{const email=$id('bflAuthEmail').value.trim();if(!email){setStatus('Saisis ton adresse e-mail pour recevoir le lien de récupération.');return;}const {error}=await sb.auth.resetPasswordForEmail(email);setStatus(error?'Envoi impossible : '+error.message:'Si cette adresse est enregistrée, un e-mail de récupération va être envoyé.');};
   }else{area.innerHTML=`<div class="bflCloudSection"><strong>${esc(currentSession.user.email||'Compte connecté')}</strong><p>Identifiant : <code>${esc(currentSession.user.id)}</code><br>Rang : <strong>${esc(bflRoleLabel(currentRole))}</strong></p><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflChangePassword">Mettre à jour le mot de passe</button><button id="bflLogout" class="danger">Se déconnecter</button></div>`;$id('bflChangePassword').onclick=async()=>{const password=$id('bflNewPassword').value;if(password.length<6){setStatus('Le nouveau mot de passe doit contenir au moins 6 caractères.');return;}const {error}=await sb.auth.updateUser({password});setStatus(error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.');if(!error)$id('bflNewPassword').value='';};$id('bflLogout').onclick=async()=>{setStatus('Déconnexion…');const {error}=await sb.auth.signOut();if(error)setStatus('Déconnexion impossible : '+error.message);};}
+
+  const accountVersionBlock=document.createElement('section');
+  accountVersionBlock.className='bflCloudSection';
+  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3><div id="bflAccountVersionHistory">Chargement du journal des versions…</div>';
+  area.append(accountVersionBlock);
+  const accountHistory=$id('bflAccountVersionHistory');
+  if(accountHistory){
+   const merged=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));
+   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);
+   const entries=[...merged.values()].sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));
+   accountHistory.replaceChildren();
+   if(!entries.length)accountHistory.textContent='Aucune version enregistrée.';
+   for(const entry of entries){
+    const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+    const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version')+(entry.title?' · '+entry.title:'');card.append(heading);
+    for(const note of (Array.isArray(entry.notes)?entry.notes:[])){const line=document.createElement('p');line.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px';line.textContent='• '+note;card.append(line);}
+    accountHistory.append(card);
+   }
+  }
+  const accountFeedbackBlock=document.createElement('section');
+  accountFeedbackBlock.className='bflCloudSection';
+  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3><div id="bflAccountFeedback">Chargement des retours et signalements…</div>';
+  area.append(accountFeedbackBlock);
+  const accountFeedback=$id('bflAccountFeedback');
+  if(accountFeedback){
+   if(!currentSession)accountFeedback.textContent='Connecte-toi pour consulter tes demandes et signalements.';
+   else (async()=>{
+    const [threadResult,reportResult]=await Promise.all([
+     sb.from('bfl_support_threads').select('id,subject,status,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
+     sb.from('bfl_user_reports').select('id,category,details,status,created_at').order('created_at',{ascending:false}).limit(100)
+    ]);
+    if(threadResult.error){accountFeedback.textContent='Demandes de support indisponibles : '+threadResult.error.message;return;}
+    if(reportResult.error){accountFeedback.textContent='Signalements indisponibles : '+reportResult.error.message;return;}
+    const threads=threadResult.data||[],reports=reportResult.data||[];
+    const ids=threads.map(x=>x.id);
+    const messageResult=ids.length?await sb.from('bfl_support_messages').select('thread_id,body,created_at').in('thread_id',ids).order('created_at',{ascending:true}).limit(300):{data:[],error:null};
+    if(messageResult.error){accountFeedback.textContent='Messages indisponibles : '+messageResult.error.message;return;}
+    accountFeedback.replaceChildren();
+    if(!threads.length&&!reports.length){accountFeedback.textContent='Aucun retour, ticket ou signalement enregistré.';return;}
+    for(const thread of threads){
+     const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+     const heading=document.createElement('strong');heading.textContent=thread.subject||'Demande d’assistance';
+     const meta=document.createElement('small');meta.textContent=' · '+(thread.status==='open'?'Ouverte':'Fermée')+' · '+new Date(thread.updated_at||thread.created_at).toLocaleString('fr-FR');
+     card.append(heading,meta);
+     for(const msg of (messageResult.data||[]).filter(x=>x.thread_id===thread.id)){
+      const body=document.createElement('p');body.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px;white-space:pre-wrap';body.textContent=msg.body;card.append(body);
+     }
+     accountFeedback.append(card);
+    }
+    for(const report of reports){
+     const card=document.createElement('article');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';
+     const heading=document.createElement('strong');heading.textContent=(report.category||'Signalement').toUpperCase()+' · '+(report.status||'Nouveau');
+     const meta=document.createElement('small');meta.textContent=' · '+new Date(report.created_at).toLocaleString('fr-FR');
+     const details=document.createElement('p');details.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px;white-space:pre-wrap';details.textContent=report.details||'Aucun détail fourni.';
+     card.append(heading,meta,details);accountFeedback.append(card);
+    }
+   })().catch(error=>{accountFeedback.textContent='Chargement impossible : '+(error?.message||error);});
+  }
+
  }
  async function loadRole(){currentRole=null;currentIsPermanentOwner=false;currentTemporaryAccess=[];window.BFL_CAN_EDIT_IMAGES=false;bflRefreshImagePermissionUI();const uid=currentSession?.user?.id;if(!uid){bflRefreshReleaseAccess();return;}const {data,error}=await sb.from('user_roles').select('role').eq('user_id',uid).maybeSingle();if(error){console.warn('[Blox Fruits Locker] Lecture du rang impossible :',error);return;}currentRole=data?.role||'player';const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');currentIsPermanentOwner=!principalError&&principalOwner===true;const {data:profile}=await sb.from('bfl_player_profiles').select('username').eq('user_id',uid).maybeSingle();const accountName=String(profile?.username||'').trim();const accountButton=$id('bflNavAccount');if(accountButton)accountButton.textContent=accountName?'☁ '+accountName:'☁ Compte';const floatingAccount=$id('bflCloudOpen');if(floatingAccount)floatingAccount.textContent=accountName?'☁ '+accountName:'☁ Compte';const {data:temp,error:tempError}=await sb.rpc('bfl_get_my_temporary_panel_access');if(!tempError)currentTemporaryAccess=Array.isArray(temp)?temp:[];else console.warn('[Blox Fruits Locker] Accès temporaires indisponibles :',tempError);window.BFL_CAN_EDIT_IMAGES=hasPanelAccess('admin')||hasPanelAccess('owner');bflRefreshImagePermissionUI();bflRefreshReleaseAccess();const soonest=currentTemporaryAccess.map(a=>new Date(a.expires_at).getTime()).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];if(soonest)window.setTimeout(async()=>{if(currentSession?.user?.id===uid){await loadRole();renderAuth();await renderAdminTools();await renderOwnerTools();}},Math.min(2147483000,Math.max(1000,soonest-Date.now()+250)));}
  async function bootstrapSave(){
