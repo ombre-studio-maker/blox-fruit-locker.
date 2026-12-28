@@ -1649,11 +1649,11 @@ v65_replace(
 
 
 v65_replace(
-r"""  }
+"""  }
 
  }
  async function loadRole(){""",
-r"""  }
+"""  }
   const accountDeleteBlock=document.createElement('section');
   accountDeleteBlock.className='bflCloudSection bfl-owner-block';
   accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
