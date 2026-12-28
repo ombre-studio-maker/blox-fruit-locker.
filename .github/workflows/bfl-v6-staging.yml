@@ -9,11 +9,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: bfl-v6-staging-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   apply-staging-patch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Synchronize with latest staging branch
+        run: |
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
       - name: Apply V6 header fold
         run: python .github/scripts/apply-bfl-v6-header-fold.py
       - name: Apply YouTubeur and staff mission improvements
