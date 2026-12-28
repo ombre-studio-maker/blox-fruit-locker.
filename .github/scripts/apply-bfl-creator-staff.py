@@ -1132,6 +1132,34 @@ rep(
 "escape the slash in the category image data URL regular expression"
 )
 
+
+rep(
+'''const initial=Array.isArray(settings.version_journal)&&settings.version_journal.length?settings.version_journal:BFL_VERSION_NOTES;let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
+'''const mergedVersions=new Map(BFL_VERSION_NOTES.map(e=>[e.v,e]));for(const e of (Array.isArray(settings.version_journal)?settings.version_journal:[]))if(e?.v)mergedVersions.set(e.v,e);const initial=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
+"preserve all historical versions in the Owner journal editor"
+)
+rep(
+'''const saved=window.BFL_V32_SETTINGS?.version_journal;const entries=Array.isArray(saved)&&saved.length?saved:BFL_VERSION_NOTES;entries.forEach(entry=>{''',
+'''const saved=window.BFL_V32_SETTINGS?.version_journal;const mergedVersions=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));for(const entry of (Array.isArray(saved)?saved:[]))if(entry?.v)mergedVersions.set(entry.v,entry);const entries=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});entries.forEach(entry=>{''',
+"merge saved releases with the complete built-in version history"
+)
+rep(
+'''{v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
+'''{v:'v5.5',notes:['Publication du compte à rebours public et activation du fonctionnement des boutons associés.','Les autres nouveautés préparées pour V6 restent réservées au staff jusqu’à leur validation et à leur mise en ligne officielle.']},
+  {v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
+"restore the confirmed V5.5 release entry"
+)
+rep(
+'''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}''',
+'''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;window.BFL_REFRESH_HEADER?.();}''',
+"avoid cross-script refreshHeader failure after successful V6 publication"
+)
+rep(
+'''const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};''',
+'''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 ne peut pas être activée tant que toutes les opérations précédentes ne sont pas publiées.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};''',
+"refuse to activate V6 while another Owner queue item is unresolved"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
