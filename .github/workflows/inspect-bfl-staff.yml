@@ -1,0 +1,16 @@
+name: Inspect Blox Fruits Locker staff code
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-bfl-staff.yml
+      - .github/scripts/inspect-bfl-staff.py
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract staff-related code snippets
+        run: python .github/scripts/inspect-bfl-staff.py
