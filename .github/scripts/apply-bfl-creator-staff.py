@@ -885,6 +885,20 @@ rep(
 "match assistant questions by individual keywords"
 )
 
+
+rep(
+'''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canSubmit=currentRole==='owner',canReview=isPermanentOwner(),settings=window.BFL_V32_SETTINGS||{};''',
+'''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canReview=isPermanentOwner(),canSubmit=currentRole==='owner'||canReview,settings=window.BFL_V32_SETTINGS||{};''',
+"allow permanent owner to submit release requests"
+)
+
+
+rep(
+'''const notice=currentRole==='admin'?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(!canReview?'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>':'<div class="bflReleaseNotice">La demande devra être validée par l’Owner principal.</div>');''',
+'''const notice=!canSubmit?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(canReview?'<div class="bflReleaseNotice">Tu es l’Owner principal : tu peux envoyer et valider les demandes.</div>':'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>');''',
+"clarify release manager permissions for permanent owner"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
