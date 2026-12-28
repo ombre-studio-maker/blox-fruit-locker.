@@ -863,6 +863,21 @@ rep(
 "match staff presence by exact account ID"
 )
 
+
+rep(
+'''const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();
+   if(error){button.disabled=false;status(error.message);return;}
+   const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}];
+   const {error:e}=await sb.from('bfl_trade_items').insert(items);
+   if(e){button.disabled=false;status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}
+   status('Proposition envoyée.');await showTab('trades');''',
+'''const {data:tradeId,error}=await sb.rpc('bfl_create_trade_proposal',{p_to_user:other,p_message:$('bflTradeIntro').value.trim(),p_offer:{category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},p_request:{category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}});
+   if(error){button.disabled=false;status(error.message);return;}
+   if(!tradeId){button.disabled=false;status('Supabase n’a pas confirmé la création du trade.');return;}
+   status('Proposition envoyée.');await showTab('trades');''',
+"create trade proposal and items atomically"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
