@@ -439,11 +439,14 @@ rep(
 )
 
 
-rep(
-'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();}''',
-'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
-"refresh unread notification badge after role/session refresh"
-)
+if "refreshUnreadNotifications();" in s:
+    done.append("refresh unread notification badge after role/session refresh (already applied)")
+else:
+    rep(
+        '''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();}''',
+        '''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+        "refresh unread notification badge after role/session refresh"
+    )
 
 rep(
 '''<button id="bflNavTrades" type="button">🔁 Trades</button><button id="bflNavPlayers" type="button">👥 Joueurs</button>''',
