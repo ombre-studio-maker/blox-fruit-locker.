@@ -1174,6 +1174,22 @@ rep(
 "show V6 as private and pending in the Owner Panel"
 )
 
+
+# V6.5: deduplicate built-in version history after all source replacements.
+match = re.search(r"(const BFL_VERSION_NOTES=\\[)(.*?)(\\];)", s, re.S)
+if match:
+    seen_versions=set()
+    kept=[]
+    for line in match.group(2).splitlines():
+        vm=re.match(r"\\s*\\{v:'([^']+)'", line)
+        if vm and vm.group(1) in seen_versions:
+            continue
+        if vm:
+            seen_versions.add(vm.group(1))
+        kept.append(line)
+    s=s[:match.start(2)]+"\\n".join(kept)+s[match.end(2):]
+    done.append("deduplicate version journal entries")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
