@@ -1647,6 +1647,13 @@ v65_replace(
 "explain that only documented version numbers are listed"
 )
 
+
+v65_replace(
+"\\n  }\\n\\n }\\n async function loadRole(){",
+"\\n  }\\n  const accountDeleteBlock=document.createElement('section');\\n  accountDeleteBlock.className='bflCloudSection bfl-owner-block';\\n  accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type=\\"button\\" class=\\"danger\\" id=\\"bflAccountDelete\\">Supprimer définitivement mon compte</button><div class=\\"bflCloudStatus\\" id=\\"bflAccountDeleteStatus\\" aria-live=\\"polite\\"></div>';\\n  area.append(accountDeleteBlock);\\n  const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');\\n  if(currentRole==='owner'){accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Le compte Owner ne peut pas être supprimé depuis cette interface.';}\\n  else accountDeleteButton.onclick=async()=>{\\n   if(!confirm('Confirmer la suppression définitive de ton compte et de ses données ? Cette action est irréversible.'))return;\\n   const typed=prompt('Pour confirmer, écris exactement : SUPPRIMER MON COMPTE');\\n   if(typed!=='SUPPRIMER MON COMPTE'){accountDeleteStatus.textContent='Confirmation incorrecte. Aucune suppression effectuée.';return;}\\n   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Suppression sécurisée en cours…';\\n   try{const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});if(error)throw error;if(data?.error)throw new Error(data.error);accountDeleteStatus.textContent='Compte supprimé définitivement.';await sb.auth.signOut();area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';}\\n   catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}\\n  };\\n\\n }\\n async function loadRole(){",
+"add double-confirmed permanent self-deletion in Account; protect the Owner account"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
