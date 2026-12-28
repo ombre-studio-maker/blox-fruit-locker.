@@ -1026,6 +1026,61 @@ rep(
 "show published YouTubeur missions in the YouTubeur Panel"
 )
 
+
+# V6 stays owner-only until the explicit Owner publication action flips the release flag.
+rep(
+'''window.BFL_V32_SETTINGS=data;bflApplyCategoryDefinitions();''',
+'''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();refreshHeader();''',
+"load the V6 public release flag from Supabase"
+)
+rep(
+'''const tickCountdown=()=>{const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+'''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+"hide the Dec 28 public countdown until V6 is released"
+)
+rep(
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(['youtubeur','owner','admin'].includes(role));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+"restrict V6 quick links and staff panels to Owner before publication"
+)
+rep(
+'''async function showTab(tab){activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
+'''async function showTab(tab){const gated=['assistant','live','events','notifications','leaderboard','achievements'];if(gated.includes(tab)&&window.BFL_V6_PUBLIC!==true&&role!=='owner'){status('Cette nouveauté V6 est réservée à l’Owner jusqu’à sa mise en ligne.');return;}activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{const v6Only=gated.includes(b.dataset.tab);b.hidden=(!signed()&&!['live','events','assistant'].includes(b.dataset.tab))||(v6Only&&window.BFL_V6_PUBLIC!==true&&role!=='owner');b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
+"hide V6 community tabs from players until Owner publication"
+)
+rep(
+'''function bflOpenBuilds(){''',
+'''function bflOpenBuilds(){if(window.BFL_V6_PUBLIC!==true&&role!=='owner')return;''',
+"keep the private build planner owner-only before V6 publication"
+)
+rep(
+'''<section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
+'''<section class="bfl-owner-block" style="display:\${window.BFL_V6_PUBLIC===true||role==='owner'?'block':'none'};margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
+"hide the V6 trade comparator until publication"
+)
+rep(
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
+'''const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||(released&&role==='testeur')):which==='youtubeur'?(role==='owner'||(released&&role==='youtubeur')):false;''',
+"enforce Owner-only access to pending Tester and YouTubeur panels"
+)
+rep(
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='set_user_role'){''',
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='publish_v6'&&row.entity_type==='code_release'){
+      const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});
+      if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}
+     }else if(row.action==='set_user_role'){''',
+"make the Owner publication button release V6 only after queued changes are processed"
+)
+const assistantHandler="$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');";
+while(s.count(assistantHandler)>1)s=s.replace(assistantHandler,'',1);
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
