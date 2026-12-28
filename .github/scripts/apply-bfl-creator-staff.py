@@ -1539,6 +1539,18 @@ new_title = """   const publicVersion=settings.v6_public_enabled===true?(setting
 v65_replace(old_title,new_title,"enforce public V5.5 label until V6 publication flag is enabled")
 
 
+
+v65_replace(
+"const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};",
+"const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};",
+"set the published version to V6.5 only when the Owner release action succeeds"
+)
+v65_replace(
+"Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner.",
+"Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner. Les sous-versions V5.6–V5.9 et V6.1–V6.4 ne sont pas attestées comme versions distinctes dans l’historique récupéré : aucun numéro ni date n’est inventé.",
+"document unverified version gaps without inventing releases"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
