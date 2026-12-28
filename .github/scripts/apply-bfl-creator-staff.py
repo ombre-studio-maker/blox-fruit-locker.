@@ -491,6 +491,20 @@ rep(
 "add local build planner with saved loadouts"
 )
 
+
+rep(
+'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
+'''$('bflNavYouTubeur').hidden=!(['youtubeur','owner','admin'].includes(role));''',
+"allow admin access to creator mission management"
+)
+
+
+rep(
+'''which==='youtubeur'?(['youtubeur','owner'].includes(role)):false''',
+'''which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false''',
+"align YouTubeur panel route with admin mission permissions"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
