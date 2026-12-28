@@ -51,7 +51,9 @@ jobs:
               assert marker in source, f"Missing V6 feature marker: {marker}"
           assert source.count('<button id="bflNavAssistant" type="button">🤖 Assistant</button>') == 1, "Duplicate Assistant navigation"
           assert source.count('<button data-tab="events">📅 Événements</button>') == 1, "Duplicate Events tab"
-          print("Staff panel and feature smoke checks passed")
+          for marker in ["bflCountdownCollapseToggle", "bflAccountSync", "Mon compte", "Sécurité du compte", "Sauvegarde cloud", "canSeePrivateVersions", "V6.5 — VERSION PRIVÉE", "publicVersion=settings.v6_public_enabled===true?", "if(scope==='owner')q=q.eq('owner_decision','pending')"]:
+              assert marker in source, f"Missing V6.5 Account/version feature: {marker}"
+          print("Staff panel, Account, version gate and header smoke checks passed")
           PY
       - name: Commit and publish
         run: |
