@@ -126,5 +126,81 @@ rep(
 "track presence whenever realtime channel is joined"
 )
 
+# Repair regressions found during the live-site review.
+rep(
+'''<button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button><button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button><button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button><button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button>''',
+'''<button id="bflNavTester" type="button" hidden>🧪 Panel Testeur</button><button id="bflNavYouTubeur" type="button" hidden>🎬 Panel YouTubeur</button>''',
+"remove duplicate panel navigation IDs"
+)
+rep(
+'''$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');''',
+'''$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');''',
+"remove duplicate panel click handlers"
+)
+rep(
+'''$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');''',
+'''$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
+"remove duplicate role visibility rules"
+)
+rep(
+'''<div id="bflEarlyAccessArea" class="bflCloudSection" hidden></div></div>''',
+'''<div id="bflEarlyAccessArea" class="bflCloudSection" hidden></div><div id="bflYouTubeurArea" class="bflCloudSection bfl-youtubeur-panel" hidden></div></div>''',
+"add a permanent YouTubeur panel container"
+)
+rep(
+'''window.BFL_RENDER_ADMIN_PANEL=()=>renderAdminTools();window.BFL_RENDER_OWNER_PANEL=()=>renderOwnerTools();window.BFL_RENDER_CATALOG=()=>renderCatalog();''',
+'''window.BFL_RENDER_ADMIN_PANEL=()=>renderAdminTools();window.BFL_RENDER_OWNER_PANEL=()=>renderOwnerTools();window.BFL_RENDER_CATALOG=()=>renderCatalog();window.BFL_RENDER_EARLY_ACCESS=()=>renderEarlyAccess();''',
+"expose tester renderer across modules"
+)
+rep(
+'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');''',
+'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
+"restrict YouTubeur panel to its authorized roles"
+)
+rep(
+'''which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false;''',
+'''which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
+"align YouTubeur panel authorization"
+)
+rep(
+'''  if(which==='youtubeur'&&!$('bflYouTubeurArea')){const el=document.createElement('section');el.id='bflYouTubeurArea';el.className='bflCloudSection';el.hidden=true;$('bflCloudOverlay').querySelector('.bflCloudBody')?.append(el);if(!el.isConnected)overlay.append(el);}\n''',
+'''  if(which==='youtubeur')$('bflYouTubeurArea')?.classList.add('bfl-youtubeur-panel');\n''',
+"remove fragile dynamic YouTubeur container creation"
+)
+rep(
+'''if(typeof renderEarlyAccess==='function')await renderEarlyAccess();''',
+'''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');''',
+"call the exported tester renderer"
+)
+rep(
+'''if(which==='youtubeur')target.innerHTML='<p>Chargement du panel YouTubeur…</p>';''',
+'''if(which==='youtubeur'){target.classList.add('bfl-youtubeur-panel');target.innerHTML='<p class="bfl-panel-loading">Chargement du panel YouTubeur…</p>';}''',
+"apply dedicated YouTubeur panel layout"
+)
+rep(
+'''.bfl-social-panel h2,.bfl-social-panel h3{color:#f3bd55;margin:0 0 12px}.bfl-social-panel p,.bfl-social-panel small{color:#aebdd0}''',
+'''.bfl-social-panel h2,.bfl-social-panel h3{color:#f3bd55;margin:0 0 12px}.bfl-social-panel p,.bfl-social-panel small{color:#aebdd0}
+.bfl-youtubeur-panel{display:grid;gap:16px;align-content:start}
+.bfl-youtubeur-panel>h3{font-size:clamp(20px,3vw,26px);padding-bottom:10px;border-bottom:1px solid #34465d}
+.bfl-youtubeur-panel>p{line-height:1.6;margin:0 0 4px}
+.bfl-youtubeur-panel .bfl-social-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bfl-youtubeur-panel .bfl-social-grid>.bfl-social-row{min-width:0;padding:16px;border:1px solid #34465d;border-radius:14px;background:linear-gradient(145deg,#1b2b40,#111d2c)}
+.bfl-youtubeur-panel .bfl-social-grid strong{font-size:26px;color:#f3bd55}
+.bfl-youtubeur-panel .bfl-owner-block{padding:18px;border:1px solid #34465d;border-radius:14px;background:#0d1826;display:grid;gap:8px}
+.bfl-youtubeur-panel .bfl-owner-block h4{margin:0 0 6px;color:#f3bd55;font-size:16px}
+.bfl-youtubeur-panel label{display:block;margin-top:6px;font-weight:700;color:#dce7f5}
+.bfl-youtubeur-panel input,.bfl-youtubeur-panel textarea,.bfl-youtubeur-panel select{width:100%;box-sizing:border-box}
+.bfl-youtubeur-panel button{justify-self:start}
+@media(max-width:620px){.bfl-youtubeur-panel .bfl-social-grid{grid-template-columns:1fr}}
+''',
+"style YouTubeur panel"
+)
+rep(
+'''async function init(){header();createModal();updateList();try{staffChannel=sb.channel('bfl-staff-online',{config:{presence:{key:'bfl-staff-'+Math.random().toString(36).slice(2)}}}).on('presence',{event:'sync'},()=>renderStaffPresence()).subscribe(status=>{if(status==='SUBSCRIBED'){staffReady=true;trackStaffPresence();}else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){staffReady=false;}});}catch(e){console.warn('Canal de présence staff indisponible',e)}await refresh();setInterval(()=>{const box=$('bflStaffOnlineList');if(box&&!box.hidden&&signed())loadStaffDirectory();},30000);''',
+'''async function init(){header();createModal();updateList();await refresh();try{if(session){staffChannel=sb.channel('bfl-staff-online',{config:{presence:{key:uid()}}}).on('presence',{event:'sync'},()=>renderStaffPresence()).on('presence',{event:'join'},()=>renderStaffPresence()).on('presence',{event:'leave'},()=>renderStaffPresence()).subscribe(status=>{if(status==='SUBSCRIBED'){staffReady=true;trackStaffPresence();renderStaffPresence();}else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){staffReady=false;renderStaffPresence();}});}}catch(e){console.warn('Canal de présence staff indisponible',e)}setInterval(()=>{const box=$('bflStaffOnlineList');if(box&&!box.hidden&&signed())loadStaffDirectory();},30000);''',
+"initialize staff presence after auth and refresh join/leave events"
+)
 p.write_text(s,encoding="utf-8")
+print("PATCH_OK",done)
+
 print("PATCH_OK",done)
