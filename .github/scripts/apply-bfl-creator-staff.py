@@ -1670,6 +1670,17 @@ v65_replace(
 "add double-confirmed permanent self-deletion in Account; protect the Owner account"
 )
 
+
+v65_replace(
+"""const roleResetResult=await sb.rpc('bfl_owner_reset_non_owner_roles');if(roleResetResult.error)throw roleResetResult.error;
+      const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});""",
+"""const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true};
+      if(!confirm('La mise en ligne de V6.5 remettra tous les comptes non-Owner au rôle Joueur. Cette action est incluse dans la publication. Continuer ?'))throw new Error('Publication V6.5 annulée avant le changement des rôles.');
+      result=await sb.rpc('bfl_owner_publish_v65',{p_settings:nextSettings});""",
+"make V6.5 role reset and public version switch atomic with a second explicit Owner confirmation"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
