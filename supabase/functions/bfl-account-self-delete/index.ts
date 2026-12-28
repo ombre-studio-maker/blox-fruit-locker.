@@ -46,6 +46,7 @@ const securedHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const { error: prepareError } = await admin.rpc("bfl_admin_prepare_user_deletion", {
     p_user_id: callerId,
+    p_preserve_archive: false,
   });
   if (prepareError) {
     return json({ error: "Préparation de la suppression impossible : " + prepareError.message }, 500);
