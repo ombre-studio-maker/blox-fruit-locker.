@@ -5,7 +5,9 @@ done=[]
 
 def rep(old,new,label):
     global s
-    if old in s:
+    if label=="open four independent role panels with role checks" and "async function openPanel(which)" in s and "which==='tester'" in s and "window.BFL_RENDER_EARLY_ACCESS" in s:
+        done.append(label+" (already applied)")
+    elif old in s:
         s=s.replace(old,new,1)
         done.append(label)
     elif new in s:
