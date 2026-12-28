@@ -1617,6 +1617,13 @@ v65_replace(
 "refresh role-specific version labels after the authenticated role is loaded"
 )
 
+
+v65_replace(
+"""const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 ne peut pas être activée tant que toutes les opérations précédentes ne sont pas publiées.');""",
+"""const {data:unresolvedRows,error:unresolvedError}=await sb.from(BFL_QUEUE_TABLE).select('id,owner_decision').eq('scope','owner').eq('status','pending').gt('expires_at',new Date().toISOString()).neq('id',row.id).limit(1000);if(unresolvedError)throw unresolvedError;if((unresolvedRows||[]).some(pending=>pending.owner_decision!=='completed'))throw new Error('Des travaux privés V6.5 sont encore en cours. La publication est bloquée jusqu’à leur validation technique complète.');""",
+"block V6.5 publication while any assistant-managed Owner work is still in progress"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
