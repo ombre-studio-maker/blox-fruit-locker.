@@ -1,0 +1,46 @@
+name: BFL V6 XXL staging patch
+on:
+  push:
+    branches: [v6-xxl-staging]
+    paths:
+      - .github/scripts/apply-bfl-v6-header-fold.py
+      - .github/workflows/bfl-v6-staging.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply-staging-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply V6 header fold
+        run: python .github/scripts/apply-bfl-v6-header-fold.py
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          count = 0
+          for i, match in enumerate(re.finditer(r'<script\\b([^>]*)>(.*?)</script\\s*>', source, re.I | re.S)):
+              attrs = match.group(1).lower()
+              type_match = re.search(r'type\\s*=\\s*["\\']([^"\\']+)', attrs)
+              if type_match and type_match.group(1) not in ("text/javascript", "application/javascript", "module"):
+                  continue
+              path = Path(f"/tmp/bfl-v6-{i}.js")
+              path.write_text(match.group(2), encoding="utf-8")
+              count += 1
+          print(f"Checking {count} inline JavaScript blocks")
+          PY
+          for file in /tmp/bfl-v6-*.js; do node --check "$file"; done
+      - name: Commit staging change
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No site changes"
+            exit 0
+          fi
+          git commit -m 'V6 staging: add collapsible upper header'
+          git push
