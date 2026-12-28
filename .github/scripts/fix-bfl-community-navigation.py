@@ -9,3 +9,5 @@ if html.count(old) != 1:
 html = html.replace(old, new, 1)
 path.write_text(html, encoding="utf-8")
 print("Correctif appliqué : ouverture des 3 rubriques indépendante d'une erreur de refresh.")
+
+# Trigger staging workflow.
