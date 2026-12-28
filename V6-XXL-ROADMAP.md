@@ -73,6 +73,20 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - [ ] Centre de notifications.
 - [ ] BFL Assistant et BFL Live (à concevoir et valider).
 
+### H. Notifications automatiques de mise à jour
+- [ ] À chaque publication officielle d'une version, créer automatiquement une annonce de mise à jour avec numéro de version, date et notes de publication.
+- [ ] Créer une notification dans le centre de notifications du site pour les comptes concernés.
+- [ ] Envoyer un e-mail à l'adresse vérifiée associée au compte, selon les préférences de communication de l'utilisateur et les règles applicables.
+- [ ] Envoyer une notification Web Push sur chaque appareil ayant explicitement autorisé les notifications et enregistré son abonnement.
+- [ ] Respecter les audiences et droits d'accès : les joueurs reçoivent les annonces publiques ; les membres du staff reçoivent également les annonces qui concernent leurs rôles et leurs versions de test autorisées.
+- [ ] Permettre à chaque utilisateur de gérer séparément ses préférences e-mail et notifications push ; ne jamais activer les notifications push sans consentement sur l'appareil.
+- [ ] Éviter les envois en double avec un identifiant unique de publication et un suivi d'état par destinataire/canal.
+- [ ] Prévoir les tentatives de reprise en cas d'échec, la journalisation des envois et un suivi des erreurs depuis le panneau Owner.
+- [ ] Sécuriser le service d'e-mail et les envois push côté serveur ; aucune clé secrète ni clé service_role dans le navigateur.
+- [ ] Ne jamais exposer les adresses e-mail, abonnements push ou données privées des autres utilisateurs dans les interfaces publiques.
+- [ ] Tester avec des comptes et appareils fictifs : joueur standard, Owner, Admin, Testeur et YouTubeur ; vérifier les audiences, les préférences, les doublons, les échecs et les désabonnements.
+- [ ] Vérifier les règles de consentement et de désinscription des e-mails avant l'activation en production.
+
 ### D. Refonte visuelle et expérience
 - [ ] Identité visuelle BFL cohérente.
 - [ ] Menu principal réorganisé.
