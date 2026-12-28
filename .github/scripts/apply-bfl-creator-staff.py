@@ -878,6 +878,13 @@ rep(
 "create trade proposal and items atomically"
 )
 
+
+rep(
+'''const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)):[];''',
+'''const terms=q.split(' ').filter(Boolean);const found=q?faqs.filter(item=>{const hay=(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');return terms.every(term=>hay.includes(term));}):[];''',
+"match assistant questions by individual keywords"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
