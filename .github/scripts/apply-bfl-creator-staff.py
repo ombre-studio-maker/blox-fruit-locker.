@@ -1262,5 +1262,85 @@ done.append("add individual Owner request cards and server-checked decisions")
 
 # Keep the private Owner release label aligned with the requested V6.5 target.
 s=s.replace('V6 — VERSION PRIVÉE','V6.5 — VERSION PRIVÉE')
+
+# V6.5: group online staff by role.
+staff_start=s.find(" function renderStaffPresence(){")
+staff_end=s.find("\n async function trackStaffPresence()",staff_start)
+staff_new=""" function renderStaffPresence(){
+  const box=$('bflStaffOnlineList');if(!box)return;
+  if(staffDirectoryError){box.textContent=staffDirectoryError;return;}
+  if(!staffDirectory.length){box.innerHTML='<p>Annuaire non chargé. Ouvre à nouveau le bouton pour actualiser.</p>';return;}
+  const online=staffEntries(),key=x=>String(x.username||'').trim().toLocaleLowerCase()+'|'+x.role;
+  const onlineIds=new Set(online.map(x=>String(x.user_id||'')).filter(Boolean)),onlineKeys=new Set(online.map(key));
+  const statusAvailable=!!(staffReady||staffChannel?.state==='joined');
+  const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));
+  const roles=[{key:'owner',label:'OWNER',color:'#D6A52A'},{key:'admin',label:'ADMIN',color:'#C2183A'},{key:'testeur',label:'TESTEUR',color:'#3985E8'},{key:'youtubeur',label:'YOUTUBEUR',color:'#A66BE0'}];
+  const totalOnline=staffDirectory.filter(isOnline).length;box.replaceChildren();
+  const summary=document.createElement('div');summary.className='bfl-social-muted';summary.textContent=(statusAvailable?totalOnline:'—')+' en ligne / '+staffDirectory.length+' membres';box.append(summary);
+  roles.forEach(roleInfo=>{
+   const members=staffDirectory.filter(x=>x.role===roleInfo.key),section=document.createElement('section');
+   section.style.cssText='margin-top:12px;padding-top:8px;border-top:1px solid #2a3c52';
+   const heading=document.createElement('h4');heading.textContent=roleInfo.label;heading.style.cssText='margin:0 0 7px;font-size:13px;font-weight:900;letter-spacing:.08em;color:'+roleInfo.color;section.append(heading);
+   if(!members.length){const empty=document.createElement('p');empty.className='bfl-social-muted';empty.textContent='Aucun membre enregistré.';section.append(empty);}
+   members.forEach(member=>{
+    const onlineNow=isOnline(member),label=staffPresenceError?'Connexion impossible':!statusAvailable?'Connexion en cours…':onlineNow?'En ligne':'Hors ligne';
+    const color=staffPresenceError||!statusAvailable?'#9aa7b5':onlineNow?'#25c56a':'#e04b4b';
+    const row=document.createElement('div');row.className='staff-line';const name=document.createElement('strong');name.textContent=member.username;
+    const state=document.createElement('div');state.className='bfl-social-muted';const dot=document.createElement('span');dot.setAttribute('aria-hidden','true');dot.style.cssText='display:inline-block;width:8px;height:8px;border-radius:50%;background:'+color+';margin-right:6px';
+    state.append(dot,document.createTextNode(label));row.append(name,state);section.append(row);
+   });box.append(section);
+  });
+ }"""
+if staff_start>=0 and staff_end>staff_start and staff_new not in s:
+    s=s[:staff_start]+staff_new+s[staff_end:]
+    done.append("group live staff by role")
+elif staff_new in s: done.append("staff grouping already applied")
+else: done.append("staff grouping skipped: source boundary not found")
+
+# V6.5: show the built-in version journal alongside preview releases.
+old_version_html='<div class="bfl-owner-block"><h4>Versions et fonctionnalités</h4><div id="bflEarlyReleaseList">Chargement…</div></div>'
+new_version_html='<div class="bfl-owner-block"><h4>Versions et fonctionnalités</h4><div id="bflEarlyVersionHistory">Chargement du journal des versions…</div><hr><h4>Préversions et fonctionnalités en test</h4><div id="bflEarlyReleaseList">Chargement…</div></div>'
+if new_version_html not in s and old_version_html in s:
+    s=s.replace(old_version_html,new_version_html,1);done.append("add version journal container")
+elif new_version_html in s: done.append("version journal container already present")
+else: done.append("version journal container skipped")
+
+version_marker="const list=$id('bflEarlyReleaseList'),feedbackHost=$id('bflEarlyFeedbackList');"
+version_code="""const historyHost=$id('bflEarlyVersionHistory');if(historyHost){const merged=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);const entries=[...merged.values()].sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));historyHost.replaceChildren();if(!entries.length)historyHost.textContent='Aucune version enregistrée.';for(const entry of entries){const card=document.createElement('section');card.style.cssText='padding:10px 0;border-bottom:1px solid #2a3c52';const heading=document.createElement('strong');heading.textContent=String(entry.v||'Version')+(entry.title?' · '+entry.title:'');card.append(heading);if(entry.published_at){const date=document.createElement('small');date.textContent=' · '+new Date(entry.published_at).toLocaleDateString('fr-FR');card.append(date);}for(const note of (Array.isArray(entry.notes)?entry.notes:[])){const line=document.createElement('p');line.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px';line.textContent='• '+note;card.append(line);}historyHost.append(card);}}"""
+if version_code not in s and version_marker in s:
+    s=s.replace(version_marker,version_marker+version_code,1);done.append("render actual version history")
+elif version_code in s: done.append("version history renderer already present")
+else: done.append("version history renderer skipped")
+
+# V6.5: include actual support tickets and player reports in Owner feedback.
+old_feedback_html='<div class="bfl-owner-block"><h4>Retours et signalements</h4><div id="bflEarlyFeedbackList">Chargement…</div></div>'
+new_feedback_html='<div class="bfl-owner-block"><h4>Retours et signalements</h4><div id="bflEarlyFeedbackList">Chargement des retours de préversion…</div><hr><h4>Tickets de support</h4><div id="bflEarlySupportList">Chargement…</div><hr><h4>Signalements de joueurs</h4><div id="bflEarlyReportsList">Chargement…</div></div>'
+if new_feedback_html not in s and old_feedback_html in s:
+    s=s.replace(old_feedback_html,new_feedback_html,1);done.append("add support and player report containers")
+elif new_feedback_html in s: done.append("support/report containers already present")
+else: done.append("support/report containers skipped")
+
+support_marker="   $id('bflEarlyCreate').onclick=async()=>"
+support_code="""   const supportHost=$id('bflEarlySupportList'),reportsHost=$id('bflEarlyReportsList');
+   if(supportHost&&reportsHost){
+    const [threadResult,reportResult]=await Promise.all([
+     sb.from('bfl_support_threads').select('id,subject,status,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
+     sb.from('bfl_user_reports').select('id,category,details,status,created_at').order('created_at',{ascending:false}).limit(100)
+    ]);
+    if(threadResult.error)supportHost.textContent='Tickets de support indisponibles : '+threadResult.error.message;
+    else if(!threadResult.data?.length)supportHost.textContent='Aucun ticket de support.';
+    else{supportHost.replaceChildren();for(const thread of threadResult.data){const card=document.createElement('section');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';const heading=document.createElement('strong');heading.textContent=thread.subject||'Demande d’assistance';const meta=document.createElement('small');meta.textContent=' · '+(thread.status==='open'?'Ouvert':'Fermé')+' · '+new Date(thread.updated_at||thread.created_at).toLocaleString('fr-FR');card.append(heading,meta);supportHost.append(card);}}
+    if(reportResult.error)reportsHost.textContent='Signalements indisponibles : '+reportResult.error.message;
+    else if(!reportResult.data?.length)reportsHost.textContent='Aucun signalement enregistré.';
+    else{reportsHost.replaceChildren();for(const report of reportResult.data){const card=document.createElement('section');card.style.cssText='padding:9px 0;border-bottom:1px solid #2a3c52';const heading=document.createElement('strong');heading.textContent=(report.category||'Signalement').toUpperCase()+' · '+(report.status||'Nouveau');const meta=document.createElement('small');meta.textContent=' · '+new Date(report.created_at).toLocaleString('fr-FR');const details=document.createElement('p');details.style.cssText='margin:5px 0 0;color:#c5d3e4;font-size:12px;white-space:pre-wrap';details.textContent=report.details||'Aucun détail fourni.';card.append(heading,meta,details);reportsHost.append(card);}}
+   }
+"""
+if support_code not in s and support_marker in s:
+    s=s.replace(support_marker,support_code+support_marker,1);done.append("render support tickets and player reports")
+elif support_code in s: done.append("support/report renderer already present")
+else: done.append("support/report renderer skipped")
+
 p.write_text(s,encoding="utf-8")
+print("PATCH_OK",done)
+
 print("PATCH_OK",done)
