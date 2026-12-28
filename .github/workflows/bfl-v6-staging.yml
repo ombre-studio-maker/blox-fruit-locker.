@@ -53,4 +53,16 @@ jobs:
             exit 0
           fi
           git commit -m 'V6 staging: apply header and staff panel improvements'
-          git push
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            if git rebase "origin/$GITHUB_REF_NAME"; then
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                exit 0
+              fi
+            else
+              git rebase --abort
+            fi
+            sleep 2
+          done
+          echo 'Unable to push after 3 synchronization attempts' >&2
+          exit 1
