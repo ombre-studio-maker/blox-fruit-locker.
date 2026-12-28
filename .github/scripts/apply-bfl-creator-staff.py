@@ -1434,10 +1434,10 @@ account_view_code = r"""
    })().catch(error=>{accountFeedback.textContent='Chargement impossible : '+(error?.message||error);});
   }
 """
-if account_view_code not in s and account_view_marker in s:
+if "const accountVersionBlock" not in s and account_view_code not in s and account_view_marker in s:
     s=s.replace(account_view_marker,"\n"+account_view_code+account_view_marker,1)
     done.append("show version history and support/report messages in the Account view")
-elif account_view_code in s:
+elif "const accountVersionBlock" in s or account_view_code in s:
     done.append("Account version and feedback sections already present")
 else:
     done.append("Account sections skipped: renderAuth boundary changed")
