@@ -505,6 +505,11 @@ rep(
 "align YouTubeur panel route with admin mission permissions"
 )
 
+early_access_export="window.BFL_RENDER_EARLY_ACCESS=()=>renderEarlyAccess();"
+while early_access_export+early_access_export in s:
+    s=s.replace(early_access_export+early_access_export,early_access_export,1)
+print("PATCH_OK deduplicate the early-access panel renderer export")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
