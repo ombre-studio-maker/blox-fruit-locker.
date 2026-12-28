@@ -540,6 +540,20 @@ async function init(){header();createModal();updateList();''',
 "add lifecycle-aware staff presence channel management"
 )
 
+
+rep(
+'''if(staffChannel&&staffPresenceUserId===currentId)return;''',
+'''if(staffChannel&&staffPresenceUserId===currentId&&!['errored','closed'].includes(staffChannel.state))return;''',
+"retry failed staff presence channel connections"
+)
+
+
+rep(
+'''if(box&&!box.hidden&&signed())loadStaffDirectory();''',
+'''if(box&&!box.hidden&&signed()){ensureStaffPresenceChannel();loadStaffDirectory();}''',
+"retry staff presence while the online list is open"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
