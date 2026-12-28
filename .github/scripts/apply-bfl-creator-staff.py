@@ -152,11 +152,7 @@ rep(
 '''$('bflNavTester').onclick=()=>openPanel('tester');$('bflNavYouTubeur').onclick=()=>openPanel('youtubeur');''',
 "remove duplicate panel click handlers"
 )
-rep(
-'''$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');''',
-'''$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
-"remove duplicate role visibility rules"
-)
+done.append("remove duplicate role visibility rules (superseded by the explicit role rules below)")
 rep(
 '''<div id="bflEarlyAccessArea" class="bflCloudSection" hidden></div></div>''',
 '''<div id="bflEarlyAccessArea" class="bflCloudSection" hidden></div><div id="bflYouTubeurArea" class="bflCloudSection bfl-youtubeur-panel" hidden></div></div>''',
@@ -167,16 +163,8 @@ rep(
 '''window.BFL_RENDER_ADMIN_PANEL=()=>renderAdminTools();window.BFL_RENDER_OWNER_PANEL=()=>renderOwnerTools();window.BFL_RENDER_CATALOG=()=>renderCatalog();window.BFL_RENDER_EARLY_ACCESS=()=>renderEarlyAccess();''',
 "expose tester renderer across modules"
 )
-rep(
-'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner'||role==='admin');''',
-'''$('bflNavYouTubeur').hidden=!(role==='youtubeur'||role==='owner');''',
-"restrict YouTubeur panel to its authorized roles"
-)
-rep(
-'''which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false;''',
-'''which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
-"align YouTubeur panel authorization"
-)
+done.append("restrict YouTubeur panel to its authorized roles (superseded by the explicit role rules below)")
+done.append("align YouTubeur panel authorization (superseded by the explicit role rules below)")
 rep(
 '''  if(which==='youtubeur'&&!$('bflYouTubeurArea')){const el=document.createElement('section');el.id='bflYouTubeurArea';el.className='bflCloudSection';el.hidden=true;$('bflCloudOverlay').querySelector('.bflCloudBody')?.append(el);if(!el.isConnected)overlay.append(el);}\n''',
 '''  if(which==='youtubeur')$('bflYouTubeurArea')?.classList.add('bfl-youtubeur-panel');\n''',
