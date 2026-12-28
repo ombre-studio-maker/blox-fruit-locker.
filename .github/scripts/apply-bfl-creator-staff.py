@@ -766,6 +766,68 @@ rep(
 "refresh event calendar on staff changes"
 )
 
+rep(
+'''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button>''',
+'''<button data-tab="profile">Mon profil</button><button data-tab="assistant">🤖 Assistant</button><button data-tab="live">📡 BFL Live</button>''',
+"add public BFL Assistant help tab"
+)
+
+rep(
+'''if(!signed()&&tab!=='live'&&tab!=='events'){''',
+'''if(!signed()&&!['live','events','assistant'].includes(tab)){''',
+"allow public BFL Assistant without login"
+)
+
+rep(
+'''b.hidden=!signed()&&!['live','events'].includes(b.dataset.tab);''',
+'''b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);''',
+"show public assistant tab to logged-out visitors"
+)
+
+rep(
+'''else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
+'''else if(tab==='assistant')bflAssistantView(c);else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
+"route assistant tab to the integrated help"
+)
+
+rep(
+'''async function bflEventsView(c){''',
+'''function bflAssistantView(c){
+ const faqs=[
+  {keys:['fruit','ajouter','possede','possession'],title:'Ajouter un fruit',answer:'Ouvre la catégorie Fruits, sélectionne le fruit puis renseigne sa possession, sa quantité et sa maîtrise. Enregistre ensuite ton Locker.'},
+  {keys:['sauvegarde','cloud','enregistrer','compte'],title:'Sauvegarder dans le cloud',answer:'Ouvre Compte, connecte-toi puis utilise les commandes de sauvegarde et de restauration cloud. Vérifie la date de dernière synchronisation avant de changer d’appareil.'},
+  {keys:['profil','public','visibilite'],title:'Rendre ton profil public',answer:'Dans Communauté puis Mon profil, choisis les options de visibilité. La collection et la liste recherchée peuvent rester privées séparément.'},
+  {keys:['trade','echange','echanger','comparateur'],title:'Créer et comparer un trade',answer:'Ouvre Trades, choisis un joueur et indique ce que tu proposes et ce que tu recherches. Le comparateur donne une estimation pour les fruits connus uniquement; il ne garantit pas l’équité.'},
+  {keys:['build','configuration','equipement'],title:'Créer un build',answer:'Utilise le bouton Builds dans la barre supérieure. Les configurations enregistrées sont stockées localement sur cet appareil et ne sont pas synchronisées entre appareils.'},
+  {keys:['notification','message','discussion'],title:'Notifications et discussions',answer:'Ouvre Notifications pour voir les alertes, ou Discussions pour parler à un joueur. Les notifications sont créées pour les nouveaux messages et les échanges.'},
+  {keys:['testeur','test','acces anticipe'],title:'Accéder au panel Testeur',answer:'Le rôle Testeur doit être attribué par l’Owner. Une fois connecté avec ce rôle, le bouton Panel Testeur apparaît dans la barre supérieure.'},
+  {keys:['youtubeur','mission','video','suggestion'],title:'Espace YouTubeur',answer:'Le rôle YouTubeur est attribué par l’Owner. Le panel permet de gérer ton profil créateur, consulter les missions et envoyer tes vidéos ou suggestions.'},
+  {keys:['evenement','calendrier','date'],title:'Calendrier des événements',answer:'Le calendrier affiche uniquement les événements saisis et publiés par l’équipe. Les dates ne sont pas générées automatiquement.'},
+  {keys:['live','actualite','annonce'],title:'BFL Live',answer:'BFL Live rassemble les vidéos et annonces publiques publiées par les créateurs partenaires.'},
+  {keys:['skin','hellfire','gas'],title:'Trouver un Fruit Skin',answer:'Ouvre la catégorie Fruit Skins et utilise la recherche pour trouver le fruit ou le skin. Les images personnalisées sont réservées au staff autorisé.'},
+  {keys:['compte','connexion','mot de passe'],title:'Connexion au compte',answer:'Ouvre Compte et utilise les options de connexion ou de récupération disponibles. Ne partage jamais ton mot de passe ou tes codes avec un autre joueur.'}
+ ];
+ c.innerHTML='<h3>🤖 Assistant BFL</h3><p>Aide intégrée basée sur les fonctions du site. Les réponses sont pré-écrites et ne proviennent pas d’une IA générative.</p><label for="bflAssistantQuery">Que souhaites-tu faire ?</label><input id="bflAssistantQuery" type="search" maxlength="120" placeholder="Ex. sauvegarder, créer un trade, panel Testeur…"><div id="bflAssistantResults" aria-live="polite"></div><h4>Questions fréquentes</h4><div id="bflAssistantSuggestions" class="bfl-social-actions"></div>';
+ const results=c.querySelector('#bflAssistantResults'),input=c.querySelector('#bflAssistantQuery'),suggestions=c.querySelector('#bflAssistantSuggestions');
+ const render=query=>{const q=(query||'').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)):[];results.innerHTML=found.length?found.map(item=>'<article class="bfl-social-row"><strong>'+esc(item.title)+'</strong><p>'+esc(item.answer)+'</p></article>').join(''):q?'<p class="bfl-social-muted">Je n’ai pas trouvé de réponse dans l’aide intégrée. Essaie un autre mot-clé ou consulte le Wiki.</p>':'<p class="bfl-social-muted">Choisis une question fréquente ou saisis un mot-clé.</p>';};
+ suggestions.innerHTML=faqs.slice(0,8).map((item,i)=>'<button type="button" data-help-index="'+i+'">'+esc(item.title)+'</button>').join('');suggestions.querySelectorAll('[data-help-index]').forEach(button=>button.onclick=()=>{const item=faqs[Number(button.dataset.helpIndex)];input.value=item.title;render(item.title);});input.addEventListener('input',()=>render(input.value));render('');
+}
+async function bflEventsView(c){''',
+"implement searchable BFL Assistant help"
+)
+
+rep(
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
+'''<button id="bflNavAssistant" type="button">🤖 Assistant</button><button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
+"add Assistant shortcut to public header"
+)
+
+rep(
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
+'''$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
+"wire public Assistant header navigation"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
