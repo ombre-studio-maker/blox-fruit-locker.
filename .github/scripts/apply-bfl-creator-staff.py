@@ -91,5 +91,40 @@ rep(
 "remove YouTubeur panel from community profile tabs"
 )
 
+
+# Remove the creator shortcut from the community profile tabs entirely.
+rep(
+'''<button data-tab="profile">Mon profil</button><button data-tab="creator" id="bflSocialCreatorTab" hidden>🎬 Espace YouTubeur</button><button data-tab="players">Joueurs</button>''',
+'''<button data-tab="profile">Mon profil</button><button data-tab="players">Joueurs</button>''',
+"remove YouTubeur from community tabs"
+)
+
+# Pin the verified BFFR Hellfire artwork so custom mappings cannot hide it.
+rep(
+'''function getSkinImage(fruit,skin,original){
+ if(fruit==='Tiger'&&skin==='Werewolf')return original||'https://bffr.fr/wiki/assets/img/werewolf/card-400.webp';
+ return customSkinImages[skinImageKey(fruit,skin)]||original||'';
+}''',
+'''function getSkinImage(fruit,skin,original){
+ if(fruit==='Gas'&&skin==='Hellfire')return 'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';
+ if(fruit==='Tiger'&&skin==='Werewolf')return original||'https://bffr.fr/wiki/assets/img/werewolf/card-400.webp';
+ return customSkinImages[skinImageKey(fruit,skin)]||original||'';
+}''',
+"pin verified Hellfire Gas image"
+)
+
+# Use the stable user id from Supabase presence metadata rather than username only.
+rep(
+'''function renderStaffPresence(){const box=$('bflStaffOnlineList');if(!box)return;if(staffDirectoryError){box.textContent=staffDirectoryError;return;}if(!staffDirectory.length){box.innerHTML='<p>Annuaire non chargé. Ouvre à nouveau le bouton pour actualiser.</p>';return;}const online=staffEntries();const key=x=>String(x.username||'').toLocaleLowerCase()+'|'+x.role;const onlineKeys=new Set(online.map(key));const count=staffDirectory.filter(x=>onlineKeys.has(key(x))).length;const statusAvailable=!!staffReady;const rows=staffDirectory.map(x=>{const isOnline=onlineKeys.has(key(x));const label=!statusAvailable?'Statut indisponible':isOnline?'En ligne':'Hors ligne';const color=!statusAvailable?'#9aa7b5':isOnline?'#25c56a':'#e04b4b';return''',
+'''function renderStaffPresence(){const box=$('bflStaffOnlineList');if(!box)return;if(staffDirectoryError){box.textContent=staffDirectoryError;return;}if(!staffDirectory.length){box.innerHTML='<p>Annuaire non chargé. Ouvre à nouveau le bouton pour actualiser.</p>';return;}const online=staffEntries();const key=x=>String(x.username||'').trim().toLocaleLowerCase()+'|'+x.role;const onlineIds=new Set(online.map(x=>String(x.user_id||'')).filter(Boolean));const onlineKeys=new Set(online.map(key));const statusAvailable=!!(staffReady||staffChannel?.state==='joined');const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));const count=staffDirectory.filter(isOnline).length;const rows=staffDirectory.map(x=>{const isOnlineNow=isOnline(x);const label=!statusAvailable?'Connexion en cours…':isOnlineNow?'En ligne':'Hors ligne';const color=!statusAvailable?'#9aa7b5':isOnlineNow?'#25c56a':'#e04b4b';return''',
+"fix staff presence identity and joined-state detection"
+)
+
+rep(
+'''async function trackStaffPresence(){if(!staffChannel||!staffReady||!session||!['admin','owner','testeur','youtubeur'].includes(role)){''',
+'''async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','youtubeur'].includes(role)){''',
+"track presence whenever realtime channel is joined"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
