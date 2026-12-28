@@ -742,433 +742,433 @@ rep(
 "attach event manager to Admin Panel"
 )
 
+rep(
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);''',
+"attach event manager to Owner Panel"
+)
+
+rep(
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavNotifications"''',
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents" type="button">📅 Événements</button><button id="bflNavNotifications"''',
+"add events calendar to public header"
+)
+
+rep(
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
+"wire public events calendar navigation"
+)
+
+rep(
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).subscribe();''',
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).on('postgres_changes',{event:'*',schema:'public',table:'bfl_events'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='events')showTab('events')}).subscribe();''',
+"refresh event calendar on staff changes"
+)
+
+rep(
+'''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button>''',
+'''<button data-tab="profile">Mon profil</button><button data-tab="assistant">🤖 Assistant</button><button data-tab="live">📡 BFL Live</button>''',
+"add public BFL Assistant help tab"
+)
+
+rep(
+'''if(!signed()&&tab!=='live'&&tab!=='events'){''',
+'''if(!signed()&&!['live','events','assistant'].includes(tab)){''',
+"allow public BFL Assistant without login"
+)
+
+rep(
+'''b.hidden=!signed()&&!['live','events'].includes(b.dataset.tab);''',
+'''b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);''',
+"show public assistant tab to logged-out visitors"
+)
+
+rep(
+'''else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
+'''else if(tab==='assistant')bflAssistantView(c);else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
+"route assistant tab to the integrated help"
+)
+
+rep(
+'''async function bflEventsView(c){''',
+'''function bflAssistantView(c){
+ const faqs=[
+  {keys:['fruit','ajouter','possede','possession'],title:'Ajouter un fruit',answer:'Ouvre la catégorie Fruits, sélectionne le fruit puis renseigne sa possession, sa quantité et sa maîtrise. Enregistre ensuite ton Locker.'},
+  {keys:['sauvegarde','cloud','enregistrer','compte'],title:'Sauvegarder dans le cloud',answer:'Ouvre Compte, connecte-toi puis utilise les commandes de sauvegarde et de restauration cloud. Vérifie la date de dernière synchronisation avant de changer d’appareil.'},
+  {keys:['profil','public','visibilite'],title:'Rendre ton profil public',answer:'Dans Communauté puis Mon profil, choisis les options de visibilité. La collection et la liste recherchée peuvent rester privées séparément.'},
+  {keys:['trade','echange','echanger','comparateur'],title:'Créer et comparer un trade',answer:'Ouvre Trades, choisis un joueur et indique ce que tu proposes et ce que tu recherches. Le comparateur donne une estimation pour les fruits connus uniquement; il ne garantit pas l’équité.'},
+  {keys:['build','configuration','equipement'],title:'Créer un build',answer:'Utilise le bouton Builds dans la barre supérieure. Les configurations enregistrées sont stockées localement sur cet appareil et ne sont pas synchronisées entre appareils.'},
+  {keys:['notification','message','discussion'],title:'Notifications et discussions',answer:'Ouvre Notifications pour voir les alertes, ou Discussions pour parler à un joueur. Les notifications sont créées pour les nouveaux messages et les échanges.'},
+  {keys:['testeur','test','acces anticipe'],title:'Accéder au panel Testeur',answer:'Le rôle Testeur doit être attribué par l’Owner. Une fois connecté avec ce rôle, le bouton Panel Testeur apparaît dans la barre supérieure.'},
+  {keys:['youtubeur','mission','video','suggestion'],title:'Espace YouTubeur',answer:'Le rôle YouTubeur est attribué par l’Owner. Le panel permet de gérer ton profil créateur, consulter les missions et envoyer tes vidéos ou suggestions.'},
+  {keys:['evenement','calendrier','date'],title:'Calendrier des événements',answer:'Le calendrier affiche uniquement les événements saisis et publiés par l’équipe. Les dates ne sont pas générées automatiquement.'},
+  {keys:['live','actualite','annonce'],title:'BFL Live',answer:'BFL Live rassemble les vidéos et annonces publiques publiées par les créateurs partenaires.'},
+  {keys:['skin','hellfire','gas'],title:'Trouver un Fruit Skin',answer:'Ouvre la catégorie Fruit Skins et utilise la recherche pour trouver le fruit ou le skin. Les images personnalisées sont réservées au staff autorisé.'},
+  {keys:['compte','connexion','mot de passe'],title:'Connexion au compte',answer:'Ouvre Compte et utilise les options de connexion ou de récupération disponibles. Ne partage jamais ton mot de passe ou tes codes avec un autre joueur.'}
+ ];
+ c.innerHTML='<h3>🤖 Assistant BFL</h3><p>Aide intégrée basée sur les fonctions du site. Les réponses sont pré-écrites et ne proviennent pas d’une IA générative.</p><label for="bflAssistantQuery">Que souhaites-tu faire ?</label><input id="bflAssistantQuery" type="search" maxlength="120" placeholder="Ex. sauvegarder, créer un trade, panel Testeur…"><div id="bflAssistantResults" aria-live="polite"></div><h4>Questions fréquentes</h4><div id="bflAssistantSuggestions" class="bfl-social-actions"></div>';
+ const results=c.querySelector('#bflAssistantResults'),input=c.querySelector('#bflAssistantQuery'),suggestions=c.querySelector('#bflAssistantSuggestions');
+ const render=query=>{const q=(query||'').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)):[];results.innerHTML=found.length?found.map(item=>'<article class="bfl-social-row"><strong>'+esc(item.title)+'</strong><p>'+esc(item.answer)+'</p></article>').join(''):q?'<p class="bfl-social-muted">Je n’ai pas trouvé de réponse dans l’aide intégrée. Essaie un autre mot-clé ou consulte le Wiki.</p>':'<p class="bfl-social-muted">Choisis une question fréquente ou saisis un mot-clé.</p>';};
+ suggestions.innerHTML=faqs.slice(0,8).map((item,i)=>'<button type="button" data-help-index="'+i+'">'+esc(item.title)+'</button>').join('');suggestions.querySelectorAll('[data-help-index]').forEach(button=>button.onclick=()=>{const item=faqs[Number(button.dataset.helpIndex)];input.value=item.title;render(item.title);});input.addEventListener('input',()=>render(input.value));render('');
+}
+async function bflEventsView(c){''',
+"implement searchable BFL Assistant help"
+)
+
+rep(
+'''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
+'''<button id="bflNavAssistant" type="button">🤖 Assistant</button><button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
+"add Assistant shortcut to public header"
+)
+
+rep(
+'''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
+'''$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
+"wire public Assistant header navigation"
+)
+
+def dedupe_function(name,boundaries):
+    global s
+    first=s.find(name)
+    if first < 0: return
+    while True:
+        second=s.find(name,first+len(name))
+        if second < 0: break
+        ends=[s.find(boundary,second+len(name)) for boundary in boundaries]
+        ends=[value for value in ends if value >= 0]
+        if not ends: break
+        end=min(ends)
+        s=s[:second]+s[end:]
+dedupe_function('async function leaderboardView(c){',['function achievementsView(c){'])
+dedupe_function('function achievementsView(c){',['async function bflAssistantView(c){','async function bflEventsView(c){','async function bflLiveView(c){','async function showTab(tab){'])
+dedupe_function('async function bflLiveView(c){',['async function leaderboardView(c){','async function showTab(tab){'])
+dedupe_function('async function bflEventsView(c){',['async function bflRenderEventManager(target){'])
+dedupe_function('async function bflRenderEventManager(target){',['async function bflLiveView(c){'])
+print('PATCH_OK deduplicate public feature views')
+
+dedupe_function('async function refreshUnreadNotifications(){',['function refreshHeader(){'])
+dedupe_function('function bflAssistantView(c){',['async function bflEventsView(c){'])
+creator_first=s.find('async function creatorView(c){')
+creator_second=s.find('async function creatorView(c){',creator_first+10)
+if creator_first >= 0 and creator_second > creator_first:
+    s=s[:creator_first]+s[creator_second:]
+s=s.replace("else if(tab==='creator')await creatorView(c);",'',1)
+print('PATCH_OK remove obsolete community creator tab and deduplicate helpers')
+
+
+rep(
+'''const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));''',
+'''const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));''',
+"match staff presence by exact account ID"
+)
+
+
+rep(
+'''const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();
+   if(error){button.disabled=false;status(error.message);return;}
+   const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}];
+   const {error:e}=await sb.from('bfl_trade_items').insert(items);
+   if(e){button.disabled=false;status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}
+   status('Proposition envoyée.');await showTab('trades');''',
+'''const {data:tradeId,error}=await sb.rpc('bfl_create_trade_proposal',{p_to_user:other,p_message:$('bflTradeIntro').value.trim(),p_offer:{category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},p_request:{category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}});
+   if(error){button.disabled=false;status(error.message);return;}
+   if(!tradeId){button.disabled=false;status('Supabase n’a pas confirmé la création du trade.');return;}
+   status('Proposition envoyée.');await showTab('trades');''',
+"create trade proposal and items atomically"
+)
+
+
+rep(
+'''const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)):[];''',
+'''const terms=q.split(' ').filter(Boolean);const found=q?faqs.filter(item=>{const hay=(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');return terms.every(term=>hay.includes(term));}):[];''',
+"match assistant questions by individual keywords"
+)
+
+
+rep(
+'''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canSubmit=currentRole==='owner',canReview=isPermanentOwner(),settings=window.BFL_V32_SETTINGS||{};''',
+'''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canReview=isPermanentOwner(),canSubmit=currentRole==='owner'||canReview,settings=window.BFL_V32_SETTINGS||{};''',
+"allow permanent owner to submit release requests"
+)
+
+
+rep(
+'''const notice=currentRole==='admin'?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(!canReview?'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>':'<div class="bflReleaseNotice">La demande devra être validée par l’Owner principal.</div>');''',
+'''const notice=!canSubmit?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(canReview?'<div class="bflReleaseNotice">Tu es l’Owner principal : tu peux envoyer et valider les demandes.</div>':'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>');''',
+"clarify release manager permissions for permanent owner"
+)
+
+
+# normalize duplicate navigation and dispatch entries
+assistant_button='<button id="bflNavAssistant" type="button">🤖 Assistant</button>'
+while s.count(assistant_button)>1:
+    s=s.replace(assistant_button,'',1)
+events_button='<button data-tab="events">📅 Événements</button>'
+while s.count(events_button)>1:
+    s=s.replace(events_button,'',1)
+assistant_branch="else if(tab==='assistant')bflAssistantView(c);"
+while s.count(assistant_branch)>1:
+    s=s.replace(assistant_branch,'',1)
+print("PATCH_OK normalize duplicate assistant and events navigation")
+
+
+# deduplicate event manager mounting; each staff panel gets exactly one calendar manager
+event_manager_call="await bflRenderEventManager(target);"
+while event_manager_call+event_manager_call in s:
+    s=s.replace(event_manager_call+event_manager_call,event_manager_call)
+print("PATCH_OK deduplicate event manager mounting")
+
+
+# Keep owner-created catalog drafts in the Owner-only queue and publish them only there.
+rep(
+'''const {error}=await sb.from(BFL_QUEUE_TABLE).update({payload,expires_at:bflQueueExpiry('admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
+'''const {error}=await sb.from(BFL_QUEUE_TABLE).update({scope:isPermanentOwner()?'owner':'admin',payload,expires_at:bflQueueExpiry(isPermanentOwner()?'owner':'admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
+"keep catalog edits in the creator's authorized queue"
+)
+rep(
+'''merged.queue_id=await bflQueueInsert('admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
+'''merged.queue_id=await bflQueueInsert(isPermanentOwner()?'owner':'admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
+"route Owner catalog edits to the Owner queue"
+)
+rep(
+'''const rows=await bflFetchQueue('admin');
+  for(const r of rows){
+   if(r.entity_type!=='catalog')continue;''',
+'''const [adminRows,ownerRows]=await Promise.all([bflFetchQueue('admin'),bflFetchQueue('owner')]);const rows=[...adminRows,...ownerRows];
+  for(const r of rows){
+   if(r.entity_type!=='catalog')continue;''',
+"load catalog drafts from both role queues"
+)
+rep(
+'''<button type="button" class="primary" data-queue-publish="owner">Publier les modifications Owner des 7 derniers jours</button>''',
+'''<button type="button" class="primary" data-queue-publish="owner">Mettre en ligne les modifications des 7 derniers jours</button>''',
+"label the Owner publication action clearly"
+)
+rep(
+'''     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+'''     }else if(row.entity_type==='catalog'&&['upsert','delete'].includes(row.action)){
+      let image_url=p.image_url||null;
+      if(p.imageData){const clean=(p.imageName||'image.png').normalize('NFD').replace(/[\\\\u0300-\\\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');const path='catalog/'+Date.now()+'-'+clean;const blob=dataURLToBlob(p.imageData);const up=await sb.storage.from('locker images').upload(path,blob,{upsert:false,contentType:blob.type||'image/png'});if(up.error)throw up.error;image_url=path;}
+      if(row.action==='delete'){const del=await sb.from('locker_catalog').delete().eq('id',row.entity_id);if(del.error)throw del.error;if(image_url&&String(image_url).startsWith('catalog/'))await sb.storage.from('locker images').remove([image_url]);}
+      else{const catalogPayload={category:p.category,name:p.name,image_url,data:p.data||{},updated_at:new Date().toISOString()};const saved=p.id?await sb.from('locker_catalog').update(catalogPayload).eq('id',p.id):await sb.from('locker_catalog').insert(catalogPayload);if(saved.error)throw saved.error;}
+      result={error:null};
+     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+"support Owner publication of queued catalog changes"
+)
+rep(
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false;''',
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
+"keep the YouTubeur panel separate from Admin access"
+)
+rep(
+'''const isOwner=role==='owner',isStaff=['owner','admin'].includes(role),isCreator=role==='youtubeur'||isOwner;''',
+'''const isOwner=role==='owner',isStaff=false,isCreator=role==='youtubeur'||isOwner;''',
+"remove mission creation and assignment from the YouTubeur panel"
+)
+
+
+# Missions are drafted in the Owner queue and become visible only after Owner publication.
+rep(
+'''bflAttachQueuePanel(area,'owner');area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
+'''bflAttachQueuePanel(area,'owner');
+   const staffMissionSection=document.createElement('section');staffMissionSection.className='bfl-owner-block';staffMissionSection.innerHTML='<h4>Missions Testeur et YouTubeur</h4><p>Crée ici les missions et choisis le rôle destinataire. Elles restent privées dans la file Owner jusqu’au bouton « Mettre en ligne ».</p><label for="bflOwnerMissionTarget">Attribuer aux membres du rôle</label><select id="bflOwnerMissionTarget"><option value="testeur">Testeurs</option><option value="youtubeur">YouTubeurs</option></select><label for="bflOwnerMissionTitle">Titre</label><input id="bflOwnerMissionTitle" maxlength="120" placeholder="Titre de la mission"><label for="bflOwnerMissionDescription">Description</label><textarea id="bflOwnerMissionDescription" maxlength="2000" rows="3" placeholder="Objectif de la mission"></textarea><label for="bflOwnerMissionRequirements">Consignes</label><textarea id="bflOwnerMissionRequirements" maxlength="2000" rows="3" placeholder="Étapes et éléments à vérifier"></textarea><label for="bflOwnerMissionReward">Récompense</label><input id="bflOwnerMissionReward" maxlength="120" placeholder="Récompense prévue"><label for="bflOwnerMissionRewardDescription">Détails de la récompense</label><textarea id="bflOwnerMissionRewardDescription" maxlength="1000" rows="2"></textarea><label for="bflOwnerMissionDue">Date limite facultative</label><input id="bflOwnerMissionDue" type="datetime-local"><button type="button" class="primary" id="bflOwnerMissionCreate">Ajouter à la file Owner</button><p id="bflOwnerMissionFeedback" class="bflCloudStatus" aria-live="polite"></p><div id="bflOwnerPublishedMissions">Chargement des missions publiées…</div>';
+   const ownerQueuePanel=area.querySelector('#bflQueuePanel_owner');if(ownerQueuePanel)ownerQueuePanel.insertAdjacentElement('afterend',staffMissionSection);else area.append(staffMissionSection);
+   staffMissionSection.querySelector('#bflOwnerMissionCreate').onclick=async()=>{const button=staffMissionSection.querySelector('#bflOwnerMissionCreate'),feedback=staffMissionSection.querySelector('#bflOwnerMissionFeedback'),title=staffMissionSection.querySelector('#bflOwnerMissionTitle').value.trim(),target_role=staffMissionSection.querySelector('#bflOwnerMissionTarget').value,description=staffMissionSection.querySelector('#bflOwnerMissionDescription').value.trim(),requirements=staffMissionSection.querySelector('#bflOwnerMissionRequirements').value.trim(),reward_title=staffMissionSection.querySelector('#bflOwnerMissionReward').value.trim(),reward_description=staffMissionSection.querySelector('#bflOwnerMissionRewardDescription').value.trim(),due=staffMissionSection.querySelector('#bflOwnerMissionDue').value;if(title.length<3||!reward_title){feedback.textContent='Ajoute un titre et une récompense.';return;}button.disabled=true;try{const payload={target_role,title,description,requirements,reward_title,reward_description,due_at:due?new Date(due).toISOString():null};await bflQueueInsert('owner','create_staff_mission','staff_mission',title,payload);feedback.textContent='Mission ajoutée à la file Owner. Elle ne sera visible aux membres du rôle qu’après « Mettre en ligne ».';['bflOwnerMissionTitle','bflOwnerMissionDescription','bflOwnerMissionRequirements','bflOwnerMissionReward','bflOwnerMissionRewardDescription','bflOwnerMissionDue'].forEach(id=>{const el=staffMissionSection.querySelector('#'+id);if(el)el.value='';});await bflRefreshQueuePanel('owner',area);}catch(e){feedback.textContent='Mise en attente impossible : '+(e.message||e);}finally{button.disabled=false;}};
+   const publishedMissionResult=await sb.from('bfl_staff_missions').select('id,target_role,title,is_active,created_at').order('created_at',{ascending:false}).limit(100);const publishedHost=staffMissionSection.querySelector('#bflOwnerPublishedMissions');if(publishedHost){if(publishedMissionResult.error)publishedHost.textContent='Missions publiées indisponibles : '+publishedMissionResult.error.message;else publishedHost.innerHTML='<h4>Missions déjà mises en ligne</h4>'+(publishedMissionResult.data||[]).map(m=>'<p><strong>'+esc(m.title)+'</strong> · '+(m.target_role==='testeur'?'Testeurs':'YouTubeurs')+' · '+(m.is_active?'Active':'Fermée')+'</p>').join('')||'<p>Aucune mission publiée.</p>';}
+   area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
+"add Owner-only mission drafting to the Owner Panel"
+)
+rep(
+'''     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='set_user_role'){
+      result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
+"publish queued staff missions only through the Owner action"
+)
+rep(
+'''async function openPanel(which){
+  const allowed=''',
+'''async function bflRenderStaffMissions(targetRole,target){
+  if(!target||!['testeur','youtubeur'].includes(targetRole))return;
+  const result=await sb.from('bfl_staff_missions').select('id,title,description,requirements,reward_title,reward_description,due_at,created_at').eq('target_role',targetRole).eq('is_active',true).order('created_at',{ascending:false}).limit(100);
+  const section=document.createElement('section');section.className='bfl-owner-block';section.innerHTML='<h3>📌 Missions '+(targetRole==='testeur'?'Testeur':'YouTubeur')+'</h3>';
+  if(result.error)section.insertAdjacentHTML('beforeend','<p>Impossible de charger les missions : '+esc(result.error.message)+'</p>');
+  else if(!result.data?.length)section.insertAdjacentHTML('beforeend','<p>Aucune mission publiée pour le moment.</p>');
+  else section.insertAdjacentHTML('beforeend',result.data.map(m=>'<article class="bfl-social-row"><strong>'+esc(m.title)+'</strong><p>'+esc(m.description||'')+'</p><p><strong>Consignes :</strong> '+esc(m.requirements||'—')+'</p><p><strong>Récompense :</strong> '+esc(m.reward_title||'—')+' · '+esc(m.reward_description||'')+'</p><small>'+(m.due_at?'À terminer avant le '+new Date(m.due_at).toLocaleString('fr-FR'):'Sans date limite')+'</small></article>').join(''));
+  target.append(section);
+ }
+ async function openPanel(which){
+  const allowed=''',
+"render published staff missions only for their target role"
+)
+rep(
+'''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
+    target.hidden=false;''',
+'''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
+    await bflRenderStaffMissions('testeur',target);
+    target.hidden=false;''',
+"show published Testeur missions in the Testeur Panel"
+)
+rep(
+'''await creatorView(target);
+   }
+   target.hidden=false;''',
+'''await creatorView(target);
+    await bflRenderStaffMissions('youtubeur',target);
+   }
+   target.hidden=false;''',
+"show published YouTubeur missions in the YouTubeur Panel"
+)
+
+
+# V6 stays owner-only until the explicit Owner publication action flips the release flag.
+rep(
+'''window.BFL_V32_SETTINGS=data;bflApplyCategoryDefinitions();''',
+'''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();refreshHeader();''',
+"load the V6 public release flag from Supabase"
+)
+rep(
+'''const tickCountdown=()=>{const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+'''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+"hide the Dec 28 public countdown until V6 is released"
+)
+rep(
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(['youtubeur','owner','admin'].includes(role));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+"restrict V6 quick links and staff panels to Owner before publication"
+)
+rep(
+'''async function showTab(tab){activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
+'''async function showTab(tab){const gated=['assistant','live','events','notifications','leaderboard','achievements'];if(gated.includes(tab)&&window.BFL_V6_PUBLIC!==true&&role!=='owner'){status('Cette nouveauté V6 est réservée à l’Owner jusqu’à sa mise en ligne.');return;}activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{const v6Only=gated.includes(b.dataset.tab);b.hidden=(!signed()&&!['live','events','assistant'].includes(b.dataset.tab))||(v6Only&&window.BFL_V6_PUBLIC!==true&&role!=='owner');b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
+"hide V6 community tabs from players until Owner publication"
+)
+rep(
+'''function bflOpenBuilds(){''',
+'''function bflOpenBuilds(){if(window.BFL_V6_PUBLIC!==true&&role!=='owner')return;''',
+"keep the private build planner owner-only before V6 publication"
+)
+rep(
+'''<section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
+'''<section class="bfl-owner-block" style="display:${window.BFL_V6_PUBLIC===true||role==='owner'?'block':'none'};margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
+"hide the V6 trade comparator until publication"
+)
+rep(
+'''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
+'''const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||(released&&role==='testeur')):which==='youtubeur'?(role==='owner'||(released&&role==='youtubeur')):false;''',
+"enforce Owner-only access to pending Tester and YouTubeur panels"
+)
+rep(
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='set_user_role'){''',
+'''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
+      if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
+      result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
+     }else if(row.action==='publish_v6'&&row.entity_type==='code_release'){
+      const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});
+      if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}
+     }else if(row.action==='set_user_role'){''',
+"make the Owner publication button release V6 only after queued changes are processed"
+)
+assistant_handler="$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');"
+while s.count(assistant_handler)>1:
+    s=s.replace(assistant_handler,'',1)
+
+
+rep(
+'''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();refreshHeader();''',
+'''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();''',
+"refresh the V6 navigation after settings load across script modules"
+)
+rep(
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}window.BFL_REFRESH_HEADER=refreshHeader;''',
+"expose a safe header refresh hook for the V6 release flag"
+)
+rep(
+'''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();await bflRenderEventManager(target);
+   }else if(which==='owner'){''',
+'''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();
+   }else if(which==='owner'){''',
+"keep event publication management in the Owner Panel only"
+)
+
+
+rep(
+'''const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
+'''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 reste masquée jusqu’à leur résolution.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
+"merge Owner publication with the latest queued settings before enabling V6"
+)
+
+# The patch workflow can be rerun; keep exactly one copy of each Owner queue handler.
+import re
+def dedupe_else_if_branch(branch_start,label):
+    global s
+    pattern=re.escape(branch_start)+r".*?\}(?=\s*else if\()"
+    matches=list(re.finditer(pattern,s,re.S))
+    if len(matches)>1:
+        for match in reversed(matches[1:]):
+            s=s[:match.start()]+s[match.end():]
+        done.append(label+" (duplicates removed)")
+    elif matches:
+        done.append(label+" (single copy)")
+dedupe_else_if_branch("else if(row.entity_type==='catalog'&&['upsert','delete'].includes(row.action)){","Owner catalog publication handler")
+dedupe_else_if_branch("else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){","Owner staff mission publication handler")
+dedupe_else_if_branch("else if(row.action==='publish_v6'&&row.entity_type==='code_release'){","Owner V6 release handler")
+
+rep(
+'''/^data:image/(png|jpeg|webp);base64,/i''',
+'''/^data:image\\/(png|jpeg|webp);base64,/i''',
+"escape the slash in the category image data URL regular expression"
+)
+
+
+rep(
+'''const initial=Array.isArray(settings.version_journal)&&settings.version_journal.length?settings.version_journal:BFL_VERSION_NOTES;let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
+'''const mergedVersions=new Map(BFL_VERSION_NOTES.map(e=>[e.v,e]));for(const e of (Array.isArray(settings.version_journal)?settings.version_journal:[]))if(e?.v)mergedVersions.set(e.v,e);const initial=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
+"preserve all historical versions in the Owner journal editor"
+)
+rep(
+'''const saved=window.BFL_V32_SETTINGS?.version_journal;const entries=Array.isArray(saved)&&saved.length?saved:BFL_VERSION_NOTES;entries.forEach(entry=>{''',
+'''const saved=window.BFL_V32_SETTINGS?.version_journal;const mergedVersions=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));for(const entry of (Array.isArray(saved)?saved:[]))if(entry?.v)mergedVersions.set(entry.v,entry);const entries=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});entries.forEach(entry=>{''',
+"merge saved releases with the complete built-in version history"
+)
+rep(
+'''{v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
+'''{v:'v5.5',notes:['Publication du compte à rebours public et activation du fonctionnement des boutons associés.','Les autres nouveautés préparées pour V6 restent réservées au staff jusqu’à leur validation et à leur mise en ligne officielle.']},
+  {v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
+"restore the confirmed V5.5 release entry"
+)
+rep(
+'''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}''',
+'''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;window.BFL_REFRESH_HEADER?.();}''',
+"avoid cross-script refreshHeader failure after successful V6 publication"
+)
+rep(
+'''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+'''const tickCountdown=()=>{countdown.hidden=false;const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
+"keep the approved V5.5 public countdown visible independently of V6"
+)
+
+
+# Keep the public identity on the last published release, while V6 is pending.
+if "Blox Fruits Locker v5.4" in s:
+    s=s.replace("Blox Fruits Locker v5.4","Blox Fruits Locker v5.5")
+    done.append("keep public title and social metadata on published V5.5")
+else:
+    done.append("public title already uses the published version or has a different source pattern")
+
 if "const v6Status=document.createElement('section')" not in s:
-    rep(
-    '''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
-    '''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);''',
-    "attach event manager to Owner Panel"
-    )
-    
-    rep(
-    '''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavNotifications"''',
-    '''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents" type="button">📅 Événements</button><button id="bflNavNotifications"''',
-    "add events calendar to public header"
-    )
-    
-    rep(
-    '''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
-    '''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');$('bflNavNotifications').onclick=()=>openSocialSafely('notifications');''',
-    "wire public events calendar navigation"
-    )
-    
-    rep(
-    '''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).subscribe();''',
-    '''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).on('postgres_changes',{event:'*',schema:'public',table:'bfl_events'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='events')showTab('events')}).subscribe();''',
-    "refresh event calendar on staff changes"
-    )
-    
-    rep(
-    '''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button>''',
-    '''<button data-tab="profile">Mon profil</button><button data-tab="assistant">🤖 Assistant</button><button data-tab="live">📡 BFL Live</button>''',
-    "add public BFL Assistant help tab"
-    )
-    
-    rep(
-    '''if(!signed()&&tab!=='live'&&tab!=='events'){''',
-    '''if(!signed()&&!['live','events','assistant'].includes(tab)){''',
-    "allow public BFL Assistant without login"
-    )
-    
-    rep(
-    '''b.hidden=!signed()&&!['live','events'].includes(b.dataset.tab);''',
-    '''b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);''',
-    "show public assistant tab to logged-out visitors"
-    )
-    
-    rep(
-    '''else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
-    '''else if(tab==='assistant')bflAssistantView(c);else if(tab==='live')await bflLiveView(c);else if(tab==='events')await bflEventsView(c);''',
-    "route assistant tab to the integrated help"
-    )
-    
-    rep(
-    '''async function bflEventsView(c){''',
-    '''function bflAssistantView(c){
-     const faqs=[
-      {keys:['fruit','ajouter','possede','possession'],title:'Ajouter un fruit',answer:'Ouvre la catégorie Fruits, sélectionne le fruit puis renseigne sa possession, sa quantité et sa maîtrise. Enregistre ensuite ton Locker.'},
-      {keys:['sauvegarde','cloud','enregistrer','compte'],title:'Sauvegarder dans le cloud',answer:'Ouvre Compte, connecte-toi puis utilise les commandes de sauvegarde et de restauration cloud. Vérifie la date de dernière synchronisation avant de changer d’appareil.'},
-      {keys:['profil','public','visibilite'],title:'Rendre ton profil public',answer:'Dans Communauté puis Mon profil, choisis les options de visibilité. La collection et la liste recherchée peuvent rester privées séparément.'},
-      {keys:['trade','echange','echanger','comparateur'],title:'Créer et comparer un trade',answer:'Ouvre Trades, choisis un joueur et indique ce que tu proposes et ce que tu recherches. Le comparateur donne une estimation pour les fruits connus uniquement; il ne garantit pas l’équité.'},
-      {keys:['build','configuration','equipement'],title:'Créer un build',answer:'Utilise le bouton Builds dans la barre supérieure. Les configurations enregistrées sont stockées localement sur cet appareil et ne sont pas synchronisées entre appareils.'},
-      {keys:['notification','message','discussion'],title:'Notifications et discussions',answer:'Ouvre Notifications pour voir les alertes, ou Discussions pour parler à un joueur. Les notifications sont créées pour les nouveaux messages et les échanges.'},
-      {keys:['testeur','test','acces anticipe'],title:'Accéder au panel Testeur',answer:'Le rôle Testeur doit être attribué par l’Owner. Une fois connecté avec ce rôle, le bouton Panel Testeur apparaît dans la barre supérieure.'},
-      {keys:['youtubeur','mission','video','suggestion'],title:'Espace YouTubeur',answer:'Le rôle YouTubeur est attribué par l’Owner. Le panel permet de gérer ton profil créateur, consulter les missions et envoyer tes vidéos ou suggestions.'},
-      {keys:['evenement','calendrier','date'],title:'Calendrier des événements',answer:'Le calendrier affiche uniquement les événements saisis et publiés par l’équipe. Les dates ne sont pas générées automatiquement.'},
-      {keys:['live','actualite','annonce'],title:'BFL Live',answer:'BFL Live rassemble les vidéos et annonces publiques publiées par les créateurs partenaires.'},
-      {keys:['skin','hellfire','gas'],title:'Trouver un Fruit Skin',answer:'Ouvre la catégorie Fruit Skins et utilise la recherche pour trouver le fruit ou le skin. Les images personnalisées sont réservées au staff autorisé.'},
-      {keys:['compte','connexion','mot de passe'],title:'Connexion au compte',answer:'Ouvre Compte et utilise les options de connexion ou de récupération disponibles. Ne partage jamais ton mot de passe ou tes codes avec un autre joueur.'}
-     ];
-     c.innerHTML='<h3>🤖 Assistant BFL</h3><p>Aide intégrée basée sur les fonctions du site. Les réponses sont pré-écrites et ne proviennent pas d’une IA générative.</p><label for="bflAssistantQuery">Que souhaites-tu faire ?</label><input id="bflAssistantQuery" type="search" maxlength="120" placeholder="Ex. sauvegarder, créer un trade, panel Testeur…"><div id="bflAssistantResults" aria-live="polite"></div><h4>Questions fréquentes</h4><div id="bflAssistantSuggestions" class="bfl-social-actions"></div>';
-     const results=c.querySelector('#bflAssistantResults'),input=c.querySelector('#bflAssistantQuery'),suggestions=c.querySelector('#bflAssistantSuggestions');
-     const render=query=>{const q=(query||'').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)):[];results.innerHTML=found.length?found.map(item=>'<article class="bfl-social-row"><strong>'+esc(item.title)+'</strong><p>'+esc(item.answer)+'</p></article>').join(''):q?'<p class="bfl-social-muted">Je n’ai pas trouvé de réponse dans l’aide intégrée. Essaie un autre mot-clé ou consulte le Wiki.</p>':'<p class="bfl-social-muted">Choisis une question fréquente ou saisis un mot-clé.</p>';};
-     suggestions.innerHTML=faqs.slice(0,8).map((item,i)=>'<button type="button" data-help-index="'+i+'">'+esc(item.title)+'</button>').join('');suggestions.querySelectorAll('[data-help-index]').forEach(button=>button.onclick=()=>{const item=faqs[Number(button.dataset.helpIndex)];input.value=item.title;render(item.title);});input.addEventListener('input',()=>render(input.value));render('');
-    }
-    async function bflEventsView(c){''',
-    "implement searchable BFL Assistant help"
-    )
-    
-    rep(
-    '''<button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
-    '''<button id="bflNavAssistant" type="button">🤖 Assistant</button><button id="bflNavLive" type="button">📡 BFL Live</button><button id="bflNavEvents"''',
-    "add Assistant shortcut to public header"
-    )
-    
-    rep(
-    '''$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
-    '''$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');$('bflNavLive').onclick=()=>openSocialSafely('live');$('bflNavEvents').onclick=()=>openSocialSafely('events');''',
-    "wire public Assistant header navigation"
-    )
-    
-    def dedupe_function(name,boundaries):
-        global s
-        first=s.find(name)
-        if first < 0: return
-        while True:
-            second=s.find(name,first+len(name))
-            if second < 0: break
-            ends=[s.find(boundary,second+len(name)) for boundary in boundaries]
-            ends=[value for value in ends if value >= 0]
-            if not ends: break
-            end=min(ends)
-            s=s[:second]+s[end:]
-    dedupe_function('async function leaderboardView(c){',['function achievementsView(c){'])
-    dedupe_function('function achievementsView(c){',['async function bflAssistantView(c){','async function bflEventsView(c){','async function bflLiveView(c){','async function showTab(tab){'])
-    dedupe_function('async function bflLiveView(c){',['async function leaderboardView(c){','async function showTab(tab){'])
-    dedupe_function('async function bflEventsView(c){',['async function bflRenderEventManager(target){'])
-    dedupe_function('async function bflRenderEventManager(target){',['async function bflLiveView(c){'])
-    print('PATCH_OK deduplicate public feature views')
-    
-    dedupe_function('async function refreshUnreadNotifications(){',['function refreshHeader(){'])
-    dedupe_function('function bflAssistantView(c){',['async function bflEventsView(c){'])
-    creator_first=s.find('async function creatorView(c){')
-    creator_second=s.find('async function creatorView(c){',creator_first+10)
-    if creator_first >= 0 and creator_second > creator_first:
-        s=s[:creator_first]+s[creator_second:]
-    s=s.replace("else if(tab==='creator')await creatorView(c);",'',1)
-    print('PATCH_OK remove obsolete community creator tab and deduplicate helpers')
-    
-    
-    rep(
-    '''const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));''',
-    '''const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));''',
-    "match staff presence by exact account ID"
-    )
-    
-    
-    rep(
-    '''const {data:t,error}=await sb.from('bfl_trade_proposals').insert({from_user:uid(),to_user:other,message:$('bflTradeIntro').value.trim()}).select().single();
-       if(error){button.disabled=false;status(error.message);return;}
-       const items=[{trade_id:t.id,owner_id:uid(),direction:'offer',category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},{trade_id:t.id,owner_id:uid(),direction:'request',category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}];
-       const {error:e}=await sb.from('bfl_trade_items').insert(items);
-       if(e){button.disabled=false;status('Proposition créée, mais les détails n’ont pas été enregistrés : '+e.message);return;}
-       status('Proposition envoyée.');await showTab('trades');''',
-    '''const {data:tradeId,error}=await sb.rpc('bfl_create_trade_proposal',{p_to_user:other,p_message:$('bflTradeIntro').value.trim(),p_offer:{category:$('bflOfferCategory').value,item_name:offer,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflOfferQty').value)||1)))},p_request:{category:$('bflWantCategory').value,item_name:want,quantity:Math.max(1,Math.min(999,Math.floor(Number($('bflWantQty').value)||1)))}});
-       if(error){button.disabled=false;status(error.message);return;}
-       if(!tradeId){button.disabled=false;status('Supabase n’a pas confirmé la création du trade.');return;}
-       status('Proposition envoyée.');await showTab('trades');''',
-    "create trade proposal and items atomically"
-    )
-    
-    
-    rep(
-    '''const found=q?faqs.filter(item=>(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)):[];''',
-    '''const terms=q.split(' ').filter(Boolean);const found=q?faqs.filter(item=>{const hay=(item.title+' '+item.keys.join(' ')+' '+item.answer).toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');return terms.every(term=>hay.includes(term));}):[];''',
-    "match assistant questions by individual keywords"
-    )
-    
-    
-    rep(
-    '''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canSubmit=currentRole==='owner',canReview=isPermanentOwner(),settings=window.BFL_V32_SETTINGS||{};''',
-    '''const body=modal.querySelector('#bflReleaseBody'),title=modal.querySelector('#bflReleaseTitle'),canReview=isPermanentOwner(),canSubmit=currentRole==='owner'||canReview,settings=window.BFL_V32_SETTINGS||{};''',
-    "allow permanent owner to submit release requests"
-    )
-    
-    
-    rep(
-    '''const notice=currentRole==='admin'?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(!canReview?'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>':'<div class="bflReleaseNotice">La demande devra être validée par l’Owner principal.</div>');''',
-    '''const notice=!canSubmit?'<div class="bflReleaseNotice">Mode consultation : les Admins peuvent voir ces rubriques, mais ne peuvent pas envoyer ni valider de demandes.</div>':(canReview?'<div class="bflReleaseNotice">Tu es l’Owner principal : tu peux envoyer et valider les demandes.</div>':'<div class="bflReleaseNotice">Tu peux préparer une demande. Seul l’Owner principal peut la valider ou la refuser.</div>');''',
-    "clarify release manager permissions for permanent owner"
-    )
-    
-    
-    # normalize duplicate navigation and dispatch entries
-    assistant_button='<button id="bflNavAssistant" type="button">🤖 Assistant</button>'
-    while s.count(assistant_button)>1:
-        s=s.replace(assistant_button,'',1)
-    events_button='<button data-tab="events">📅 Événements</button>'
-    while s.count(events_button)>1:
-        s=s.replace(events_button,'',1)
-    assistant_branch="else if(tab==='assistant')bflAssistantView(c);"
-    while s.count(assistant_branch)>1:
-        s=s.replace(assistant_branch,'',1)
-    print("PATCH_OK normalize duplicate assistant and events navigation")
-    
-    
-    # deduplicate event manager mounting; each staff panel gets exactly one calendar manager
-    event_manager_call="await bflRenderEventManager(target);"
-    while event_manager_call+event_manager_call in s:
-        s=s.replace(event_manager_call+event_manager_call,event_manager_call)
-    print("PATCH_OK deduplicate event manager mounting")
-    
-    
-    # Keep owner-created catalog drafts in the Owner-only queue and publish them only there.
-    rep(
-    '''const {error}=await sb.from(BFL_QUEUE_TABLE).update({payload,expires_at:bflQueueExpiry('admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
-    '''const {error}=await sb.from(BFL_QUEUE_TABLE).update({scope:isPermanentOwner()?'owner':'admin',payload,expires_at:bflQueueExpiry(isPermanentOwner()?'owner':'admin'),updated_at:new Date().toISOString()}).eq('id',merged.queue_id);''',
-    "keep catalog edits in the creator's authorized queue"
-    )
-    rep(
-    '''merged.queue_id=await bflQueueInsert('admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
-    '''merged.queue_id=await bflQueueInsert(isPermanentOwner()?'owner':'admin',merged.operation||'upsert','catalog',payload.title,payload,merged.id||null);''',
-    "route Owner catalog edits to the Owner queue"
-    )
-    rep(
-    '''const rows=await bflFetchQueue('admin');
-      for(const r of rows){
-       if(r.entity_type!=='catalog')continue;''',
-    '''const [adminRows,ownerRows]=await Promise.all([bflFetchQueue('admin'),bflFetchQueue('owner')]);const rows=[...adminRows,...ownerRows];
-      for(const r of rows){
-       if(r.entity_type!=='catalog')continue;''',
-    "load catalog drafts from both role queues"
-    )
-    rep(
-    '''<button type="button" class="primary" data-queue-publish="owner">Publier les modifications Owner des 7 derniers jours</button>''',
-    '''<button type="button" class="primary" data-queue-publish="owner">Mettre en ligne les modifications des 7 derniers jours</button>''',
-    "label the Owner publication action clearly"
-    )
-    rep(
-    '''     }else if(row.action==='set_user_role'){
-          result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
-    '''     }else if(row.entity_type==='catalog'&&['upsert','delete'].includes(row.action)){
-          let image_url=p.image_url||null;
-          if(p.imageData){const clean=(p.imageName||'image.png').normalize('NFD').replace(/[\\\\u0300-\\\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');const path='catalog/'+Date.now()+'-'+clean;const blob=dataURLToBlob(p.imageData);const up=await sb.storage.from('locker images').upload(path,blob,{upsert:false,contentType:blob.type||'image/png'});if(up.error)throw up.error;image_url=path;}
-          if(row.action==='delete'){const del=await sb.from('locker_catalog').delete().eq('id',row.entity_id);if(del.error)throw del.error;if(image_url&&String(image_url).startsWith('catalog/'))await sb.storage.from('locker images').remove([image_url]);}
-          else{const catalogPayload={category:p.category,name:p.name,image_url,data:p.data||{},updated_at:new Date().toISOString()};const saved=p.id?await sb.from('locker_catalog').update(catalogPayload).eq('id',p.id):await sb.from('locker_catalog').insert(catalogPayload);if(saved.error)throw saved.error;}
-          result={error:null};
-         }else if(row.action==='set_user_role'){
-          result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
-    "support Owner publication of queued catalog changes"
-    )
-    rep(
-    '''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner','admin'].includes(role)):false;''',
-    '''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
-    "keep the YouTubeur panel separate from Admin access"
-    )
-    rep(
-    '''const isOwner=role==='owner',isStaff=['owner','admin'].includes(role),isCreator=role==='youtubeur'||isOwner;''',
-    '''const isOwner=role==='owner',isStaff=false,isCreator=role==='youtubeur'||isOwner;''',
-    "remove mission creation and assignment from the YouTubeur panel"
-    )
-    
-    
-    # Missions are drafted in the Owner queue and become visible only after Owner publication.
-    rep(
-    '''bflAttachQueuePanel(area,'owner');area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
-    '''bflAttachQueuePanel(area,'owner');
-       const staffMissionSection=document.createElement('section');staffMissionSection.className='bfl-owner-block';staffMissionSection.innerHTML='<h4>Missions Testeur et YouTubeur</h4><p>Crée ici les missions et choisis le rôle destinataire. Elles restent privées dans la file Owner jusqu’au bouton « Mettre en ligne ».</p><label for="bflOwnerMissionTarget">Attribuer aux membres du rôle</label><select id="bflOwnerMissionTarget"><option value="testeur">Testeurs</option><option value="youtubeur">YouTubeurs</option></select><label for="bflOwnerMissionTitle">Titre</label><input id="bflOwnerMissionTitle" maxlength="120" placeholder="Titre de la mission"><label for="bflOwnerMissionDescription">Description</label><textarea id="bflOwnerMissionDescription" maxlength="2000" rows="3" placeholder="Objectif de la mission"></textarea><label for="bflOwnerMissionRequirements">Consignes</label><textarea id="bflOwnerMissionRequirements" maxlength="2000" rows="3" placeholder="Étapes et éléments à vérifier"></textarea><label for="bflOwnerMissionReward">Récompense</label><input id="bflOwnerMissionReward" maxlength="120" placeholder="Récompense prévue"><label for="bflOwnerMissionRewardDescription">Détails de la récompense</label><textarea id="bflOwnerMissionRewardDescription" maxlength="1000" rows="2"></textarea><label for="bflOwnerMissionDue">Date limite facultative</label><input id="bflOwnerMissionDue" type="datetime-local"><button type="button" class="primary" id="bflOwnerMissionCreate">Ajouter à la file Owner</button><p id="bflOwnerMissionFeedback" class="bflCloudStatus" aria-live="polite"></p><div id="bflOwnerPublishedMissions">Chargement des missions publiées…</div>';
-       const ownerQueuePanel=area.querySelector('#bflQueuePanel_owner');if(ownerQueuePanel)ownerQueuePanel.insertAdjacentElement('afterend',staffMissionSection);else area.append(staffMissionSection);
-       staffMissionSection.querySelector('#bflOwnerMissionCreate').onclick=async()=>{const button=staffMissionSection.querySelector('#bflOwnerMissionCreate'),feedback=staffMissionSection.querySelector('#bflOwnerMissionFeedback'),title=staffMissionSection.querySelector('#bflOwnerMissionTitle').value.trim(),target_role=staffMissionSection.querySelector('#bflOwnerMissionTarget').value,description=staffMissionSection.querySelector('#bflOwnerMissionDescription').value.trim(),requirements=staffMissionSection.querySelector('#bflOwnerMissionRequirements').value.trim(),reward_title=staffMissionSection.querySelector('#bflOwnerMissionReward').value.trim(),reward_description=staffMissionSection.querySelector('#bflOwnerMissionRewardDescription').value.trim(),due=staffMissionSection.querySelector('#bflOwnerMissionDue').value;if(title.length<3||!reward_title){feedback.textContent='Ajoute un titre et une récompense.';return;}button.disabled=true;try{const payload={target_role,title,description,requirements,reward_title,reward_description,due_at:due?new Date(due).toISOString():null};await bflQueueInsert('owner','create_staff_mission','staff_mission',title,payload);feedback.textContent='Mission ajoutée à la file Owner. Elle ne sera visible aux membres du rôle qu’après « Mettre en ligne ».';['bflOwnerMissionTitle','bflOwnerMissionDescription','bflOwnerMissionRequirements','bflOwnerMissionReward','bflOwnerMissionRewardDescription','bflOwnerMissionDue'].forEach(id=>{const el=staffMissionSection.querySelector('#'+id);if(el)el.value='';});await bflRefreshQueuePanel('owner',area);}catch(e){feedback.textContent='Mise en attente impossible : '+(e.message||e);}finally{button.disabled=false;}};
-       const publishedMissionResult=await sb.from('bfl_staff_missions').select('id,target_role,title,is_active,created_at').order('created_at',{ascending:false}).limit(100);const publishedHost=staffMissionSection.querySelector('#bflOwnerPublishedMissions');if(publishedHost){if(publishedMissionResult.error)publishedHost.textContent='Missions publiées indisponibles : '+publishedMissionResult.error.message;else publishedHost.innerHTML='<h4>Missions déjà mises en ligne</h4>'+(publishedMissionResult.data||[]).map(m=>'<p><strong>'+esc(m.title)+'</strong> · '+(m.target_role==='testeur'?'Testeurs':'YouTubeurs')+' · '+(m.is_active?'Active':'Fermée')+'</p>').join('')||'<p>Aucune mission publiée.</p>';}
-       area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());''',
-    "add Owner-only mission drafting to the Owner Panel"
-    )
-    rep(
-    '''     }else if(row.action==='set_user_role'){
-          result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
-    '''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
-          if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
-          result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
-         }else if(row.action==='set_user_role'){
-          result=await sb.rpc('bfl_owner_set_user_role',{p_user_id:p.user_id,p_role:p.role});''',
-    "publish queued staff missions only through the Owner action"
-    )
-    rep(
-    '''async function openPanel(which){
-      const allowed=''',
-    '''async function bflRenderStaffMissions(targetRole,target){
-      if(!target||!['testeur','youtubeur'].includes(targetRole))return;
-      const result=await sb.from('bfl_staff_missions').select('id,title,description,requirements,reward_title,reward_description,due_at,created_at').eq('target_role',targetRole).eq('is_active',true).order('created_at',{ascending:false}).limit(100);
-      const section=document.createElement('section');section.className='bfl-owner-block';section.innerHTML='<h3>📌 Missions '+(targetRole==='testeur'?'Testeur':'YouTubeur')+'</h3>';
-      if(result.error)section.insertAdjacentHTML('beforeend','<p>Impossible de charger les missions : '+esc(result.error.message)+'</p>');
-      else if(!result.data?.length)section.insertAdjacentHTML('beforeend','<p>Aucune mission publiée pour le moment.</p>');
-      else section.insertAdjacentHTML('beforeend',result.data.map(m=>'<article class="bfl-social-row"><strong>'+esc(m.title)+'</strong><p>'+esc(m.description||'')+'</p><p><strong>Consignes :</strong> '+esc(m.requirements||'—')+'</p><p><strong>Récompense :</strong> '+esc(m.reward_title||'—')+' · '+esc(m.reward_description||'')+'</p><small>'+(m.due_at?'À terminer avant le '+new Date(m.due_at).toLocaleString('fr-FR'):'Sans date limite')+'</small></article>').join(''));
-      target.append(section);
-     }
-     async function openPanel(which){
-      const allowed=''',
-    "render published staff missions only for their target role"
-    )
-    rep(
-    '''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
-        target.hidden=false;''',
-    '''if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
-        await bflRenderStaffMissions('testeur',target);
-        target.hidden=false;''',
-    "show published Testeur missions in the Testeur Panel"
-    )
-    rep(
-    '''await creatorView(target);
-       }
-       target.hidden=false;''',
-    '''await creatorView(target);
-        await bflRenderStaffMissions('youtubeur',target);
-       }
-       target.hidden=false;''',
-    "show published YouTubeur missions in the YouTubeur Panel"
-    )
-    
-    
-    # V6 stays owner-only until the explicit Owner publication action flips the release flag.
-    rep(
-    '''window.BFL_V32_SETTINGS=data;bflApplyCategoryDefinitions();''',
-    '''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();refreshHeader();''',
-    "load the V6 public release flag from Supabase"
-    )
-    rep(
-    '''const tickCountdown=()=>{const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
-    '''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
-    "hide the Dec 28 public countdown until V6 is released"
-    )
-    rep(
-    '''function refreshHeader(){if(!$('bflHeaderActions'))return;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavTester').hidden=!(role==='testeur'||role==='owner');$('bflNavYouTubeur').hidden=!(['youtubeur','owner','admin'].includes(role));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
-    '''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
-    "restrict V6 quick links and staff panels to Owner before publication"
-    )
-    rep(
-    '''async function showTab(tab){activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{b.hidden=!signed()&&!['live','events','assistant'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
-    '''async function showTab(tab){const gated=['assistant','live','events','notifications','leaderboard','achievements'];if(gated.includes(tab)&&window.BFL_V6_PUBLIC!==true&&role!=='owner'){status('Cette nouveauté V6 est réservée à l’Owner jusqu’à sa mise en ligne.');return;}activeTab=tab;document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{const v6Only=gated.includes(b.dataset.tab);b.hidden=(!signed()&&!['live','events','assistant'].includes(b.dataset.tab))||(v6Only&&window.BFL_V6_PUBLIC!==true&&role!=='owner');b.classList.toggle('active',b.dataset.tab===tab);});status('');const c=$('bflSocialContent');''',
-    "hide V6 community tabs from players until Owner publication"
-    )
-    rep(
-    '''function bflOpenBuilds(){''',
-    '''function bflOpenBuilds(){if(window.BFL_V6_PUBLIC!==true&&role!=='owner')return;''',
-    "keep the private build planner owner-only before V6 publication"
-    )
-    rep(
-    '''<section class="bfl-owner-block" style="margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
-    '''<section class="bfl-owner-block" style="display:${window.BFL_V6_PUBLIC===true||role==='owner'?'block':'none'};margin:14px 0;padding:14px;border:1px solid #34465d;border-radius:12px;background:#0d1826"><h4>Comparateur de trade</h4>''',
-    "hide the V6 trade comparator until publication"
-    )
-    rep(
-    '''const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='testeur'||role==='owner'):which==='youtubeur'?(['youtubeur','owner'].includes(role)):false;''',
-    '''const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||(released&&role==='testeur')):which==='youtubeur'?(role==='owner'||(released&&role==='youtubeur')):false;''',
-    "enforce Owner-only access to pending Tester and YouTubeur panels"
-    )
-    rep(
-    '''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
-          if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
-          result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
-         }else if(row.action==='set_user_role'){''',
-    '''     }else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){
-          if(!['testeur','youtubeur'].includes(p.target_role))throw new Error('Rôle destinataire invalide.');
-          result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});
-         }else if(row.action==='publish_v6'&&row.entity_type==='code_release'){
-          const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
-          result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});
-          if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}
-         }else if(row.action==='set_user_role'){''',
-    "make the Owner publication button release V6 only after queued changes are processed"
-    )
-    assistant_handler="$('bflNavAssistant').onclick=()=>openSocialSafely('assistant');"
-    while s.count(assistant_handler)>1:
-        s=s.replace(assistant_handler,'',1)
-    
-    
-    rep(
-    '''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();refreshHeader();''',
-    '''window.BFL_V32_SETTINGS=data;window.BFL_V6_PUBLIC=data.v6_public_enabled===true;bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();''',
-    "refresh the V6 navigation after settings load across script modules"
-    )
-    rep(
-    '''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}''',
-    '''function refreshHeader(){if(!$('bflHeaderActions'))return;const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner;$('bflNavMessages').disabled=false;$('bflNavTrades').disabled=false;$('bflNavPlayers').disabled=false;$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');$('bflNavAssistant').hidden=!v6Access;$('bflNavLive').hidden=!v6Access;$('bflNavEvents').hidden=!v6Access;$('bflNavNotifications').hidden=!v6Access;$('bflNavBuilds').hidden=!v6Access;$('bflNavTester').hidden=!(v6Access&&(role==='testeur'||owner));$('bflNavYouTubeur').hidden=!(v6Access&&(role==='youtubeur'||owner));const staffBtn=$('bflStaffOnlineBtn');if(staffBtn)staffBtn.hidden=!signed();if(staffBtn)staffBtn.textContent='🟢 Staff en ligne';renderStaffPresence();refreshUnreadNotifications();}window.BFL_REFRESH_HEADER=refreshHeader;''',
-    "expose a safe header refresh hook for the V6 release flag"
-    )
-    rep(
-    '''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();await bflRenderEventManager(target);
-       }else if(which==='owner'){''',
-    '''if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();
-       }else if(which==='owner'){''',
-    "keep event publication management in the Owner Panel only"
-    )
-    
-    
-    rep(
-    '''const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
-          result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
-    '''const unresolvedRows=await bflFetchQueue('owner');if(unresolvedRows.some(pending=>pending.id!==row.id))throw new Error('Des modifications Owner restent en attente. La V6 reste masquée jusqu’à leur résolution.');const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
-          result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
-    "merge Owner publication with the latest queued settings before enabling V6"
-    )
-    
-    # The patch workflow can be rerun; keep exactly one copy of each Owner queue handler.
-    import re
-    def dedupe_else_if_branch(branch_start,label):
-        global s
-        pattern=re.escape(branch_start)+r".*?\}(?=\s*else if\()"
-        matches=list(re.finditer(pattern,s,re.S))
-        if len(matches)>1:
-            for match in reversed(matches[1:]):
-                s=s[:match.start()]+s[match.end():]
-            done.append(label+" (duplicates removed)")
-        elif matches:
-            done.append(label+" (single copy)")
-    dedupe_else_if_branch("else if(row.entity_type==='catalog'&&['upsert','delete'].includes(row.action)){","Owner catalog publication handler")
-    dedupe_else_if_branch("else if(row.action==='create_staff_mission'&&row.entity_type==='staff_mission'){","Owner staff mission publication handler")
-    dedupe_else_if_branch("else if(row.action==='publish_v6'&&row.entity_type==='code_release'){","Owner V6 release handler")
-    
-    rep(
-    '''/^data:image/(png|jpeg|webp);base64,/i''',
-    '''/^data:image\\/(png|jpeg|webp);base64,/i''',
-    "escape the slash in the category image data URL regular expression"
-    )
-    
-    
-    rep(
-    '''const initial=Array.isArray(settings.version_journal)&&settings.version_journal.length?settings.version_journal:BFL_VERSION_NOTES;let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
-    '''const mergedVersions=new Map(BFL_VERSION_NOTES.map(e=>[e.v,e]));for(const e of (Array.isArray(settings.version_journal)?settings.version_journal:[]))if(e?.v)mergedVersions.set(e.v,e);const initial=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});let entries=initial.map(e=>({...e,notes:Array.isArray(e.notes)?e.notes.slice():[]})),editing=null;''',
-    "preserve all historical versions in the Owner journal editor"
-    )
-    rep(
-    '''const saved=window.BFL_V32_SETTINGS?.version_journal;const entries=Array.isArray(saved)&&saved.length?saved:BFL_VERSION_NOTES;entries.forEach(entry=>{''',
-    '''const saved=window.BFL_V32_SETTINGS?.version_journal;const mergedVersions=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));for(const entry of (Array.isArray(saved)?saved:[]))if(entry?.v)mergedVersions.set(entry.v,entry);const entries=[...mergedVersions.values()].sort((a,b)=>{const parts=v=>String(v||'').replace(/^v/i,'').split('.').map(Number);const aa=parts(a.v),bb=parts(b.v);for(let i=0;i<Math.max(aa.length,bb.length);i++){const delta=(bb[i]||0)-(aa[i]||0);if(delta)return delta;}return 0;});entries.forEach(entry=>{''',
-    "merge saved releases with the complete built-in version history"
-    )
-    rep(
-    '''{v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
-    '''{v:'v5.5',notes:['Publication du compte à rebours public et activation du fonctionnement des boutons associés.','Les autres nouveautés préparées pour V6 restent réservées au staff jusqu’à leur validation et à leur mise en ligne officielle.']},
-      {v:'v5.4',notes:['Ajout de l’éditeur Owner pour créer et modifier le journal des versions.','Ajout du compte à rebours public de la prochaine mise à jour.','La file Owner affiche le pseudonyme, le rôle et la date des demandes.']},''',
-    "restore the confirmed V5.5 release entry"
-    )
-    rep(
-    '''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;refreshHeader();}''',
-    '''if(!result.error){window.BFL_V32_SETTINGS=nextSettings;window.BFL_V6_PUBLIC=true;window.BFL_REFRESH_HEADER?.();}''',
-    "avoid cross-script refreshHeader failure after successful V6 publication"
-    )
-    rep(
-    '''const tickCountdown=()=>{countdown.hidden=!(window.BFL_V6_PUBLIC===true||role==='owner');const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
-    '''const tickCountdown=()=>{countdown.hidden=false;const settings=window.BFL_V32_SETTINGS||{},raw=settings.next_update_at,target=raw?new Date(raw).getTime():0,active=''',
-    "keep the approved V5.5 public countdown visible independently of V6"
-    )
-    
-    
-    # Keep the public identity on the last published release, while V6 is pending.
-    if "Blox Fruits Locker v5.4" in s:
-        s=s.replace("Blox Fruits Locker v5.4","Blox Fruits Locker v5.5")
-        done.append("keep public title and social metadata on published V5.5")
-    else:
-        done.append("public title already uses the published version or has a different source pattern")
-    
     rep(
     '''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
     '''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>V6 — VERSION PRIVÉE</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);await bflRenderEventManager(target);''',
@@ -1176,7 +1176,6 @@ if "const v6Status=document.createElement('section')" not in s:
     )
 else:
     done.append('V6 status already present')
-
 
 # V6.5: deduplicate built-in version history after all source replacements.
 start=s.find('const BFL_VERSION_NOTES=[')
