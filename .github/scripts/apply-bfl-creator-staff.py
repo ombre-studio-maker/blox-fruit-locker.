@@ -1480,6 +1480,65 @@ rep_v65(
 "observe all account and staff interfaces for new collapsible categories"
 )
 
+
+# V6.5 — Account categories, private version visibility, and countdown-only header collapse.
+# The public version remains V5.5 until the Owner explicitly releases V6.5.
+def v65_replace(old, new, label):
+    global s
+    if new in s:
+        done.append(label + " (already applied)")
+    elif old in s:
+        s = s.replace(old, new, 1)
+        done.append(label)
+    else:
+        done.append(label + " (skipped: source pattern changed)")
+
+# Rebuild the signed-in Account view into independent categories.
+render_start = s.find("function renderAuth(){")
+account_start = s.find("  }else{area.innerHTML=", render_start)
+account_end = s.find("\n\n  const accountVersionBlock", account_start)
+if render_start >= 0 and account_start >= 0 and account_end > account_start:
+    old_account = s[account_start:account_end]
+    new_account = r"""  }else{
+   area.innerHTML='<section class="bflCloudSection bfl-owner-block"><h4>Mon compte</h4><strong>'+esc(currentSession.user.email||'Compte connecté')+'</strong><p>Identifiant : <code>'+esc(currentSession.user.id)+'</code><br>Rang : <strong>'+esc(bflRoleLabel(currentRole))+'</strong></p><button id="bflLogout" class="danger">Se déconnecter</button></section><section class="bflCloudSection bfl-owner-block"><h4>Sécurité du compte</h4><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflChangePassword">Mettre à jour le mot de passe</button><div class="bflCloudStatus" id="bflPasswordFeedback" aria-live="polite"></div></section><section class="bflCloudSection bfl-owner-block"><h4>Sauvegarde cloud</h4><p>Synchronise ta collection et tes paramètres avec la sauvegarde associée à ton compte.</p><button type="button" id="bflAccountSync">Synchroniser maintenant</button><div class="bflCloudStatus" id="bflAccountSyncStatus" aria-live="polite">'+(cloudReady?'Sauvegarde cloud prête.':'Initialisation de la sauvegarde en cours…')+'</div></section>';
+   $id('bflChangePassword').onclick=async()=>{const password=$id('bflNewPassword').value,feedback=$id('bflPasswordFeedback');if(password.length<6){feedback.textContent='Le nouveau mot de passe doit contenir au moins 6 caractères.';return;}const {error}=await sb.auth.updateUser({password});feedback.textContent=error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.';if(!error)$id('bflNewPassword').value='';};
+   $id('bflLogout').onclick=async()=>{setStatus('Déconnexion…');const {error}=await sb.auth.signOut();if(error)setStatus('Déconnexion impossible : '+error.message);};
+   $id('bflAccountSync').onclick=async()=>{const button=$id('bflAccountSync'),feedback=$id('bflAccountSyncStatus');if(!cloudReady){feedback.textContent='La sauvegarde n’est pas encore prête. Réessaie dans quelques instants.';return;}button.disabled=true;feedback.textContent='Synchronisation en cours…';try{await writeCloudSave();feedback.textContent='Sauvegarde cloud synchronisée.';}catch(error){feedback.textContent='Synchronisation impossible : '+(error?.message||error);}finally{button.disabled=false;}};
+  }"""
+    s = s[:account_start] + new_account + s[account_end:]
+    done.append("restore independent Account categories: account, security and cloud backup")
+else:
+    done.append("Account category rebuild skipped: renderAuth boundaries changed")
+
+# Keep private builds out of the public journal; show the two verified private milestones only to Owner/staff.
+old_history = """   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);
+   const entries=[...merged.values()].sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));"""
+new_history = """   for(const entry of (Array.isArray(window.BFL_V32_SETTINGS?.version_journal)?window.BFL_V32_SETTINGS.version_journal:[]))if(entry?.v)merged.set(entry.v,entry);
+   const canSeePrivateVersions=(typeof isPermanentOwner==='function'&&isPermanentOwner())||hasPanelAccess('owner');
+   if(canSeePrivateVersions){
+    merged.set('V6.0',{v:'V6.0',title:'Base privée V6',visibility:'private',notes:['Première base privée V6 : panels indépendants, présence du staff, outils de communauté, échanges, calendrier, BFL Live et BFL Assistant. Les fonctionnalités restent soumises aux vérifications avant publication.']});
+    merged.set('V6.5',{v:'V6.5',title:'Préparation privée V6.5',visibility:'private',notes:['Consolidation privée des demandes Owner et des interfaces Compte, Testeur et YouTubeur.','Version de préparation : les fonctions non testées de bout en bout ne sont pas déclarées terminées.','Aucune publication publique : V5.5 reste la version publique jusqu’à l’action explicite « Mettre en ligne » de l’Owner.']});
+   }
+   const entries=[...merged.values()].filter(entry=>{const version=String(entry.v||'');const isV6=/^v?6(?:\\\\.|$)/i.test(version);return canSeePrivateVersions||(!(entry.visibility==='private'||entry.public===false)&&(!isV6||window.BFL_V6_PUBLIC===true));}).sort((a,b)=>String(b.v||'').localeCompare(String(a.v||''),undefined,{numeric:true,sensitivity:'base'}));"""
+v65_replace(old_history,new_history,"show V6.0 and V6.5 only to Owner/staff; keep public journal on V5.5")
+
+# The countdown control is outside the countdown itself, so the logo, site name, version and menu stay visible.
+const_old = "top.insertAdjacentElement('afterend',countdown);countdown.setAttribute('role','timer');"
+const_new = "top.insertAdjacentElement('afterend',countdown);const collapseButton=document.createElement('button');collapseButton.id='bflCountdownCollapseToggle';collapseButton.type='button';collapseButton.style.cssText='margin:6px auto 10px;display:block;padding:7px 12px;border:1px solid #53677f;border-radius:9px;background:#17283b;color:#edf4ff;font-weight:700;cursor:pointer';collapseButton.setAttribute('aria-controls','bflNextUpdateCountdown');const applyCountdownCollapse=()=>{const collapsed=localStorage.getItem('bfl_countdown_collapsed')==='1';countdown.hidden=collapsed;collapseButton.textContent=collapsed?'Afficher le compte à rebours':'Masquer le compte à rebours';collapseButton.setAttribute('aria-expanded',String(!collapsed));};collapseButton.addEventListener('click',()=>{localStorage.setItem('bfl_countdown_collapsed',countdown.hidden?'0':'1');applyCountdownCollapse();});countdown.insertAdjacentElement('afterend',collapseButton);applyCountdownCollapse();countdown.setAttribute('role','timer');"
+v65_replace(const_old,const_new,"add persistent countdown-only collapse control while keeping header identity visible")
+tick_old = "const tickCountdown=()=>{countdown.hidden=false;const settings=window.BFL_V32_SETTINGS||{},"
+tick_new = "const tickCountdown=()=>{countdown.hidden=localStorage.getItem('bfl_countdown_collapsed')==='1';const settings=window.BFL_V32_SETTINGS||{},"
+v65_replace(tick_old,tick_new,"keep countdown collapsed across timer refreshes")
+
+# Apply the public version gate to title and metadata even if a private V6 value is staged in settings.
+old_title = """   if(settings.site_name){document.title=String(settings.site_name)+(settings.site_version?' · '+String(settings.site_version):'');const heading=document.querySelector('.brand h1');if(heading)heading.textContent=String(settings.site_name);}
+   if(settings.site_version){const rawVersion=String(settings.site_version),versionMatch=rawVersion.match(/v\\s*\\d+(?:\\.\\d+)*/i),version=versionMatch?versionMatch[0].replace(/\\s+/g,''):rawVersion.trim(),pageTitle='Blox Fruits Locker '+version;"""
+new_title = """   const publicVersion=settings.v6_public_enabled===true?(settings.site_version||'V6.5'):(settings.public_version||'v5.5');
+   if(settings.site_name){document.title=String(settings.site_name)+(publicVersion?' · '+String(publicVersion):'');const heading=document.querySelector('.brand h1');if(heading)heading.textContent=String(settings.site_name);}
+   if(publicVersion){const rawVersion=String(publicVersion),versionMatch=rawVersion.match(/v\\s*\\d+(?:\\.\\d+)*/i),version=versionMatch?versionMatch[0].replace(/\\s+/g,''):rawVersion.trim(),pageTitle='Blox Fruits Locker '+version;"""
+v65_replace(old_title,new_title,"enforce public V5.5 label until V6 publication flag is enabled")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
