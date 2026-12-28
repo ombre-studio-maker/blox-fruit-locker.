@@ -1455,18 +1455,18 @@ def rep_v65(old,new,label):
         done.append(label+" (skipped: source pattern changed)")
 
 rep_v65(
-"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\\n  if(scope)q=q.eq('scope',scope);",
-"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\\n  if(scope)q=q.eq('scope',scope);\\n  if(scope==='owner')q=q.eq('owner_decision','pending');",
+"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\n  if(scope)q=q.eq('scope',scope);",
+"  let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);\n  if(scope)q=q.eq('scope',scope);\n  if(scope==='owner')q=q.eq('owner_decision','pending');",
 "hide assistant-managed Owner work from the Owner decision queue"
 )
 rep_v65(
-"  accountVersionBlock.className='bflCloudSection';\\n  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3>",
-"  accountVersionBlock.className='bflCloudSection bfl-owner-block';\\n  accountVersionBlock.innerHTML='<h4>Versions et fonctionnalités</h4>",
+"  accountVersionBlock.className='bflCloudSection';\n  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3>",
+"  accountVersionBlock.className='bflCloudSection bfl-owner-block';\n  accountVersionBlock.innerHTML='<h4>Versions et fonctionnalités</h4>",
 "make Account version history an independent collapsible category"
 )
 rep_v65(
-"  accountFeedbackBlock.className='bflCloudSection';\\n  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3>",
-"  accountFeedbackBlock.className='bflCloudSection bfl-owner-block';\\n  accountFeedbackBlock.innerHTML='<h4>Retours et signalements</h4>",
+"  accountFeedbackBlock.className='bflCloudSection';\n  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3>",
+"  accountFeedbackBlock.className='bflCloudSection bfl-owner-block';\n  accountFeedbackBlock.innerHTML='<h4>Retours et signalements</h4>",
 "make Account feedback and reports an independent collapsible category"
 )
 rep_v65(
