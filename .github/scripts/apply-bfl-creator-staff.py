@@ -856,6 +856,13 @@ if creator_first >= 0 and creator_second > creator_first:
 s=s.replace("else if(tab==='creator')await creatorView(c);",'',1)
 print('PATCH_OK remove obsolete community creator tab and deduplicate helpers')
 
+
+rep(
+'''const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));''',
+'''const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));''',
+"match staff presence by exact account ID"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
