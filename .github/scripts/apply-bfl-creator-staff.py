@@ -618,6 +618,48 @@ async function showTab(tab){''',
 "implement public collection leaderboard and local achievements"
 )
 
+rep(
+'''<button data-tab="profile">Mon profil</button><button data-tab="players">Joueurs</button>''',
+'''<button data-tab="profile">Mon profil</button><button data-tab="live">📡 BFL Live</button><button data-tab="players">Joueurs</button>''',
+"add public BFL Live feed tab"
+)
+
+rep(
+'''async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=true;if(!signed()){status('Connecte-toi avec ton compte pour accéder aux fonctions communautaires.');$('bflSocialOverlay').classList.add('show');$('bflSocialContent').innerHTML='<p>La messagerie, les profils et les échanges nécessitent un compte connecté.</p><button id="bflSocialLogin" class="primary">Ouvrir Compte</button>';$('bflSocialLogin').onclick=()=>$('bflCloudOpen')?.click();return;}$('bflSocialOverlay').classList.add('show');await showTab(tab);}''',
+'''async function openSocial(tab){createModal();const creatorTab=$('bflSocialCreatorTab');if(creatorTab)creatorTab.hidden=true;if(!signed()&&tab!=='live'){status('Connecte-toi avec ton compte pour accéder aux fonctions communautaires.');$('bflSocialOverlay').classList.add('show');$('bflSocialContent').innerHTML='<p>La messagerie, les profils et les échanges nécessitent un compte connecté.</p><button id="bflSocialLogin" class="primary">Ouvrir Compte</button>';$('bflSocialLogin').onclick=()=>$('bflCloudOpen')?.click();return;}$('bflSocialOverlay').classList.add('show');await showTab(tab);}''',
+"allow public BFL Live without exposing private community tabs"
+)
+
+rep(
+'''document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));''',
+'''document.querySelectorAll('.bfl-social-tabs [data-tab]').forEach(b=>{b.hidden=!signed()&&b.dataset.tab!=='live';b.classList.toggle('active',b.dataset.tab===tab);});''',
+"hide private community tabs from logged-out visitors"
+)
+
+rep(
+'''else if(tab==='notifications')await notificationsView(c);else if(tab==='leaderboard')await leaderboardView(c);''',
+'''else if(tab==='notifications')await notificationsView(c);else if(tab==='live')await bflLiveView(c);else if(tab==='leaderboard')await leaderboardView(c);''',
+"route BFL Live tab to its public feed"
+)
+
+rep(
+'''async function showTab(tab){''',
+'''async function bflLiveView(c){
+ c.innerHTML='<h3>📡 BFL Live</h3><p>Fil d’actualité public des vidéos et annonces partagées par les YouTubeurs partenaires.</p><button type="button" id="bflLiveRefresh">Actualiser</button><div id="bflLiveFeed"><p>Chargement…</p></div>';
+ const host=c.querySelector('#bflLiveFeed');
+ const load=async()=>{host.innerHTML='<p>Chargement…</p>';const {data:posts,error}=await sb.from('bfl_creator_posts').select('id,user_id,post_type,title,body,url,created_at').eq('status','published').in('post_type',['video','announcement']).order('created_at',{ascending:false}).limit(50);if(error){host.textContent='Flux indisponible : '+error.message;return;}if(!posts?.length){host.innerHTML='<p class="bfl-social-muted">Aucune vidéo ou annonce publique pour le moment.</p>';return;}const ids=[...new Set(posts.map(x=>x.user_id))];const [namesResult,creatorsResult]=await Promise.all([sb.from('bfl_player_profiles').select('user_id,username').eq('profile_public',true).in('user_id',ids),sb.from('bfl_creator_profiles').select('user_id,channel_url').in('user_id',ids)]);const names=new Map((namesResult.data||[]).map(x=>[x.user_id,x.username]));const channels=new Map((creatorsResult.data||[]).map(x=>[x.user_id,x.channel_url]));const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be')?u.href:null;}catch(e){return null;}};host.innerHTML=posts.map(post=>{const link=safeUrl(post.url),channel=safeUrl(channels.get(post.user_id)||'');return '<article class="bfl-social-row"><div class="bfl-social-muted">'+(post.post_type==='video'?'🎬 Vidéo':'📢 Annonce')+' · '+new Date(post.created_at).toLocaleString('fr-FR')+'</div><strong>'+esc(post.title)+'</strong><p>'+esc(post.body||'')+'</p><div class="bfl-social-actions">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Ouvrir le contenu</a>':'')+(channel?'<a href="'+esc(channel)+'" target="_blank" rel="noopener noreferrer">Chaîne YouTube</a>':'')+'</div><small class="bfl-social-muted">'+esc(names.get(post.user_id)||'Créateur partenaire')+'</small></article>';}).join('');};
+ c.querySelector('#bflLiveRefresh').onclick=load;await load();
+}
+async function showTab(tab){''',
+"implement BFL Live creator news feed"
+)
+
+rep(
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_trade_proposals'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='trades')showTab('trades')}).subscribe();''',
+'''.on('postgres_changes',{event:'*',schema:'public',table:'bfl_trade_proposals'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='trades')showTab('trades')}).on('postgres_changes',{event:'*',schema:'public',table:'bfl_creator_posts'},()=>{if($('bflSocialOverlay')?.classList.contains('show')&&activeTab==='live')showTab('live')}).subscribe();''',
+"refresh BFL Live feed on creator publication changes"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
