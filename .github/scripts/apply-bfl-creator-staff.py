@@ -19,6 +19,12 @@ rep(
 "allow Owner and Admin to open mission management"
 )
 
+rep(
+"Programme partenaire YouTubeur</h3><p>Choisis une nouveauté à présenter, réalise une vidéo, puis envoie son lien. Après vérification par l’équipe, la récompense prévue pour la mission sera ajoutée à tes récompenses.",
+"Programme partenaire YouTubeur</h3><p>Choisis une nouveauté à présenter, réalise une vidéo, puis envoie son lien. Après vérification par l’équipe, la mission validée et sa récompense prévue apparaîtront dans ton historique.",
+"clarify that rewards are recorded in the mission history"
+)
+
 creator_fn = r"""
  async function creatorView(c){
   const isOwner=role==='owner',isStaff=['owner','admin'].includes(role),isCreator=role==='youtubeur'||isOwner;
