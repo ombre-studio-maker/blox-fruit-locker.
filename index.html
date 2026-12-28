@@ -1728,9 +1728,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
  function bflReleaseToolsHtml(){return '<section class="bfl-owner-block"><h4>Gestion des publications</h4><p>Les Admins peuvent consulter ces rubriques, les Owners peuvent préparer des demandes et seul l’Owner principal peut les valider.</p><div class="bflReleaseToolButtons"><button type="button" data-release-open="countdown">🕒 Compte à rebours</button><button type="button" data-release-open="journal">📁 Journal des versions</button><button type="button" data-release-open="scheduled_update">📅 Programmer une mise à jour</button><button type="button" data-release-open="review">📋 Demandes et validations</button></div></section>';}
  function bflBindReleaseTools(root){if(!root)return;root.querySelectorAll('[data-release-open]').forEach(button=>{if(button.dataset.releaseBound)return;button.dataset.releaseBound='1';button.addEventListener('click',()=>bflOpenReleaseManager(button.dataset.releaseOpen));});}
  function bflApplyAudienceVersion(){
- const role=String(currentRole||'').toLowerCase();
- const staff=!!currentSession&&['owner','admin','testeur','premium_tester','youtubeur'].includes(role);
- const version=staff?'V5.6':'V5.5';
+ const version='V5.6';
  const pageTitle='Blox Fruits Locker '+version;
  const sub=document.querySelector('.brand .sub');
  if(sub)sub.textContent='COLLECTION · SUIVI · ÉCHANGES · '+version;
