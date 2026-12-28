@@ -7,6 +7,10 @@ def rep(old,new,label):
     global s
     if label=="open four independent role panels with role checks" and "async function openPanel(which)" in s and "which==='tester'" in s and "window.BFL_RENDER_EARLY_ACCESS" in s:
         done.append(label+" (already applied)")
+    elif label=="align presence fallback with staff directory" and "let username='Membre du staff';" in s:
+        done.append(label+" (already applied)")
+    elif label=="untrack presence on logout or role loss" and "if(staffChannel)try{await staffChannel.untrack()}" in s:
+        done.append(label+" (already applied)")
     elif old in s:
         s=s.replace(old,new,1)
         done.append(label)
