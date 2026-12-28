@@ -1,5 +1,7 @@
 # Préparation de publication — Blox Fruits Locker jusqu'à V5.9.4
 
+> **BLOQUÉ — NE PAS DÉPLOYER.** Cette branche part actuellement de `v6-xxl-staging` et hérite donc du code V6. L'audit du fichier `index.html` y trouve de nombreuses références V6 et seulement une mention V5.6 parmi les versions V5.x récentes. Cette branche sert à préparer et documenter le travail ; elle n'est pas encore un build public V5.9.4.
+
 ## Objectif
 Préparer une publication publique qui inclut les versions V5.6 à V5.9.4 incluses. V6 reste exclue de la publication publique et suit son calendrier séparé : staff à 15 h, tous les joueurs à 17 h (heure de Paris), après validation technique.
 
