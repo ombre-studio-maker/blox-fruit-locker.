@@ -1504,6 +1504,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
  async function bflFetchQueue(scope){
   let q=sb.from(BFL_QUEUE_TABLE).select('*').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1000);
   if(scope)q=q.eq('scope',scope);
+  if(scope==='owner')q=q.eq('owner_decision','pending');
   const {data,error}=await q;
   if(error)throw error;
   return data||[];
@@ -1959,8 +1960,8 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
   }else{area.innerHTML=`<div class="bflCloudSection"><strong>${esc(currentSession.user.email||'Compte connecté')}</strong><p>Identifiant : <code>${esc(currentSession.user.id)}</code><br>Rang : <strong>${esc(bflRoleLabel(currentRole))}</strong></p><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflChangePassword">Mettre à jour le mot de passe</button><button id="bflLogout" class="danger">Se déconnecter</button></div>`;$id('bflChangePassword').onclick=async()=>{const password=$id('bflNewPassword').value;if(password.length<6){setStatus('Le nouveau mot de passe doit contenir au moins 6 caractères.');return;}const {error}=await sb.auth.updateUser({password});setStatus(error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.');if(!error)$id('bflNewPassword').value='';};$id('bflLogout').onclick=async()=>{setStatus('Déconnexion…');const {error}=await sb.auth.signOut();if(error)setStatus('Déconnexion impossible : '+error.message);};}
 
   const accountVersionBlock=document.createElement('section');
-  accountVersionBlock.className='bflCloudSection';
-  accountVersionBlock.innerHTML='<h3>Versions et fonctionnalités</h3><div id="bflAccountVersionHistory">Chargement du journal des versions…</div>';
+  accountVersionBlock.className='bflCloudSection bfl-owner-block';
+  accountVersionBlock.innerHTML='<h4>Versions et fonctionnalités</h4><div id="bflAccountVersionHistory">Chargement du journal des versions…</div>';
   area.append(accountVersionBlock);
   const accountHistory=$id('bflAccountVersionHistory');
   if(accountHistory){
@@ -1977,8 +1978,8 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
    }
   }
   const accountFeedbackBlock=document.createElement('section');
-  accountFeedbackBlock.className='bflCloudSection';
-  accountFeedbackBlock.innerHTML='<h3>Retours et signalements</h3><div id="bflAccountFeedback">Chargement des retours et signalements…</div>';
+  accountFeedbackBlock.className='bflCloudSection bfl-owner-block';
+  accountFeedbackBlock.innerHTML='<h4>Retours et signalements</h4><div id="bflAccountFeedback">Chargement des retours et signalements…</div>';
   area.append(accountFeedbackBlock);
   const accountFeedback=$id('bflAccountFeedback');
   if(accountFeedback){
