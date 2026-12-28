@@ -674,6 +674,20 @@ rep(
 "wire public BFL Live header navigation"
 )
 
+def keep_single_function_before(name,boundary):
+    global s
+    first=s.find(name)
+    if first < 0: return
+    boundary_pos=s.find(boundary,first)
+    if boundary_pos < 0: return
+    second=s.find(name,first+len(name))
+    if second >= 0 and second < boundary_pos:
+        s=s[:second]+s[boundary_pos:]
+keep_single_function_before('function bflOpenBuilds(){','function header(){')
+keep_single_function_before('async function ensureStaffPresenceChannel(){','async function init(){')
+keep_single_function_before('async function leaderboardView(c){','async function bflLiveView(c){')
+print('PATCH_OK deduplicate repeated feature helpers')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
