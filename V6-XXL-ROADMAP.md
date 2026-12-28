@@ -9,7 +9,7 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - Ne pas modifier la base Supabase de production pour des essais non isolés.
 - Chaque bouton, panneau, formulaire et action doit être testé.
 - Ne pas supprimer de fonctionnalité existante sans autorisation.
-- La publication publique nécessite une date/heure actualisée et une confirmation explicite de l'Owner.
+- La publication publique est prévue le lundi 28 décembre 2026 à 17 h (heure de Paris), sous réserve de validation explicite de l'Owner.
 
 ## Audit initial du dépôt et de Supabase (28 décembre 2026)
 
@@ -30,7 +30,7 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - Aucun système d'évaluation de compte par étoiles/notes sur 10 n'a été retrouvé.
 - Les politiques RLS des tables d'accès anticipé vérifient le rôle `premium_tester`, alors que la table `user_roles` accepte le rôle `testeur`. Cette incohérence doit être corrigée et testée avant de compter sur l'accès anticipé.
 - L'audit Supabase signale des avertissements sur des fonctions SECURITY DEFINER accessibles à des rôles authentifiés/anon, ainsi que la protection contre les mots de passe compromis désactivée. Chaque fonction doit être examinée individuellement avant toute modification.
-- La date de publication précédemment prévue (28 décembre 2026 à 17 h) est passée ; une nouvelle date doit être fournie avant la publication.
+- La date cible confirmée pour la sortie V6 est le lundi 28 décembre 2026 à 17 h, heure de Paris. La mécanique de bascule et ses délais réels doivent être testés avant de promettre une disponibilité à la seconde près.
 
 ## Liste des travaux V6 XXL
 
@@ -96,6 +96,21 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - [ ] Obtenir la validation explicite de l'Owner.
 - [ ] Publier la V6 sur `main` uniquement après validation.
 - [ ] Vérifier GitHub Pages, l'URL publique, le titre et les métadonnées après publication.
+
+### G. Maintenance, sauvegarde et déconnexion lors du lancement V6
+- [ ] Avant la maintenance, afficher à tous les visiteurs un avis clair expliquant la grande mise à jour, la fermeture temporaire et la reconnexion obligatoire.
+- [ ] Laisser le temps nécessaire aux formulaires et modifications en cours de s'enregistrer, puis bloquer les nouvelles écritures pendant la maintenance.
+- [ ] Sauvegarder et vérifier les données utilisateur et les dernières modifications validées avant toute déconnexion.
+- [ ] Fermer temporairement l'accès au site pendant la bascule.
+- [ ] Déconnecter les sessions de tous les utilisateurs sans supprimer, désactiver, recréer ou réinitialiser aucun compte.
+- [ ] Ne modifier ni les mots de passe, ni les rôles, ni les inventaires, ni les profils, ni les autres données enregistrées.
+- [ ] Réouvrir le site en V6 et permettre à chacun de se reconnecter avec son compte existant.
+- [ ] Utiliser uniquement une fonction serveur sécurisée pour invalider les sessions ; ne jamais exposer une clé Supabase service_role dans le navigateur.
+- [ ] Tester le parcours complet avec des comptes de test et vérifier que les comptes et leurs données sont toujours présents après reconnexion.
+- [ ] Prévoir un retour arrière sûr si le déploiement échoue ; ne pas laisser le site bloqué en maintenance.
+- [ ] Ne jamais lancer la déconnexion générale avant que les sauvegardes et contrôles préalables soient terminés.
+
+**Règle absolue : la procédure de lancement déconnecte les utilisateurs, elle ne supprime jamais leurs comptes.**
 
 ## Statuts
 - Préparation : en cours.
