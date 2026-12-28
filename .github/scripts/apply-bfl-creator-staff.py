@@ -1101,6 +1101,39 @@ rep(
 "keep event publication management in the Owner Panel only"
 )
 
+
+rep(
+'''const nextSettings={...(window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
+'''const {data:latestSettings,error:settingsReadError}=await sb.rpc('bfl_get_public_settings');if(settingsReadError)throw settingsReadError;const nextSettings={...(latestSettings||window.BFL_V32_SETTINGS||{}),v6_public_enabled:true};
+      result=await sb.rpc('bfl_owner_set_settings',{p_settings:nextSettings});''',
+"merge Owner publication with the latest queued settings before enabling V6"
+)
+
+# The patch workflow can be rerun; keep exactly one copy of each Owner queue handler.
+import re
+def dedupe_owner_queue_branch(pattern,label):
+    global s
+    matches=list(re.finditer(pattern,s,re.S))
+    if len(matches)>1:
+        for match in reversed(matches[1:]):
+            s=s[:match.start()]+s[match.end():]
+        done.append(label+" (duplicates removed)")
+    elif matches:
+        done.append(label+" (single copy)")
+dedupe_owner_queue_branch(
+    r"\\s*else if\\(row\\.entity_type==='catalog'&&\\['upsert','delete'\\]\\.includes\\(row\\.action\\)\\)\\{\\s*let image_url=p\\.image_url\\|\\|null;.*?result=\\{error:null\\};",
+    "Owner catalog publication handler"
+)
+dedupe_owner_queue_branch(
+    r"\\s*else if\\(row\\.action==='create_staff_mission'&&row\\.entity_type==='staff_mission'\\)\\{\\s*if\\(!\\['testeur','youtubeur'\\]\\.includes\\(p\\.target_role\\)\\)throw new Error\\('Rôle destinataire invalide\\.'\\);\\s*result=await sb\\.from\\('bfl_staff_missions'\\)\\.insert\\(\\{.*?created_by:currentSession\\.user\\.id\\}\\);",
+    "Owner staff mission publication handler"
+)
+dedupe_owner_queue_branch(
+    r"\\s*else if\\(row\\.action==='publish_v6'&&row\\.entity_type==='code_release'\\)\\{\\s*const \\{data:latestSettings,error:settingsReadError\\}=await sb\\.rpc\\('bfl_get_public_settings'\\);.*?refreshHeader\\(\\);\\}\\}",
+    "Owner V6 release handler"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
