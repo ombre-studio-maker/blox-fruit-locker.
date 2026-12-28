@@ -24,9 +24,9 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - Les tables publiques inspectées ont RLS activé.
 
 ### Défauts ou écarts détectés
-- Hellfire Gas n'apparaît dans le HTML que dans l'ancien journal de version v4.8 ; aucune entrée active du catalogue n'a été retrouvée. Sa restauration reste à faire.
-- Aucun panel autonome Testeur n'a été retrouvé dans le HTML.
-- Aucun panel autonome YouTubeur n'a été retrouvé ; seul l'onglet communautaire existe.
+- Une entrée de skin `Gas > Hellfire` existe déjà dans les données de skins du HTML, avec une image BFFR. Son affichage réel dans le catalogue et le chargement de l'image restent à vérifier ; ne pas recréer une entrée en double.
+- Une zone Accès anticipé/Testeur existe dans la fenêtre cloud du compte, mais ce n'est pas encore un panel autonome. Le code avertit que la préversion et l'isolation des sauvegardes ne sont pas déployées.
+- Un tableau de missions YouTubeur existe dans l'onglet communautaire, mais il n'est pas encore un panel autonome. L'accès Owner/Admin à la gestion des missions est présent dans le code de préparation.
 - Aucun système d'évaluation de compte par étoiles/notes sur 10 n'a été retrouvé.
 - Les politiques RLS des tables d'accès anticipé vérifient le rôle `premium_tester`, alors que la table `user_roles` accepte le rôle `testeur`. Cette incohérence doit être corrigée et testée avant de compter sur l'accès anticipé.
 - L'audit Supabase signale des avertissements sur des fonctions SECURITY DEFINER accessibles à des rôles authentifiés/anon, ainsi que la protection contre les mots de passe compromis désactivée. Chaque fonction doit être examinée individuellement avant toute modification.
@@ -35,12 +35,12 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 ## Liste des travaux V6 XXL
 
 ### A. Corrections et demandes antérieures
-- [ ] Restaurer Hellfire Gas avec sa bonne entrée catalogue, son image et ses fiches.
+- [ ] Vérifier/rétablir l'affichage de la skin Gas > Hellfire, déjà présente dans les données, sans créer de doublon.
 - [ ] Retester et rétablir l'accès au panel Owner.
 - [ ] Retester et rétablir l'accès au panel Admin.
 - [ ] Réparer tous les boutons qui s'affichent sans action.
 - [ ] Réparer les fenêtres, paramètres et formulaires défectueux.
-- [ ] Rendre la zone supérieure pliable/dépliable.
+- [x] Rendre la zone supérieure pliable/dépliable (branche de préparation ; contrôle de syntaxe réussi, test visuel navigateur restant).
 - [ ] Garder le compte à rebours visible en permanence.
 - [ ] Afficher exactement « Mise à jour dans 0 jour 0 heure 0 minute » si aucune date valide n'est programmée.
 - [ ] Garder un bouton horloge indépendant pour les paramètres du compte à rebours.
@@ -111,6 +111,17 @@ Préparer une refonte majeure sans publier les nouveautés sur le site public av
 - [ ] Ne jamais lancer la déconnexion générale avant que les sauvegardes et contrôles préalables soient terminés.
 
 **Règle absolue : la procédure de lancement déconnecte les utilisateurs, elle ne supprime jamais leurs comptes.**
+
+
+## Avancement de la préparation staff (28 décembre 2026)
+
+- La branche `v6-xxl-staging` contient les modifications de préparation ; la branche `main` est restée inchangée lors des derniers contrôles.
+- Le workflow GitHub Actions de staging a réussi avec les étapes de pliage de l'en-tête, de préparation des fonctions staff/YouTubeur et de vérification syntaxique JavaScript.
+- Le panneau Testeur lit encore les tables Supabase de production ; son propre texte d'avertissement confirme que l'isolation des collections n'est pas encore en place. Ne pas donner le feu vert aux tests qui écrivent dans les données réelles.
+- Les politiques RLS d'accès anticipé vérifient encore le rôle `premium_tester`, alors que les comptes utilisent `testeur`. À corriger et vérifier dans un environnement de test isolé avant ouverture aux testeurs.
+- Un aperçu staff ne doit pas être publié sur GitHub Pages depuis cette branche : le site Pages public suit `main`. Il faut un hébergement de préversion distinct avec contrôle d'accès staff.
+- La création d'une branche de base de données Supabase isolée a été évaluée à **0,01344 USD par heure** (tarif récurrent horaire). Elle nécessite l'accord de l'utilisateur avant création.
+- Aucune mise en ligne de préversion staff ni modification de la base de production n'a été effectuée dans cette étape.
 
 ## Statuts
 - Préparation : en cours.
