@@ -1170,7 +1170,7 @@ else:
 
 rep(
 '''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();''',
-'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>V6 — VERSION PRIVÉE</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);''',
+'''if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>V6 — VERSION PRIVÉE</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);await bflRenderEventManager(target);''',
 "show V6 as private and pending in the Owner Panel"
 )
 
