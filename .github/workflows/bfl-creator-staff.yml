@@ -106,6 +106,14 @@ jobs:
           assert live_start>=0 and "esc(post.title)" in live_source and "esc(e.title)" not in live_source, "BFL Live must render the publication title from the post row"
           assert "social_networks" in live_source and "tiktok" in live_source and "instagram" in live_source, "BFL Live must support Influenceur social networks"
           assert "if(!title||!start||!end)" in source, "Calendar events must require a start and end date"
+          creator_start = source.find("async function creatorView(c){")
+          creator_end = source.find("async function showTab", creator_start)
+          creator_source = source[creator_start:creator_end]
+          assert creator_start >= 0 and "bflMissionNetworks_" in creator_source, "Each Influenceur mission must offer network selection"
+          assert "video_url,notes,social_networks,status" in creator_source and "social_networks,status:'pending'" in creator_source, "Influenceur mission submissions must persist selected networks"
+          assert "bflOwnerInfluencerSubmissions" in source and "data-influencer-review" in source, "Owner must be able to review Influenceur mission submissions"
+          assert "site_version:'V7',public_version:'V7',v6_public_enabled:true" in source, "Owner release queue must publish V7, not V6.5"
+          assert Path("supabase/migrations/20261229190000_v7_creator_mission_submission_networks.sql").exists(), "Influenceur mission network migration is missing"
           generator = Path(".github/scripts/apply-bfl-creator-staff.py").read_text(encoding="utf-8")
           assert "newHellfireDelete" in generator and "row.name==='Hellfire'" in generator, "Generator must protect built-in Gas/Hellfire from shared-catalog deletion markers"
           assert '{name:"Hellfire"' in source and '"name":"Gas"' in source, "Gas/Hellfire must remain in the native Fruit Skins catalogue"
