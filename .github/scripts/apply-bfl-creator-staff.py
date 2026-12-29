@@ -2332,6 +2332,36 @@ elif new in s:
     done.append("Owner quick-action row already refreshes after insertion")
 else:
     done.append("Owner quick-action insertion refresh skipped: header anchor missing")
+
+# Keep the three-line main menu button pinned at the top-right and above
+# all header actions/overlays; it must never be hidden by responsive CSS.
+menu_style = """<style id="bfl-menu-button-always-visible">
+#menuOpen{
+ position:fixed!important;
+ top:16px!important;
+ right:16px!important;
+ z-index:10050!important;
+ display:inline-flex!important;
+ visibility:visible!important;
+ opacity:1!important;
+ pointer-events:auto!important;
+ align-items:center!important;
+ justify-content:center!important;
+ min-width:48px!important;
+ min-height:48px!important;
+ margin:0!important;
+}
+.top{padding-right:62px!important}
+@media(max-width:900px){.top{padding-right:62px!important}}
+</style>"""
+if 'id="bfl-menu-button-always-visible"' not in s:
+    if "</head>" in s:
+        s=s.replace("</head>", menu_style + "\n</head>", 1)
+        done.append("pin the three-line menu button to the top-right above all overlays")
+    else:
+        done.append("menu button CSS skipped: closing head tag missing")
+else:
+    done.append("top-right always-visible menu button CSS already present")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
