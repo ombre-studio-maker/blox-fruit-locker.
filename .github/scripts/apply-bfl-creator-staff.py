@@ -1892,6 +1892,15 @@ if restore_handler not in s and hook_pos>0:
         s=prefix[:-1]+restore_handler+"}"+s[hook_pos:]
 
 
+
+# Attach the restore action before loadBanAppeals() closes, so its host and rows
+# variables remain in scope. This exact anchor is unique to the appeal handler.
+v65_replace(
+"""feedback.textContent='Mise à jour impossible : '+(e.message||e);}finally{btn.disabled=false;}});}window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;""",
+"""feedback.textContent='Mise à jour impossible : '+(e.message||e);}finally{btn.disabled=false;}});host.querySelectorAll('[data-bfl-ban-restore]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.bflBanRestore,row=rows.find(x=>x.id===id),feedback=$id('bflBanAppealsFeedback');if(!row?.archive_id){feedback.textContent='Restauration impossible : archive associée introuvable.';return;}if(!confirm('Restaurer ce compte et ses données, puis accepter sa demande de déban ?'))return;btn.disabled=true;feedback.textContent='Restauration du compte en cours…';try{const restored=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:row.archive_id}});if(restored.error)throw restored.error;if(restored.data?.error)throw new Error(restored.data.error);if(!restored.data?.ok)throw new Error('Le serveur n’a pas confirmé la restauration.');const updated=await sb.rpc('bfl_owner_set_ban_appeal_status',{p_appeal_id:id,p_status:'approved',p_notes:host.querySelector('[data-bfl-ban-notes="'+id+'"]')?.value||''});if(updated.error)throw updated.error;feedback.textContent='Compte restauré et demande de déban acceptée.';await loadBanAppeals();await loadArchives();if(typeof refreshBanAppealBadge==='function')await refreshBanAppealBadge();}catch(e){feedback.textContent='Restauration impossible : '+(e.message||e);}finally{btn.disabled=false;}});}window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;""",
+"bind the restore action inside the ban appeals loader"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
