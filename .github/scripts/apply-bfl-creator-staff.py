@@ -1835,6 +1835,19 @@ v65_replace(
 "refresh the Owner appeal badge automatically every 30 seconds"
 )
 
+
+# Keep the Owner's open appeal list synchronized with newly submitted requests.
+v65_replace(
+'''const refreshBanAppeals=$id('bflRefreshBanAppeals');if(refreshBanAppeals)refreshBanAppeals.onclick=loadBanAppeals;''',
+'''window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;const refreshBanAppeals=$id('bflRefreshBanAppeals');if(refreshBanAppeals)refreshBanAppeals.onclick=loadBanAppeals;''',
+"expose a safe refresh hook for the Owner appeal list"
+)
+v65_replace(
+'''if(role==='owner')refreshBanAppealBadge();},30000);''',
+'''if(role==='owner'){refreshBanAppealBadge();const overlay=$('bflCloudOverlay');if(overlay?.classList.contains('show')&&overlay.dataset.view==='owner')window.BFL_REFRESH_BAN_APPEALS?.();}},30000);''',
+"refresh the open Owner appeal list automatically every 30 seconds"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
