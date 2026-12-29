@@ -212,5 +212,13 @@ s=s.replace("target.prepend(v6Status);await bflRenderEventManager(target);","tar
 
 s=s.replace('<label>Fin (facultative)</label><input id="bflEventEnd" type="datetime-local">','<label>Fin</label><input id="bflEventEnd" type="datetime-local" required>')
 s=s.replace("if(!title||!start){$e('bflEventFeedback').textContent='Le titre et la date de début sont obligatoires.';return;}","if(!title||!start||!end){$e('bflEventFeedback').textContent='Le titre, la date de début et la date de fin sont obligatoires.';return;}")
+
+s=s.replace("if(!host||host.querySelector('#bflV7CountdownDisplay'))return;",
+"if(!host)return;const existing=host.querySelector('#bflV7CountdownDisplay');if(existing){if(existing._timerId)clearInterval(existing._timerId);existing.remove();}")
+s=s.replace("countdown.insertAdjacentElement('afterend',collapseButton);applyCountdownCollapse();",
+"countdown.insertAdjacentElement('afterend',collapseButton);bflV7DisplayCountdowns(countdown);applyCountdownCollapse();")
+s=s.replace("bflRefreshReleaseAccess();bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();",
+"bflRefreshReleaseAccess();bflV7DisplayCountdowns($('bflNextUpdateCountdown'));bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();")
+
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
