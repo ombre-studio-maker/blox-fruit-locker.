@@ -97,7 +97,7 @@ jobs:
           assert 'id="bfl-release-quick-actions-layout"' in source, "Owner quick-action row layout must remain between navigation and countdown"
           assert "function bflEnsureReleaseQuickActions()" in source, "Owner quick-action row must recreate itself if missing"
           assert "currentIsPermanentOwner===true" in source, "Permanent Owner must always see the four home actions"
-          assert "const gasSkins=fruitSkins.Gas||(fruitSkins.Gas=[]);if(!gasSkins.some(skin=>skin&&skin.name==='Hellfire'))" in source, "Built-in Gas/Hellfire must survive shared-catalog deletion markers"
+          assert "!(d.fruit==='Gas'&&row.name==='Hellfire')" in source, "Built-in Gas/Hellfire must survive shared-catalog deletion markers"
 
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
