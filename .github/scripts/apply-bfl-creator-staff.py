@@ -1987,6 +1987,67 @@ if countdown_start>=0 and journal_start>countdown_start:
     s=s[:countdown_start]+"if(type==='countdown'){if(currentRole!=='owner'){body.innerHTML='<p>La gestion des comptes à rebours est réservée à l’Owner.</p>';return;}body.innerHTML=notice;bflV7CountdownManager(body).catch(error=>{body.textContent='Gestion des comptes à rebours impossible : '+(error?.message||error);});return;}\n  "+s[journal_start:]
 s=s.replace("await bflV7CountdownManager(target);","")
 
+
+# V7 final pass: consolidate the account controls and make release requests
+# an Owner-only home-screen workflow. These transforms run on every rebuild.
+def v7_final_replace(old,new,label):
+    global s
+    if new in s:
+        done.append(label+" (already present)")
+    elif old in s:
+        s=s.replace(old,new,1)
+        done.append(label)
+    else:
+        done.append(label+" (source anchor missing)")
+
+# Consistent user-facing terminology. Internal IDs remain unchanged for compatibility.
+for old,new,label in [
+    ("Missions Testeur et YouTubeur","Missions Testeur et Influenceur","Influenceur missions title"),
+    ("YouTubeurs","Influenceurs","Influenceur plural labels"),
+    ("YouTubeur","Influenceur","Influenceur singular labels"),
+    ("Cet espace est réservé aux Influenceurs et à l’équipe autorisée.","Cet espace est réservé aux Influenceurs et à l’équipe autorisée.","Influenceur access copy"),
+]:
+    if old in s:
+        s=s.replace(old,new)
+
+# Remove publication tools from both Owner and Admin panels; the home-screen
+# button is the single Owner-only entry point.
+s=s.replace("area.querySelector('h3')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());bflBindReleaseTools(area);","")
+s=s.replace("area.innerHTML='<h3>👑 Espace Owner</h3><p>Tu peux préparer des demandes de publication. Leur validation reste réservée à l’Owner principal.</p>'+bflReleaseToolsHtml();bflBindReleaseTools(area);return;","area.innerHTML='<h3>👑 Espace Owner</h3><p>Les demandes de publication sont accessibles depuis le bouton dédié de l’écran d’accueil.</p>';return;")
+s=s.replace("area.querySelector('p')?.insertAdjacentHTML('afterend',bflReleaseToolsHtml());bflAttachQueuePanel(area,'admin');bflBindReleaseTools(area);","bflAttachQueuePanel(area,'admin');")
+
+# The release toolbar is available to the Owner only. The review modal itself
+# also checks the role, not just whether the account can submit a request.
+v7_final_replace("const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');","const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');","Owner-only release toolbar")
+v7_final_replace("if(!currentSession||!['owner','admin'].includes(currentRole)){alert('Cette rubrique est réservée aux Owners et aux Admins.');return;}","if(!currentSession||currentRole!=='owner'){alert('Cette rubrique est réservée à l’Owner.');return;}","Owner-only release manager")
+# Add the numeric pending-request badge to the dedicated home button.
+v7_final_replace("data-release-open=\"review\">📋 Demandes de publication</button>","data-release-open=\"review\">📋 Demandes de publication <span id=\"bflReleaseReviewBadge\" hidden style=\"display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:999px;background:#d92d45;color:#fff;font-size:11px;font-weight:800\">0</span></button>","Owner publication request badge")
+v7_final_replace("function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;}","async function bflRefreshReleaseRequestBadge(){const badge=$id('bflReleaseReviewBadge');if(!badge)return;if(!currentSession||currentRole!=='owner'){badge.hidden=true;badge.textContent='';return;}const {count,error}=await sb.from('bfl_release_requests').select('id',{count:'exact',head:true}).eq('status','pending');if(error){badge.hidden=true;return;}badge.textContent=count>99?'99+':String(count||0);badge.hidden=!count;} function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}","Owner request badge refresh")
+v7_final_replace("refreshUnreadNotifications();refreshBanAppealBadge();}window.BFL_REFRESH_HEADER=refreshHeader;","refreshUnreadNotifications();refreshBanAppealBadge();bflRefreshReleaseRequestBadge();}window.BFL_REFRESH_HEADER=refreshHeader;","refresh Owner publication badge with header")
+
+# Keep the three requested account actions together in one category; cloud
+# synchronization remains its own separate category.
+v7_final_replace(
+"area.innerHTML='<section class=\"bflCloudSection bfl-owner-block\"><h4>Mon compte</h4><strong>'+esc(currentSession.user.email||'Compte connecté')+'</strong><p>Identifiant : <code>'+esc(currentSession.user.id)+'</code><br>Rang : <strong>'+esc(bflRoleLabel(currentRole))+'</strong></p><button id=\"bflLogout\" class=\"danger\">Se déconnecter</button></section><section class=\"bflCloudSection bfl-owner-block\"><h4>Sécurité du compte</h4><label for=\"bflNewPassword\">Nouveau mot de passe</label><input id=\"bflNewPassword\" type=\"password\" autocomplete=\"new-password\" placeholder=\"Au moins 6 caractères\"><button id=\"bflChangePassword\">Mettre à jour le mot de passe</button><div class=\"bflCloudStatus\" id=\"bflPasswordFeedback\" aria-live=\"polite\"></div></section><section class=\"bflCloudSection bfl-owner-block\"><h4>Sauvegarde cloud</h4>",
+"area.innerHTML='<section id=\"bflAccountSecurityBlock\" class=\"bflCloudSection bfl-owner-block\"><h4>Mon compte et sécurité</h4><strong>'+esc(currentSession.user.email||'Compte connecté')+'</strong><p>Identifiant : <code>'+esc(currentSession.user.id)+'</code><br>Rang : <strong>'+esc(bflRoleLabel(currentRole))+'</strong></p><button id=\"bflLogout\" class=\"danger\">Se déconnecter</button><hr><label for=\"bflNewPassword\">Nouveau mot de passe</label><input id=\"bflNewPassword\" type=\"password\" autocomplete=\"new-password\" placeholder=\"Au moins 6 caractères\"><button id=\"bflChangePassword\">Mettre à jour le mot de passe</button><div class=\"bflCloudStatus\" id=\"bflPasswordFeedback\" aria-live=\"polite\"></div></section><section class=\"bflCloudSection bfl-owner-block\"><h4>Sauvegarde cloud</h4>",
+"consolidate account security actions")
+v7_final_replace("if(bflV7AccountDetails)bflV7AccountDetails.append(accountDeleteBlock);else area.append(accountDeleteBlock);","const securityBlock=$id('bflAccountSecurityBlock');if(securityBlock)securityBlock.append(accountDeleteBlock);else if(bflV7AccountDetails)bflV7AccountDetails.append(accountDeleteBlock);else area.append(accountDeleteBlock);","place account deletion beside logout and password change")
+
+# Influenceurs can publish to the network(s) they selected, with network-aware
+# HTTPS URL validation. Profile/channel fields remain YouTube-specific.
+v7_final_replace(
+"const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be');}catch(e){return false;}};",
+"const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be');}catch(e){return false;}};const safePostUrl=(v,networks)=>{try{const u=new URL(v);if(u.protocol!=='https:')return false;const h=u.hostname.toLowerCase();const domains={youtube:['youtube.com','youtu.be'],tiktok:['tiktok.com'],instagram:['instagram.com'],x:['x.com','twitter.com'],facebook:['facebook.com','fb.watch'],twitch:['twitch.tv'],discord:['discord.com','discord.gg'],reddit:['reddit.com']};return networks.some(n=>(domains[n]||[]).some(d=>h===d||h.endsWith('.'+d)));}catch(e){return false;}};",
+"network-aware publication URL validation")
+v7_final_replace(
+"if(url&&!safeUrl(url)){feedback.textContent='Utilise un lien YouTube HTTPS valide.';return;}button.disabled=true;const statusValue=post_type==='suggestion'?'pending':'published';const social_networks=[...$('bflCreatorNetworks').querySelectorAll('input:checked')].map(x=>x.value);",
+"const social_networks=[...$('bflCreatorNetworks').querySelectorAll('input:checked')].map(x=>x.value);if(!social_networks.length){feedback.textContent='Sélectionne au moins un réseau social.';return;}if(url&&!safePostUrl(url,social_networks)){feedback.textContent='Le lien HTTPS ne correspond pas à un réseau sélectionné.';return;}button.disabled=true;const statusValue=post_type==='suggestion'?'pending':'published';",
+"require selected network and validate its URL")
+
+# Public countdown display must never expose staff-only countdowns.
+s=s.replace(".from('bfl_countdowns').select('id,title,description,target_at').order('target_at').limit(100)",".from('bfl_countdowns').select('id,title,description,target_at').eq('is_public',true).order('target_at').limit(100)")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
