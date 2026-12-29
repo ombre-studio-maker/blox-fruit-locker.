@@ -2096,6 +2096,7 @@ v7_final_replace(
 "renderStaffPresence();bflWatchNotifications();refreshUnreadNotifications();refreshBanAppealBadge();bflRefreshReleaseRequestBadge();}",
 "start realtime notifications from the authenticated header")
 
+s=s.replace("YOUTEUR","INFLUENCEUR")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
