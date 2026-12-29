@@ -116,5 +116,32 @@ once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.stat
 
 # More achievements and social network styling.
 once("</style>","</style>\n<style>.bfl-v7-collapsible{padding:14px!important}.bfl-v7-collapsible>summary{list-style:none}.bfl-v7-collapsible>summary::-webkit-details-marker{display:none}.bfl-v7-network-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;margin:8px 0 14px}.bfl-v7-network-grid label{display:flex!important;align-items:center;gap:7px;padding:8px;border:1px solid #34465d;border-radius:9px}.bfl-v7-network-grid input{width:auto!important}</style>","V7 styling")
+
+# Final V7 account layout, rewards and private staff access.
+s=s.replace("youtubeur:'🎬 Panel Influenceur'","influenceur:'🎬 Panel Influenceur'")
+s=s.replace("(released&&role==='testeur')","role==='testeur'")
+s=s.replace("(released&&role==='influenceur')","role==='influenceur'")
+s=s.replace("V6.5 — VERSION PRIVÉE","Version privée — V6.5")
+s=s.replace("Profil joueur et confidentialité","Profil joueur et fonctionnalités")
+# The account's sign-in, identity, password and cloud-save blocks share one collapsible group.
+once("const area=$id('bflAuthArea');if(!area)return;",
+     "const area=$id('bflAuthArea');if(!area)return;let bflV7AccountDetails=null;",
+     "declare common account details wrapper")
+once("$id('bflChangePassword').onclick=async()=>",
+     "bflV7AccountDetails=document.createElement('details');bflV7AccountDetails.className='bflCloudSection bfl-v7-collapsible';bflV7AccountDetails.open=true;const accountSummary=document.createElement('summary');accountSummary.textContent='Mon compte';accountSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';bflV7AccountDetails.append(accountSummary);[...area.children].forEach(node=>bflV7AccountDetails.append(node));area.append(bflV7AccountDetails);\\n   $id('bflChangePassword').onclick=async()=>",
+     "group account identity password and cloud save")
+once("area.append(accountProfileBlock);",
+     "const profileDetails=document.createElement('details');profileDetails.className='bflCloudSection bfl-v7-collapsible';const profileSummary=document.createElement('summary');profileSummary.textContent='Profil joueur et fonctionnalités';profileSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';profileDetails.append(profileSummary,accountProfileBlock);area.append(profileDetails);",
+     "make player profile its own category")
+once("area.append(accountDeleteBlock);",
+     "if(bflV7AccountDetails)bflV7AccountDetails.append(accountDeleteBlock);else area.append(accountDeleteBlock);",
+     "place account deletion in Mon compte")
+# Remove the duplicate top-level version category while leaving the journal source/settings untouched.
+s=s.replace("  area.append(accountVersionBlock);","  // Version journal data remains preserved in settings; the old category is no longer displayed.")
+once("area.append(accountFeedbackBlock);",
+     "const feedbackDetails=document.createElement('details');feedbackDetails.className='bflCloudSection bfl-v7-collapsible';const feedbackSummary=document.createElement('summary');feedbackSummary.textContent='Retours et signalements';feedbackSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';feedbackDetails.append(feedbackSummary,accountFeedbackBlock);area.append(feedbackDetails);",
+     "keep feedback and reports in their own category")
+
+const rewards=String.raw
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
