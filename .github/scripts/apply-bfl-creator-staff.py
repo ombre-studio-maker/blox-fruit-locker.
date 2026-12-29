@@ -2298,6 +2298,17 @@ elif "window.BFL_SYNC_ROLE_CONTEXT=(nextSession,nextRole,nextTemp)" in s:
 else:
     done.append("role synchronization bridge skipped: header export anchor missing")
 
+
+# Remove the last stale assignment to the social module's private role variable.
+old="currentRole=data?.role||'player';role=currentRole;const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');"
+new="currentRole=data?.role||'player';const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("remove final undeclared role assignment from strict-mode auth loader")
+elif new in s:
+    done.append("final strict-mode role assignment already removed")
+else:
+    done.append("final strict-mode role assignment skipped: lookup anchor missing")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
