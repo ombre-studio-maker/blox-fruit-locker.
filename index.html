@@ -3243,6 +3243,81 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
   catalog.append(wrapper);
  }
 
+ 
+ function bflV7MakeSectionsCollapsible(host,openFirst=false){
+  if(!host)return;
+  [...host.children].forEach((node,index)=>{
+   if(node.tagName==='DETAILS'||node.dataset.v7Collapsible==='1')return;
+   const heading=node.querySelector(':scope > h4,:scope > h3');
+   if(!heading&&node.tagName!=='SECTION')return;
+   const label=heading?.textContent?.trim()||'Section';
+   if(heading)heading.remove();
+   const details=document.createElement('details');details.className='bfl-owner-block bfl-v7-collapsible';details.open=openFirst&&index===0;
+   const summary=document.createElement('summary');summary.textContent=label;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';
+   details.append(summary,...node.childNodes);node.replaceWith(details);
+  });
+ }
+ function bflV7MakeNamedPanels(host){
+  if(!host)return;
+  const labels=['Mon profil partenaire','Mes missions','Mes récompenses','Historique de mes présentations','Mes publications','Missions YouTubeur'];
+  host.querySelectorAll('.bfl-owner-block').forEach(node=>{
+   if(node.closest('details'))return;
+   const h=node.querySelector(':scope > h4,:scope > h3');if(!h)return;
+   const d=document.createElement('details');d.className='bfl-owner-block bfl-v7-collapsible';
+   const summary=document.createElement('summary');summary.textContent=h.textContent;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';h.remove();
+   d.append(summary,...node.childNodes);node.replaceWith(d);
+  });
+  labels.forEach(label=>{const node=[...host.querySelectorAll('details')].find(x=>x.querySelector(':scope > summary')?.textContent===label);if(node)node.open=false;});
+ }
+
+ 
+ async function bflV7CountdownManager(target){
+  if(!target||role!=='owner'||target.querySelector('#bflV7CountdownManager'))return;
+  const section=document.createElement('details');section.id='bflV7CountdownManager';section.className='bfl-owner-block bfl-v7-collapsible';section.open=true;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">⏳ Gestion des comptes à rebours</summary><p>Plusieurs comptes à rebours nommés, indépendants du compte à rebours principal.</p><label>Nom</label><input id="bflV7CountdownTitle" maxlength="100"><label>Description</label><textarea id="bflV7CountdownDescription" maxlength="1000" rows="2"></textarea><label>Date et heure cible</label><input id="bflV7CountdownTarget" type="datetime-local"><label><input id="bflV7CountdownPublic" type="checkbox"> Visible par tous les joueurs</label><button type="button" class="primary" id="bflV7CountdownSave">Ajouter</button><p id="bflV7CountdownFeedback" aria-live="polite"></p><div id="bflV7CountdownList">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);let editing=null;
+  const load=async()=>{const h=q('bflV7CountdownList');h.textContent='Chargement…';const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at,is_public').order('target_at');if(error){h.textContent='Erreur : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucun compte à rebours.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const date=document.createElement('p');date.textContent=new Date(row.target_at).toLocaleString('fr-FR')+' · '+(row.is_public?'Public':'Staff');const edit=document.createElement('button');edit.textContent='Modifier';edit.onclick=()=>{editing=row.id;q('bflV7CountdownTitle').value=row.title;q('bflV7CountdownDescription').value=row.description||'';const d=new Date(row.target_at);q('bflV7CountdownTarget').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);q('bflV7CountdownPublic').checked=row.is_public;q('bflV7CountdownSave').textContent='Enregistrer';};const del=document.createElement('button');del.textContent='Supprimer';del.onclick=async()=>{if(!confirm('Supprimer ce compte à rebours ?'))return;const {error}=await sb.from('bfl_countdowns').delete().eq('id',row.id);if(error){q('bflV7CountdownFeedback').textContent=error.message;return;}await load();};card.append(title,date,edit,del);h.append(card);}};
+  q('bflV7CountdownSave').onclick=async()=>{const title=q('bflV7CountdownTitle').value.trim(),v=q('bflV7CountdownTarget').value;if(title.length<2||!v){q('bflV7CountdownFeedback').textContent='Nom et date obligatoires.';return;}const payload={title,description:q('bflV7CountdownDescription').value.trim(),target_at:new Date(v).toISOString(),is_public:q('bflV7CountdownPublic').checked,updated_by:uid()};const res=editing?await sb.from('bfl_countdowns').update(payload).eq('id',editing):await sb.from('bfl_countdowns').insert({...payload,created_by:uid()});if(res.error){q('bflV7CountdownFeedback').textContent=res.error.message;return;}q('bflV7CountdownFeedback').textContent='Enregistré.';editing=null;q('bflV7CountdownTitle').value='';q('bflV7CountdownDescription').value='';q('bflV7CountdownTarget').value='';q('bflV7CountdownPublic').checked=false;q('bflV7CountdownSave').textContent='Ajouter';await load();};await load();
+ }
+ async function bflV7DisplayCountdowns(host){
+  if(!host||host.querySelector('#bflV7CountdownDisplay'))return;
+  const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at').order('target_at').limit(100);
+  if(error||!data?.length)return;const d=document.createElement('details');d.id='bflV7CountdownDisplay';d.className='bfl-owner-block';d.open=true;const sum=document.createElement('summary');sum.textContent='⏳ Comptes à rebours';sum.style.cursor='pointer';d.append(sum);const list=document.createElement('div');list.style.display='grid';list.style.gap='8px';d.append(list);
+  data.forEach(row=>{const card=document.createElement('article');card.className='bfl-social-row';const name=document.createElement('strong');name.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const timer=document.createElement('strong');timer.dataset.target=row.target_at;card.append(name,desc,timer);list.append(card);});
+  const tick=()=>list.querySelectorAll('[data-target]').forEach(el=>{const ms=new Date(el.dataset.target)-Date.now();if(ms<=0){el.textContent='Terminé';return;}el.textContent=Math.floor(ms/86400000)+' j '+Math.floor(ms/3600000)%24+' h '+Math.floor(ms/60000)%60+' min '+Math.floor(ms/1000)%60+' s';});tick();const id=setInterval(tick,1000);d._timerId=id;host.append(d);
+ }
+
+ 
+ async function bflV7OwnerRewards(target){
+  if(!target||role!=='owner'||target.querySelector('#bflV7OwnerRewards'))return;
+  const section=document.createElement('details');section.id='bflV7OwnerRewards';section.className='bfl-owner-block bfl-v7-collapsible';section.open=false;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">🏅 Récompenses testeurs</summary><p>Attribue une récompense à un compte Testeur.</p><label>Compte testeur</label><select id="bflV7RewardUser"><option value="">Chargement…</option></select><label>Récompense</label><input id="bflV7RewardTitle" maxlength="120" placeholder="Nom de la récompense"><label>Description</label><textarea id="bflV7RewardDescription" maxlength="2000" rows="3"></textarea><button type="button" class="primary" id="bflV7RewardSave">Attribuer la récompense</button><p id="bflV7RewardFeedback" aria-live="polite"></p><div id="bflV7RewardHistory">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);
+  const {data:users,error}=await sb.from('user_roles').select('user_id').eq('role','testeur');
+  if(error){q('bflV7RewardUser').innerHTML='<option value="">Liste indisponible</option>';q('bflV7RewardFeedback').textContent=error.message;return;}
+  const ids=(users||[]).map(x=>x.user_id);const profiles=ids.length?await sb.from('bfl_player_profiles').select('user_id,username').in('user_id',ids):{data:[],error:null};
+  q('bflV7RewardUser').replaceChildren();(profiles.data||[]).forEach(p=>{const option=document.createElement('option');option.value=p.user_id;option.textContent=p.username||p.user_id;q('bflV7RewardUser').append(option);});
+  if(!ids.length)q('bflV7RewardUser').innerHTML='<option value="">Aucun compte Testeur</option>';
+  const load=async()=>{const h=q('bflV7RewardHistory');const {data,error}=await sb.from('bfl_staff_rewards').select('id,user_id,title,description,created_at').eq('target_role','testeur').order('created_at',{ascending:false}).limit(100);if(error){h.textContent='Historique indisponible : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucune récompense attribuée.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const meta=document.createElement('small');meta.textContent='Compte : '+row.user_id+' · '+new Date(row.created_at).toLocaleString('fr-FR');card.append(title,desc,meta);h.append(card);}};
+  q('bflV7RewardSave').onclick=async()=>{const user_id=q('bflV7RewardUser').value,title=q('bflV7RewardTitle').value.trim(),description=q('bflV7RewardDescription').value.trim();if(!user_id||title.length<2){q('bflV7RewardFeedback').textContent='Choisis un compte et saisis un nom de récompense.';return;}const button=q('bflV7RewardSave');button.disabled=true;const {error}=await sb.from('bfl_staff_rewards').insert({user_id,target_role:'testeur',title,description,created_by:uid()});button.disabled=false;if(error){q('bflV7RewardFeedback').textContent='Attribution impossible : '+error.message;return;}q('bflV7RewardFeedback').textContent='Récompense attribuée.';q('bflV7RewardTitle').value='';q('bflV7RewardDescription').value='';await load();};await load();
+ }
+ async function bflV7TesterRewards(target){
+  if(!target||role!=='testeur'||target.querySelector('#bflV7TesterRewards'))return;
+  const section=document.createElement('details');section.id='bflV7TesterRewards';section.className='bfl-owner-block bfl-v7-collapsible';section.open=false;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">🏅 Mes récompenses</summary><div id="bflV7TesterRewardList">Chargement…</div>';target.append(section);
+  const host=section.querySelector('#bflV7TesterRewardList');const {data,error}=await sb.from('bfl_staff_rewards').select('title,description,created_at').eq('user_id',uid()).eq('target_role','testeur').order('created_at',{ascending:false});
+  if(error){host.textContent='Récompenses indisponibles : '+error.message;return;}if(!data?.length){host.textContent='Aucune récompense attribuée pour le moment.';return;}
+  for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const date=document.createElement('small');date.textContent=new Date(row.created_at).toLocaleString('fr-FR');card.append(title,desc,date);host.append(card);}
+ }
+ function bflV7WrapCatalog(catalog){
+  if(!catalog||catalog.querySelector('#bflV7CatalogShared'))return;
+  const children=[...catalog.children];if(!children.length)return;
+  const wrapper=document.createElement('details');wrapper.id='bflV7CatalogShared';wrapper.className='bfl-owner-block bfl-v7-collapsible';wrapper.open=false;
+  const summary=document.createElement('summary');summary.textContent='Catalogue partagé';summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';wrapper.append(summary);
+  children.forEach((node,index)=>{const title=node.querySelector('h3,h4,strong')?.textContent?.trim()||'Catégorie '+(index+1);const d=document.createElement('details');d.className='bfl-owner-block';const h=document.createElement('summary');h.textContent=title;h.style.cursor='pointer';d.append(h,node);wrapper.append(d);});
+  catalog.append(wrapper);
+ }
+
  async function openPanel(which){
   const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||role==='testeur'):which==='influenceur'?(role==='owner'||role==='influenceur'):false;
   const overlay=$('bflCloudOverlay');if(!overlay||!allowed||!signed())return;
