@@ -1939,6 +1939,29 @@ v65_replace(
 # V6.5: approved/rejected appeals must disappear from the active Owner queue.
 s=s.replace("const rows=data||[];", "const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));")
 
+
+# V7 owner-requested corrections (kept idempotent for future rebuilds).
+def v7_replace(old,new,label):
+    global s
+    if new in s:
+        done.append(label+" (already applied)")
+    elif old in s:
+        s=s.replace(old,new,1)
+        done.append(label)
+    else:
+        done.append(label+" (not applied: source anchor changed)")
+
+v7_replace("settings.site_version||'V6.5'","settings.site_version||'V7'","show V7 for the published version label")
+v7_replace("privateStaffVersion?'V6.5'","privateStaffVersion?'V7'","show V7 to authorized private staff")
+v7_replace("Programme partenaire YouTubeur","Programme partenaire Influenceur","rename creator program to Influenceur")
+v7_replace("summary.textContent='Programme partenaire YouTubeur'","summary.textContent='Programme partenaire Influenceur'","rename collapsed creator program heading")
+v7_replace("Missions YouTubeur","Missions Influenceur","rename Influenceur mission heading")
+v7_replace("targetRole==='testeur'?'Testeur':'YouTubeur'","targetRole==='testeur'?'Testeur':'Influenceur'","rename Influenceur staff mission label")
+v7_replace("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));","const rows=data||[];","fix empty event list")
+v7_replace(
+"const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};const button=$e('bflEventSave');button.disabled=true;const result=editing?",
+"const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};if(!editing){const cap=await sb.from('bfl_events').select('id',{count:'exact',head:true}).gt('starts_at',new Date().toISOString());if(cap.error){$e('bflEventFeedback').textContent='Vérification de la limite impossible : '+cap.error.message;return;}if((cap.count||0)>=30){$e('bflEventFeedback').textContent='La limite de 30 événements futurs est atteinte.';return;}}const button=$e('bflEventSave');button.disabled=true;const result=editing?",
+"enforce maximum of 30 future events")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
