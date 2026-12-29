@@ -74,3 +74,5 @@ jobs:
 # Rebuild trigger: insert appeal restore inside loader.
 
 # Rebuild trigger: bind appeal restore action inside its loader.
+
+# Rebuild trigger: approve appeals for accounts already restored from the archive.
