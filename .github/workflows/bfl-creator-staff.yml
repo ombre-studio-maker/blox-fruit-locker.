@@ -72,8 +72,15 @@ jobs:
           assert "bflV7CountdownManager(body)" in source, "Clock button must open the named countdown manager"
           assert "bflRenderEventManager(body)" in source, "Scheduled update interface must contain the event manager"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home scheduled-update button must open the event manager directly"
-          assert "currentRole=data?.role||'player';role=currentRole;" in source, "Legacy panel navigation role must match the authenticated Supabase role"
-          assert "if(currentIsPermanentOwner){currentRole='owner';role='owner';}" in source, "Permanent Owner must retain Owner rank when role row is missing"
+          assert "currentRole=data?.role||'player';const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');" in source, "Permanent Owner rank must be resolved from the principal RPC"
+          assert "if(currentIsPermanentOwner){currentRole='owner';}" in source, "Permanent Owner must retain Owner rank when role row is missing"
+          assert "window.BFL_SYNC_ROLE_CONTEXT?.(currentSession,currentRole,currentTemporaryAccess);" in source, "Auth role must synchronize with header and panel navigation"
+          assert "window.BFL_SYNC_ROLE_CONTEXT=(nextSession,nextRole,nextTemp)=>{session=nextSession||null;role=nextRole||null;temp=Array.isArray(nextTemp)?nextTemp:[];refreshHeader();};" in source, "Header must expose a safe role synchronization bridge"
+          assert "const principal=await sb.rpc('bfl_is_permanent_owner');if(!principal.error&&principal.data===true)role='owner';" in source, "Home navigation must recognize the permanent Owner principal"
+          auth_start = source.find('<script id="bfl-supabase-auth-sync-v1">')
+          auth_end = source.find('</script>', auth_start)
+          auth_source = source[auth_start:auth_end]
+          assert auth_start >= 0 and not re.search(r'(?<![.\w])role\s*=(?!=)', auth_source), "Auth loader must not assign an undeclared role variable in strict mode"
           assert 'id="bflAccountActions"' in source and "accountActions.append(accountDeleteButton)" in source, "Logout, password change and account deletion must share one action row"
           assert 'id="bflPasswordForm"' in source and 'id="bflSavePassword"' in source, "Password change form must open from its adjacent button"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home schedule button must open calendar manager directly"
