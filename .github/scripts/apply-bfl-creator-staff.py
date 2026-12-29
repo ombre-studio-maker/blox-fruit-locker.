@@ -2523,6 +2523,45 @@ else:
 s=s.replace("await creatorView(target);\\n    await bflRenderStaffMissions('influenceur',target);",
             "await creatorView(target);")
 
+# Complete the per-mission network selector; it must exist before its submit handler reads it.
+old_mission_form = """'<label>Lien de ta vidéo YouTube</label><input type="url" id="bflMissionUrl_'+m.id+'" maxlength="500" placeholder="https://youtu.be/…"><label>Message à l’équipe (facultatif)</label><textarea id="bflMissionNotes_'+m.id+'" maxlength="2000" rows="2" placeholder="Présente brièvement ta vidéo…"></textarea><button class="primary" data-mission-submit="'+m.id+'">"""
+new_mission_form = """'<label>Lien de ta publication</label><input type="url" id="bflMissionUrl_'+m.id+'" maxlength="500" placeholder="https://…"><label>Réseaux sociaux utilisés</label><div class="bfl-v7-network-grid" id="bflMissionNetworks_'+m.id+'"><label><input type="checkbox" value="youtube"> YouTube</label><label><input type="checkbox" value="tiktok"> TikTok</label><label><input type="checkbox" value="instagram"> Instagram</label><label><input type="checkbox" value="x"> X</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="twitch"> Twitch</label><label><input type="checkbox" value="discord"> Discord</label><label><input type="checkbox" value="reddit"> Reddit</label></div><label>Message à l’équipe (facultatif)</label><textarea id="bflMissionNotes_'+m.id+'" maxlength="2000" rows="2" placeholder="Présente brièvement ta publication…"></textarea><button class="primary" data-mission-submit="'+m.id+'">"""
+if old_mission_form in s:
+    s=s.replace(old_mission_form,new_mission_form,1)
+    done.append("render network selector on every Influenceur mission submission")
+elif new_mission_form in s:
+    done.append("Influenceur mission network selector already present")
+else:
+    done.append("mission network selector skipped: exact form template not found")
+s=s.replace('<option value="video">Vidéo YouTube</option>','<option value="video">Vidéo / contenu</option>')
+s=s.replace("Ajoute le lien de ta vidéo YouTube.","Ajoute le lien de ta publication.")
+
+# Give the Owner a real review queue for Influenceur mission submissions.
+old_mission_host = """<div id="bflOwnerPublishedMissions">Chargement des missions publiées…</div>';"""
+new_mission_host = """<div id="bflOwnerPublishedMissions">Chargement des missions publiées…</div><h4>Présentations Influenceur à examiner</h4><button type="button" id="bflOwnerRefreshInfluencerSubmissions">Actualiser les présentations</button><div id="bflOwnerInfluencerSubmissions">Chargement…</div>';"""
+if old_mission_host in s:
+    s=s.replace(old_mission_host,new_mission_host,1)
+    done.append("add Owner mission presentation review section")
+elif new_mission_host in s:
+    done.append("Owner mission presentation review section already present")
+else:
+    done.append("Owner mission review section skipped: mission section anchor missing")
+
+review_anchor = """if(publishedHost){if(publishedMissionResult.error)publishedHost.textContent='Missions publiées indisponibles : '+publishedMissionResult.error.message;else publishedHost.innerHTML='<h4>Missions déjà mises en ligne</h4>'+(publishedMissionResult.data||[]).map(m=>'<p><strong>'+esc(m.title)+'</strong> · '+(m.target_role==='testeur'?'Testeurs':'Influenceurs')+' · '+(m.is_active?'Active':'Fermée')+'</p>').join('')||'<p>Aucune mission publiée.</p>';}
+"""
+review_code = """if(publishedHost){if(publishedMissionResult.error)publishedHost.textContent='Missions publiées indisponibles : '+publishedMissionResult.error.message;else publishedHost.innerHTML='<h4>Missions déjà mises en ligne</h4>'+(publishedMissionResult.data||[]).map(m=>'<p><strong>'+esc(m.title)+'</strong> · '+(m.target_role==='testeur'?'Testeurs':'Influenceurs')+' · '+(m.is_active?'Active':'Fermée')+'</p>').join('')||'<p>Aucune mission publiée.</p>';}
+   const influencerSubmissionsHost=staffMissionSection.querySelector('#bflOwnerInfluencerSubmissions');
+   async function loadOwnerInfluencerSubmissions(){if(!influencerSubmissionsHost)return;influencerSubmissionsHost.textContent='Chargement…';const {data,error}=await sb.from('bfl_creator_mission_submissions').select('id,mission_id,creator_id,video_url,notes,social_networks,status,review_note,submitted_at,mission:bfl_creator_missions(title,reward_title,reward_description)').order('submitted_at',{ascending:false}).limit(100);if(error){influencerSubmissionsHost.textContent='Présentations indisponibles : '+error.message;return;}const rows=data||[];if(!rows.length){influencerSubmissionsHost.textContent='Aucune présentation envoyée pour le moment.';return;}influencerSubmissionsHost.innerHTML=rows.map(row=>'<article class="bfl-social-row"><strong>'+esc(row.mission?.title||'Mission Influenceur')+' · '+({pending:'En attente',approved:'Validée',rejected:'À corriger'}[row.status]||row.status)+'</strong><p>Compte : '+esc(row.creator_id)+' · '+new Date(row.submitted_at).toLocaleString('fr-FR')+'</p><p>Réseaux : '+esc(Array.isArray(row.social_networks)?row.social_networks.join(', '):'Non précisés')+'</p><p>'+esc(row.notes||'Aucun commentaire')+'</p><a href="'+esc(row.video_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir la publication</a><label>Retour à transmettre</label><textarea data-influencer-review-note="'+esc(row.id)+'" maxlength="1000" rows="2">'+esc(row.review_note||'')+'</textarea><div class="bfl-social-actions"><button type="button" data-influencer-review="approved" data-submission-id="'+esc(row.id)+'">Valider</button><button type="button" data-influencer-review="rejected" data-submission-id="'+esc(row.id)+'">Demander une correction</button></div></article>').join('');influencerSubmissionsHost.querySelectorAll('[data-influencer-review]').forEach(button=>button.onclick=async()=>{const id=button.dataset.submissionId,note=influencerSubmissionsHost.querySelector('[data-influencer-review-note="'+id+'"]')?.value.trim()||'';button.disabled=true;const {error:updateError}=await sb.from('bfl_creator_mission_submissions').update({status:button.dataset.influencerReview,review_note:note,reviewed_by:currentSession.user.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(updateError){button.disabled=false;alert('Traitement impossible : '+updateError.message);return;}await loadOwnerInfluencerSubmissions();});}
+   staffMissionSection.querySelector('#bflOwnerRefreshInfluencerSubmissions')?.addEventListener('click',loadOwnerInfluencerSubmissions);await loadOwnerInfluencerSubmissions();
+"""
+if review_anchor in s:
+    s=s.replace(review_anchor,review_code,1)
+    done.append("wire Owner approve/revision workflow for Influencer presentations")
+elif review_code in s:
+    done.append("Owner Influencer presentation review handlers already present")
+else:
+    done.append("Owner presentation review handler skipped: published-mission render anchor missing")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
