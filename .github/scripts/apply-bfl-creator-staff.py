@@ -1901,6 +1901,9 @@ v65_replace(
 "bind the restore action inside the ban appeals loader"
 )
 
+# V6.5: approved/rejected appeals must disappear from the active Owner queue.
+s=s.replace("const rows=data||[];", "const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
