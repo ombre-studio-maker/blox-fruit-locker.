@@ -2465,6 +2465,14 @@ else:
     done.append("BFL Live repair skipped: function boundary missing")
 
 
+# The permanent Owner must be able to open and inspect all four staff panels.
+s=s.replace("const released=window.BFL_V6_PUBLIC===true,owner=role==='owner',v6Access=released||owner||role==='testeur'||role==='influenceur';",
+            "const released=window.BFL_V6_PUBLIC===true,owner=role==='owner'||window.BFL_OWNER_ACCESS===true,v6Access=released||owner||role==='testeur'||role==='influenceur';")
+s=s.replace("$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has('owner');",
+            "$('bflNavAdmin').hidden=!(has('admin')||owner);$('bflNavOwner').hidden=!(has('owner')||owner);")
+s=s.replace("const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||role==='testeur'):which==='influenceur'?(role==='owner'||role==='influenceur'):false;",
+            "const ownerAccess=role==='owner'||window.BFL_OWNER_ACCESS===true;const allowed=which==='owner'?(has('owner')||ownerAccess):which==='admin'?(has('admin')||ownerAccess):which==='tester'?(ownerAccess||role==='testeur'):which==='influenceur'?(ownerAccess||role==='influenceur'):false;")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
