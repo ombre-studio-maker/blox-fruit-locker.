@@ -2414,25 +2414,16 @@ elif newReleaseRefresh in s:
 else:
     done.append("Owner quick-action hotfix skipped: refresh function anchor missing")
 
-# A shared-catalog deletion marker must never permanently remove built-in Gas/Hellfire.
-oldBuiltinRestore = """function bflRestoreBuiltinCatalogItems(){
-  for(const [key,base] of Object.entries(BFL_BUILTIN_GEAR_ITEMS)){const extras=(gearCatalog[key]||[]).filter(n=>!base.includes(n));gearCatalog[key]=[...base,...extras];}
-  const extraRaces=raceNames.filter(n=>!BFL_BUILTIN_RACE_ITEMS.includes(n));raceNames.splice(0,raceNames.length,...BFL_BUILTIN_RACE_ITEMS,...extraRaces);
-  const baseMaterialNames=new Set(BFL_BUILTIN_MATERIAL_ITEMS.map(row=>row[0]));const extraMaterials=materials.filter(row=>!baseMaterialNames.has(row[0]));materials.splice(0,materials.length,...BFL_BUILTIN_MATERIAL_ITEMS,...extraMaterials);
-}"""
-newBuiltinRestore = """function bflRestoreBuiltinCatalogItems(){
-  for(const [key,base] of Object.entries(BFL_BUILTIN_GEAR_ITEMS)){const extras=(gearCatalog[key]||[]).filter(n=>!base.includes(n));gearCatalog[key]=[...base,...extras];}
-  const extraRaces=raceNames.filter(n=>!BFL_BUILTIN_RACE_ITEMS.includes(n));raceNames.splice(0,raceNames.length,...BFL_BUILTIN_RACE_ITEMS,...extraRaces);
-  const baseMaterialNames=new Set(BFL_BUILTIN_MATERIAL_ITEMS.map(row=>row[0]));const extraMaterials=materials.filter(row=>!baseMaterialNames.has(row[0]));materials.splice(0,materials.length,...BFL_BUILTIN_MATERIAL_ITEMS,...extraMaterials);
-  const gasSkins=fruitSkins.Gas||(fruitSkins.Gas=[]);if(!gasSkins.some(skin=>skin&&skin.name==='Hellfire'))gasSkins.push({name:'Hellfire',image:'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp',note:'Gas · Mythical · Mutation de Gas · Événement Halloween 2026'});
-}"""
-if oldBuiltinRestore in s:
-    s=s.replace(oldBuiltinRestore,newBuiltinRestore,1)
-    done.append("restore built-in Gas Hellfire after shared catalogue deletion markers")
-elif newBuiltinRestore in s:
-    done.append("built-in Gas Hellfire restoration already present")
+# A shared-catalog deletion marker must never remove the built-in Gas/Hellfire skin.
+oldHellfireDelete = "if(mappedCategory==='skins'&&d.fruit&&fruitSkins[d.fruit])fruitSkins[d.fruit]=fruitSkins[d.fruit].filter(x=>x.name!==row.name);"
+newHellfireDelete = "if(mappedCategory==='skins'&&d.fruit&&fruitSkins[d.fruit]&&!(d.fruit==='Gas'&&row.name==='Hellfire'))fruitSkins[d.fruit]=fruitSkins[d.fruit].filter(x=>x.name!==row.name);"
+if oldHellfireDelete in s:
+    s=s.replace(oldHellfireDelete,newHellfireDelete,1)
+    done.append("protect built-in Gas Hellfire from shared-catalog deletion markers")
+elif newHellfireDelete in s:
+    done.append("Gas Hellfire deletion protection already present")
 else:
-    done.append("Hellfire restoration skipped: built-in catalogue restore anchor missing")
+    done.append("Hellfire deletion protection skipped: shared catalog delete anchor missing")
 
 
 p.write_text(s,encoding="utf-8")
