@@ -23,10 +23,7 @@ s=s.replace("Missions Testeur et Influenceur","Missions Testeur et Influenceur")
 # Rename visible nav label without changing stable DOM ids.
 s=re.sub(r'(<button[^>]*id="bflNavYouTubeur"[^>]*>)[^<]*(</button>)',r'\1🎬 Panel Influenceur\2',s,flags=re.I)
 
-# Fix calendar list: it was filtering bfl_events with ban-appeal status names.
-once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));host.innerHTML=rows.length?rows.map(e=>",
-     "const rows=data||[];host.innerHTML=rows.length?rows.map(e=>",
-     "calendar list shows real events")
+# Calendar status filter is corrected by the later idempotent replacement below.
 
 # Creator publications: allow several social networks and save the selected set.
 once('<label>Lien YouTube (obligatoire pour une vidéo)</label><input id="bflCreatorPostUrl" type="url" maxlength="500" placeholder="https://youtu.be/…">',
