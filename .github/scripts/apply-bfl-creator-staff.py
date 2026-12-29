@@ -2473,6 +2473,30 @@ s=s.replace("$('bflNavAdmin').hidden=!has('admin');$('bflNavOwner').hidden=!has(
 s=s.replace("const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||role==='testeur'):which==='influenceur'?(role==='owner'||role==='influenceur'):false;",
             "const ownerAccess=role==='owner'||window.BFL_OWNER_ACCESS===true;const allowed=which==='owner'?(has('owner')||ownerAccess):which==='admin'?(has('admin')||ownerAccess):which==='tester'?(ownerAccess||role==='testeur'):which==='influenceur'?(ownerAccess||role==='influenceur'):false;")
 
+# Connect Owner-created Influenceur missions to the submission workflow.
+old_staff_insert = "result=await sb.from('bfl_staff_missions').insert({target_role:p.target_role,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id});"
+new_staff_insert = "const missionId=row.id,missionPayload={id:missionId,title:p.title,description:p.description||'',requirements:p.requirements||'',reward_title:p.reward_title||'',reward_description:p.reward_description||'',due_at:p.due_at||null,is_active:true,created_by:currentSession.user.id};if(p.target_role==='influenceur'){const creatorMission=await sb.from('bfl_creator_missions').upsert(missionPayload,{onConflict:'id'});if(creatorMission.error)throw creatorMission.error;}result=await sb.from('bfl_staff_missions').upsert({...missionPayload,target_role:p.target_role},{onConflict:'id'});if(result.error&&p.target_role==='influenceur')await sb.from('bfl_creator_missions').delete().eq('id',missionId);"
+if old_staff_insert in s:
+    s=s.replace(old_staff_insert,new_staff_insert,1)
+    done.append("sync Owner-created Influenceur missions into the submission workflow")
+elif new_staff_insert in s:
+    done.append("Influenceur mission submission bridge already applied")
+else:
+    done.append("Influenceur mission bridge skipped: queue action anchor missing")
+
+# The Owner release queue now prepares V7, never the obsolete V6.5 release.
+s=s.replace("site_version:'V6.5',public_version:'V6.5',v6_public_enabled:true","site_version:'V7',public_version:'V7',v6_public_enabled:true")
+s=s.replace("site_version:'V6.5',public_version:'V6.5'","site_version:'V7',public_version:'V7'")
+s=s.replace("Pour rendre V6 publique","Pour rendre V7 publique")
+s=s.replace("Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.","Cette version V7 et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.")
+s=s.replace("Pour rendre V6 publique, utilise uniquement le bouton","Pour rendre V7 publique, utilise uniquement le bouton")
+
+# Owner can inspect Admin moderation from the Admin Panel as well.
+s=s.replace("if(!area||!has('admin'))return;let box=$('bflAdminSocialModeration');",
+            "if(!area||!(has('admin')||hasPanelAccess('admin')))return;let box=$('bflAdminSocialModeration');")
+s=s.replace("if(!reports||!trades||!has('admin'))return;reports.textContent=",
+            "if(!reports||!trades||!(has('admin')||hasPanelAccess('admin')))return;reports.textContent=")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
