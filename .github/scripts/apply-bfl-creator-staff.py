@@ -2309,6 +2309,29 @@ elif new in s:
     done.append("final strict-mode role assignment already removed")
 else:
     done.append("final strict-mode role assignment skipped: lookup anchor missing")
+
+# Restore the Owner quick-action row after the header navigation is inserted.
+# The auth and social UI are separate closures, so expose a narrow refresh
+# bridge rather than calling the auth module's private function by name.
+old="function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}"
+new=old+"window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("expose Owner quick-action visibility refresh to header module")
+elif new in s:
+    done.append("Owner quick-action visibility bridge already exposed")
+else:
+    done.append("Owner quick-action visibility bridge skipped: refresh function anchor missing")
+
+old="bar.insertAdjacentElement('afterend',staffMenu);staffMenu.querySelectorAll('[data-release-open]').forEach"
+new="bar.insertAdjacentElement('afterend',staffMenu);window.BFL_REFRESH_RELEASE_ACCESS?.();staffMenu.querySelectorAll('[data-release-open]').forEach"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("refresh Owner quick-action row immediately after inserting it")
+elif new in s:
+    done.append("Owner quick-action row already refreshes after insertion")
+else:
+    done.append("Owner quick-action insertion refresh skipped: header anchor missing")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
