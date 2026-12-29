@@ -2120,8 +2120,8 @@ s=s.replace("if(!target||role!=='owner'||target.querySelector('#bflV7CountdownMa
             "if(!target||currentRole!=='owner'||target.querySelector('#bflV7CountdownManager'))return;")
 
 # The home-screen scheduled-update button opens the event manager directly.
-scheduled_start=s.find("  if(type==='scheduled_update'){")
-journal_start=s.find("  if(type==='journal'){",scheduled_start)
+scheduled_start=s.find("if(type==='scheduled_update'){")
+journal_start=s.find("if(type==='journal'){",scheduled_start)
 if scheduled_start>=0 and journal_start>scheduled_start:
     s=s[:scheduled_start]+"""  if(type==='scheduled_update'){if(currentRole!=='owner'){body.innerHTML='<p>La programmation des événements est réservée à l’Owner.</p>';return;}body.innerHTML=notice+'<p>Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel.</p>';bflRenderEventManager(body).catch(error=>{body.textContent='Gestion des événements impossible : '+(error?.message||error);});return;}
 """+s[journal_start:]
