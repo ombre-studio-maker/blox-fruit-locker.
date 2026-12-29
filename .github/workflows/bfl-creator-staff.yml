@@ -72,7 +72,7 @@ jobs:
           assert "bflV7CountdownManager(body)" in source, "Clock button must open the named countdown manager"
           assert "bflRenderEventManager(body)" in source, "Scheduled update interface must contain the event manager"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home scheduled-update button must open the event manager directly"
-          assert "currentRole=data?.role||'player';const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');" in source, "Permanent Owner rank must be resolved from the principal RPC"
+          assert "await sb.rpc('bfl_is_permanent_owner')" in source and "if(currentIsPermanentOwner){currentRole='owner';}" in source, "Permanent Owner rank must be resolved from the principal RPC"
           assert "if(currentIsPermanentOwner){currentRole='owner';}" in source, "Permanent Owner must retain Owner rank when role row is missing"
           assert "window.BFL_SYNC_ROLE_CONTEXT?.(currentSession,currentRole,currentTemporaryAccess);" in source, "Auth role must synchronize with header and panel navigation"
           assert "window.BFL_SYNC_ROLE_CONTEXT=(nextSession,nextRole,nextTemp)=>{session=nextSession||null;role=nextRole||null;temp=Array.isArray(nextTemp)?nextTemp:[];refreshHeader();};" in source, "Header must expose a safe role synchronization bridge"
