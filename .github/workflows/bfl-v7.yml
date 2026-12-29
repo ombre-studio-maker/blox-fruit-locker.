@@ -24,8 +24,8 @@ jobs:
           count=0
           for i,m in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>',source,re.I|re.S)):
               attrs=m.group(1).lower()
-            tm=re.search("type\s*=\s*([^\s>]+)",attrs)
-            if tm and tm.group(1).strip("\"'") not in ("text/javascript","application/javascript","module"): continue
+              tm=re.search("type\s*=\s*([^\s>]+)",attrs)
+              if tm and tm.group(1).strip("\"'") not in ("text/javascript","application/javascript","module"): continue
               f=Path(f"/tmp/bfl-v7-{i}.js");f.write_text(m.group(2),encoding="utf-8");count+=1
           print(f"Checking {count} inline JavaScript blocks")
           PY
