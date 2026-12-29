@@ -2121,12 +2121,12 @@ s=s.replace("if(!target||role!=='owner'||target.querySelector('#bflV7CountdownMa
 
 # The home-screen scheduled-update button opens the event manager directly.
 scheduled_start=s.find("if(type==='scheduled_update'){")
-journal_start=s.find("if(type==='journal'){",scheduled_start)
-if scheduled_start>=0 and journal_start>scheduled_start:
+manager_end=s.find("\\n }\\n\\n window.BFL_OPEN_RELEASE_MANAGER",scheduled_start)
+if scheduled_start>=0 and manager_end>scheduled_start:
     s=s[:scheduled_start]+"""  if(type==='scheduled_update'){if(currentRole!=='owner'){body.innerHTML='<p>La programmation des événements est réservée à l’Owner.</p>';return;}body.innerHTML=notice+'<p>Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel.</p>';bflRenderEventManager(body).catch(error=>{body.textContent='Gestion des événements impossible : '+(error?.message||error);});return;}
-"""+s[journal_start:]
+"""+s[manager_end:]
 else:
-    done.append("home-screen event manager route (source anchor missing)")
+    done.append("home-screen event manager route (manager end anchor missing)")
 
 # Restore the missing private V6 and V6.5 history entries between V5.5 and V7.
 if "v:'V6',title:'Préparation privée V6'" not in s:
