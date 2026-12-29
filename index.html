@@ -1961,28 +1961,30 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
    $id('bflEarlyCreate').onclick=async()=>{const version=$id('bflEarlyVersion').value.trim(),title=$id('bflEarlyTitle').value.trim(),description=$id('bflEarlyDescription').value.trim(),status=$id('bflEarlyCreateStatus');if(!version||!title){status.textContent='La version et le titre sont obligatoires.';return;}const button=$id('bflEarlyCreate');button.disabled=true;try{await bflQueueInsert('owner','create_early_release','early_release','Créer un aperçu de version',{title:'Nouvel aperçu : '+version,version,release_title:title,description,features:BFL_EARLY_FEATURES.map(x=>({key:x.key,label:x.label}))});status.textContent='Création ajoutée à la file Owner. Elle sera visible après publication.';$id('bflEarlyVersion').value='';$id('bflEarlyTitle').value='';$id('bflEarlyDescription').value='';}catch(e){status.textContent='Mise en attente impossible : '+(e.message||e);}button.disabled=false;};
   }
   function renderAuth(){
-  const area=$id('bflAuthArea');if(!area)return;
+  const area=$id('bflAuthArea');if(!area)return;let bflV7AccountDetails=null;
   if(!currentSession){area.innerHTML=`<div class="bflCloudSection"><h3>Connexion</h3><label for="bflAuthEmail">Adresse e-mail ou pseudonyme</label><input id="bflAuthEmail" type="text" autocomplete="username" placeholder="nom@exemple.com ou TonPseudo"><label for="bflAuthPassword">Mot de passe</label><input id="bflAuthPassword" type="password" autocomplete="current-password" placeholder="Mot de passe"><div style="margin-top:12px"><button class="primary" id="bflLogin">Se connecter</button><button id="bflSignup">Créer un compte</button><button id="bflReset">Mot de passe oublié</button></div><p>La création de compte peut nécessiter une confirmation par e-mail selon les réglages Auth de ton projet.</p></div>`;
    $id('bflLogin').onclick=async()=>{const identifier=$id('bflAuthEmail').value.trim(),password=$id('bflAuthPassword').value;if(!identifier||!password){setStatus('Saisis ton e-mail ou ton pseudonyme et ton mot de passe.');return;}setStatus('Connexion…');if(identifier.includes('@')){const {error}=await sb.auth.signInWithPassword({email:identifier,password});if(error)setStatus('Connexion impossible : '+error.message);}else{const {data,error}=await sb.functions.invoke('bfl-username-login',{body:{username:identifier,password}});if(error){setStatus('Connexion impossible : identifiants incorrects ou service indisponible.');return;}if(!data?.session?.access_token||!data?.session?.refresh_token){setStatus('Connexion impossible : réponse du service invalide.');return;}const {error:setError}=await sb.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(setError)setStatus('Connexion impossible : '+setError.message);}};
    $id('bflSignup').onclick=async()=>{const email=$id('bflAuthEmail').value.trim(),password=$id('bflAuthPassword').value;if(!email||password.length<6){setStatus('Saisis un e-mail valide et un mot de passe d’au moins 6 caractères.');return;}setStatus('Création du compte…');const {data,error}=await sb.auth.signUp({email,password});if(error)setStatus('Inscription impossible : '+error.message);else if(!data.session)setStatus('Compte créé. Vérifie ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.');else setStatus('Compte créé. Initialisation de la sauvegarde…');};
    $id('bflReset').onclick=async()=>{const email=$id('bflAuthEmail').value.trim();if(!email){setStatus('Saisis ton adresse e-mail pour recevoir le lien de récupération.');return;}const {error}=await sb.auth.resetPasswordForEmail(email);setStatus(error?'Envoi impossible : '+error.message:'Si cette adresse est enregistrée, un e-mail de récupération va être envoyé.');};
   }else{
    area.innerHTML='<section class="bflCloudSection bfl-owner-block"><h4>Mon compte</h4><strong>'+esc(currentSession.user.email||'Compte connecté')+'</strong><p>Identifiant : <code>'+esc(currentSession.user.id)+'</code><br>Rang : <strong>'+esc(bflRoleLabel(currentRole))+'</strong></p><button id="bflLogout" class="danger">Se déconnecter</button></section><section class="bflCloudSection bfl-owner-block"><h4>Sécurité du compte</h4><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflChangePassword">Mettre à jour le mot de passe</button><div class="bflCloudStatus" id="bflPasswordFeedback" aria-live="polite"></div></section><section class="bflCloudSection bfl-owner-block"><h4>Sauvegarde cloud</h4><p>Synchronise ta collection et tes paramètres avec la sauvegarde associée à ton compte.</p><button type="button" id="bflAccountSync">Synchroniser maintenant</button><div class="bflCloudStatus" id="bflAccountSyncStatus" aria-live="polite">'+(cloudReady?'Sauvegarde cloud prête.':'Initialisation de la sauvegarde en cours…')+'</div></section>';
+   bflV7AccountDetails=document.createElement('details');bflV7AccountDetails.className='bflCloudSection bfl-v7-collapsible';bflV7AccountDetails.open=true;const accountSummary=document.createElement('summary');accountSummary.textContent='Mon compte';accountSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';bflV7AccountDetails.append(accountSummary);[...area.children].forEach(node=>bflV7AccountDetails.append(node));area.append(bflV7AccountDetails);
    $id('bflChangePassword').onclick=async()=>{const password=$id('bflNewPassword').value,feedback=$id('bflPasswordFeedback');if(password.length<6){feedback.textContent='Le nouveau mot de passe doit contenir au moins 6 caractères.';return;}const {error}=await sb.auth.updateUser({password});feedback.textContent=error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.';if(!error)$id('bflNewPassword').value='';};
    $id('bflLogout').onclick=async()=>{setStatus('Déconnexion…');const {error}=await sb.auth.signOut();if(error)setStatus('Déconnexion impossible : '+error.message);};
    $id('bflAccountSync').onclick=async()=>{const button=$id('bflAccountSync'),feedback=$id('bflAccountSyncStatus');if(!cloudReady){feedback.textContent='La sauvegarde n’est pas encore prête. Réessaie dans quelques instants.';return;}button.disabled=true;feedback.textContent='Synchronisation en cours…';try{await writeCloudSave();feedback.textContent='Sauvegarde cloud synchronisée.';}catch(error){feedback.textContent='Synchronisation impossible : '+(error?.message||error);}finally{button.disabled=false;}};
   }
 
+  if(!currentSession&&area.firstElementChild&&!area.querySelector(':scope > details[data-bfl-account]')){const d=document.createElement('details');d.dataset.bflAccount='1';d.className='bflCloudSection bfl-v7-collapsible';const h=document.createElement('summary');h.textContent='Mon compte';h.style.cursor='pointer';d.append(h);area.insertBefore(d,area.firstElementChild);d.append(area.children[1]);}
   const accountProfileBlock=document.createElement('section');
   accountProfileBlock.className='bflCloudSection bfl-owner-block';
-  accountProfileBlock.innerHTML='<h4>Profil joueur et confidentialité</h4><div id="bflAccountProfile">Chargement du profil…</div>';
-  area.append(accountProfileBlock);
+  accountProfileBlock.innerHTML='<h4>Profil joueur et fonctionnalités</h4><div id="bflAccountProfile">Chargement du profil…</div>';
+  const profileDetails=document.createElement('details');profileDetails.className='bflCloudSection bfl-v7-collapsible';const profileSummary=document.createElement('summary');profileSummary.textContent='Profil joueur et fonctionnalités';profileSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';profileDetails.append(profileSummary,accountProfileBlock);area.append(profileDetails);
   const accountProfileHost=$id('bflAccountProfile');
   if(accountProfileHost&&typeof profileView==='function')profileView(accountProfileHost).catch(error=>{accountProfileHost.textContent='Profil indisponible : '+(error?.message||error);});
   const accountDeleteBlock=document.createElement('section');
   accountDeleteBlock.className='bflCloudSection bfl-owner-block';
   accountDeleteBlock.innerHTML='<h4>Suppression définitive du compte</h4><p>Cette action supprime définitivement ton compte et les données qui lui sont associées. Elle ne peut pas être annulée ni restaurée. Le compte Owner est protégé.</p><button type="button" class="danger" id="bflAccountDelete">Supprimer définitivement mon compte</button><div class="bflCloudStatus" id="bflAccountDeleteStatus" aria-live="polite"></div>';
-  area.append(accountDeleteBlock);
+  if(bflV7AccountDetails)bflV7AccountDetails.append(accountDeleteBlock);else area.append(accountDeleteBlock);
   const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');
   if(currentRole==='owner'){accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Le compte Owner ne peut pas être supprimé depuis cette interface.';}
   else accountDeleteButton.onclick=async()=>{
@@ -2026,7 +2028,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
   const accountVersionBlock=document.createElement('section');
   accountVersionBlock.className='bflCloudSection bfl-owner-block';
   accountVersionBlock.innerHTML='<h4>Versions et fonctionnalités</h4><div id="bflAccountVersionHistory">Chargement du journal des versions…</div>';
-  area.append(accountVersionBlock);
+  // Version journal data remains preserved in settings; the old category is no longer displayed.
   const accountHistory=$id('bflAccountVersionHistory');
   if(accountHistory){
    const merged=new Map(BFL_VERSION_NOTES.map(entry=>[entry.v,entry]));
@@ -2050,7 +2052,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
   const accountFeedbackBlock=document.createElement('section');
   accountFeedbackBlock.className='bflCloudSection bfl-owner-block';
   accountFeedbackBlock.innerHTML='<h4>Retours et signalements</h4><div id="bflAccountFeedback">Chargement des retours et signalements…</div>';
-  area.append(accountFeedbackBlock);
+  const feedbackDetails=document.createElement('details');feedbackDetails.className='bflCloudSection bfl-v7-collapsible';const feedbackSummary=document.createElement('summary');feedbackSummary.textContent='Retours et signalements';feedbackSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';feedbackDetails.append(feedbackSummary,accountFeedbackBlock);area.append(feedbackDetails);
   const accountFeedback=$id('bflAccountFeedback');
   if(accountFeedback){
    if(!currentSession)accountFeedback.textContent='Connecte-toi pour consulter tes demandes et signalements.';
@@ -3016,8 +3018,83 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
   const tick=()=>list.querySelectorAll('[data-target]').forEach(el=>{const ms=new Date(el.dataset.target)-Date.now();if(ms<=0){el.textContent='Terminé';return;}el.textContent=Math.floor(ms/86400000)+' j '+Math.floor(ms/3600000)%24+' h '+Math.floor(ms/60000)%60+' min '+Math.floor(ms/1000)%60+' s';});tick();const id=setInterval(tick,1000);d.addEventListener('remove',()=>clearInterval(id));host.append(d);
  }
 
+ 
+ function bflV7MakeSectionsCollapsible(host,openFirst=false){
+  if(!host)return;
+  [...host.children].forEach((node,index)=>{
+   if(node.tagName==='DETAILS'||node.dataset.v7Collapsible==='1')return;
+   const heading=node.querySelector(':scope > h4,:scope > h3');
+   if(!heading&&node.tagName!=='SECTION')return;
+   const label=heading?.textContent?.trim()||'Section';
+   if(heading)heading.remove();
+   const details=document.createElement('details');details.className='bfl-owner-block bfl-v7-collapsible';details.open=openFirst&&index===0;
+   const summary=document.createElement('summary');summary.textContent=label;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';
+   details.append(summary,...node.childNodes);node.replaceWith(details);
+  });
+ }
+ function bflV7MakeNamedPanels(host){
+  if(!host)return;
+  const labels=['Mon profil partenaire','Mes missions','Mes récompenses','Historique de mes présentations','Mes publications','Missions YouTubeur'];
+  host.querySelectorAll('.bfl-owner-block').forEach(node=>{
+   if(node.closest('details'))return;
+   const h=node.querySelector(':scope > h4,:scope > h3');if(!h)return;
+   const d=document.createElement('details');d.className='bfl-owner-block bfl-v7-collapsible';
+   const summary=document.createElement('summary');summary.textContent=h.textContent;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';h.remove();
+   d.append(summary,...node.childNodes);node.replaceWith(d);
+  });
+  labels.forEach(label=>{const node=[...host.querySelectorAll('details')].find(x=>x.querySelector(':scope > summary')?.textContent===label);if(node)node.open=false;});
+ }
+
+ 
+ async function bflV7CountdownManager(target){
+  if(!target||role!=='owner'||target.querySelector('#bflV7CountdownManager'))return;
+  const section=document.createElement('details');section.id='bflV7CountdownManager';section.className='bfl-owner-block bfl-v7-collapsible';section.open=true;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">⏳ Gestion des comptes à rebours</summary><p>Plusieurs comptes à rebours nommés, indépendants du compte à rebours principal.</p><label>Nom</label><input id="bflV7CountdownTitle" maxlength="100"><label>Description</label><textarea id="bflV7CountdownDescription" maxlength="1000" rows="2"></textarea><label>Date et heure cible</label><input id="bflV7CountdownTarget" type="datetime-local"><label><input id="bflV7CountdownPublic" type="checkbox"> Visible par tous les joueurs</label><button type="button" class="primary" id="bflV7CountdownSave">Ajouter</button><p id="bflV7CountdownFeedback" aria-live="polite"></p><div id="bflV7CountdownList">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);let editing=null;
+  const load=async()=>{const h=q('bflV7CountdownList');h.textContent='Chargement…';const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at,is_public').order('target_at');if(error){h.textContent='Erreur : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucun compte à rebours.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const date=document.createElement('p');date.textContent=new Date(row.target_at).toLocaleString('fr-FR')+' · '+(row.is_public?'Public':'Staff');const edit=document.createElement('button');edit.textContent='Modifier';edit.onclick=()=>{editing=row.id;q('bflV7CountdownTitle').value=row.title;q('bflV7CountdownDescription').value=row.description||'';const d=new Date(row.target_at);q('bflV7CountdownTarget').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);q('bflV7CountdownPublic').checked=row.is_public;q('bflV7CountdownSave').textContent='Enregistrer';};const del=document.createElement('button');del.textContent='Supprimer';del.onclick=async()=>{if(!confirm('Supprimer ce compte à rebours ?'))return;const {error}=await sb.from('bfl_countdowns').delete().eq('id',row.id);if(error){q('bflV7CountdownFeedback').textContent=error.message;return;}await load();};card.append(title,date,edit,del);h.append(card);}};
+  q('bflV7CountdownSave').onclick=async()=>{const title=q('bflV7CountdownTitle').value.trim(),v=q('bflV7CountdownTarget').value;if(title.length<2||!v){q('bflV7CountdownFeedback').textContent='Nom et date obligatoires.';return;}const payload={title,description:q('bflV7CountdownDescription').value.trim(),target_at:new Date(v).toISOString(),is_public:q('bflV7CountdownPublic').checked,updated_by:uid()};const res=editing?await sb.from('bfl_countdowns').update(payload).eq('id',editing):await sb.from('bfl_countdowns').insert({...payload,created_by:uid()});if(res.error){q('bflV7CountdownFeedback').textContent=res.error.message;return;}q('bflV7CountdownFeedback').textContent='Enregistré.';editing=null;q('bflV7CountdownTitle').value='';q('bflV7CountdownDescription').value='';q('bflV7CountdownTarget').value='';q('bflV7CountdownPublic').checked=false;q('bflV7CountdownSave').textContent='Ajouter';await load();};await load();
+ }
+ async function bflV7DisplayCountdowns(host){
+  if(!host||host.querySelector('#bflV7CountdownDisplay'))return;
+  const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at').order('target_at').limit(100);
+  if(error||!data?.length)return;const d=document.createElement('details');d.id='bflV7CountdownDisplay';d.className='bfl-owner-block';d.open=true;const sum=document.createElement('summary');sum.textContent='⏳ Comptes à rebours';sum.style.cursor='pointer';d.append(sum);const list=document.createElement('div');list.style.display='grid';list.style.gap='8px';d.append(list);
+  data.forEach(row=>{const card=document.createElement('article');card.className='bfl-social-row';const name=document.createElement('strong');name.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const timer=document.createElement('strong');timer.dataset.target=row.target_at;card.append(name,desc,timer);list.append(card);});
+  const tick=()=>list.querySelectorAll('[data-target]').forEach(el=>{const ms=new Date(el.dataset.target)-Date.now();if(ms<=0){el.textContent='Terminé';return;}el.textContent=Math.floor(ms/86400000)+' j '+Math.floor(ms/3600000)%24+' h '+Math.floor(ms/60000)%60+' min '+Math.floor(ms/1000)%60+' s';});tick();const id=setInterval(tick,1000);d.addEventListener('remove',()=>clearInterval(id));host.append(d);
+ }
+
+ 
+ async function bflV7OwnerRewards(target){
+  if(!target||role!=='owner'||target.querySelector('#bflV7OwnerRewards'))return;
+  const section=document.createElement('details');section.id='bflV7OwnerRewards';section.className='bfl-owner-block bfl-v7-collapsible';section.open=false;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">🏅 Récompenses testeurs</summary><p>Attribue une récompense à un compte Testeur.</p><label>Compte testeur</label><select id="bflV7RewardUser"><option value="">Chargement…</option></select><label>Récompense</label><input id="bflV7RewardTitle" maxlength="120" placeholder="Nom de la récompense"><label>Description</label><textarea id="bflV7RewardDescription" maxlength="2000" rows="3"></textarea><button type="button" class="primary" id="bflV7RewardSave">Attribuer la récompense</button><p id="bflV7RewardFeedback" aria-live="polite"></p><div id="bflV7RewardHistory">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);
+  const {data:users,error}=await sb.from('user_roles').select('user_id').eq('role','testeur');
+  if(error){q('bflV7RewardUser').innerHTML='<option value="">Liste indisponible</option>';q('bflV7RewardFeedback').textContent=error.message;return;}
+  const ids=(users||[]).map(x=>x.user_id);const profiles=ids.length?await sb.from('bfl_player_profiles').select('user_id,username').in('user_id',ids):{data:[],error:null};
+  q('bflV7RewardUser').replaceChildren();(profiles.data||[]).forEach(p=>{const option=document.createElement('option');option.value=p.user_id;option.textContent=p.username||p.user_id;q('bflV7RewardUser').append(option);});
+  if(!ids.length)q('bflV7RewardUser').innerHTML='<option value="">Aucun compte Testeur</option>';
+  const load=async()=>{const h=q('bflV7RewardHistory');const {data,error}=await sb.from('bfl_staff_rewards').select('id,user_id,title,description,created_at').eq('target_role','testeur').order('created_at',{ascending:false}).limit(100);if(error){h.textContent='Historique indisponible : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucune récompense attribuée.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const meta=document.createElement('small');meta.textContent='Compte : '+row.user_id+' · '+new Date(row.created_at).toLocaleString('fr-FR');card.append(title,desc,meta);h.append(card);}};
+  q('bflV7RewardSave').onclick=async()=>{const user_id=q('bflV7RewardUser').value,title=q('bflV7RewardTitle').value.trim(),description=q('bflV7RewardDescription').value.trim();if(!user_id||title.length<2){q('bflV7RewardFeedback').textContent='Choisis un compte et saisis un nom de récompense.';return;}const button=q('bflV7RewardSave');button.disabled=true;const {error}=await sb.from('bfl_staff_rewards').insert({user_id,target_role:'testeur',title,description,created_by:uid()});button.disabled=false;if(error){q('bflV7RewardFeedback').textContent='Attribution impossible : '+error.message;return;}q('bflV7RewardFeedback').textContent='Récompense attribuée.';q('bflV7RewardTitle').value='';q('bflV7RewardDescription').value='';await load();};await load();
+ }
+ async function bflV7TesterRewards(target){
+  if(!target||role!=='testeur'||target.querySelector('#bflV7TesterRewards'))return;
+  const section=document.createElement('details');section.id='bflV7TesterRewards';section.className='bfl-owner-block bfl-v7-collapsible';section.open=false;
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">🏅 Mes récompenses</summary><div id="bflV7TesterRewardList">Chargement…</div>';target.append(section);
+  const host=section.querySelector('#bflV7TesterRewardList');const {data,error}=await sb.from('bfl_staff_rewards').select('title,description,created_at').eq('user_id',uid()).eq('target_role','testeur').order('created_at',{ascending:false});
+  if(error){host.textContent='Récompenses indisponibles : '+error.message;return;}if(!data?.length){host.textContent='Aucune récompense attribuée pour le moment.';return;}
+  for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const date=document.createElement('small');date.textContent=new Date(row.created_at).toLocaleString('fr-FR');card.append(title,desc,date);host.append(card);}
+ }
+ function bflV7WrapCatalog(catalog){
+  if(!catalog||catalog.querySelector('#bflV7CatalogShared'))return;
+  const children=[...catalog.children];if(!children.length)return;
+  const wrapper=document.createElement('details');wrapper.id='bflV7CatalogShared';wrapper.className='bfl-owner-block bfl-v7-collapsible';wrapper.open=false;
+  const summary=document.createElement('summary');summary.textContent='Catalogue partagé';summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';wrapper.append(summary);
+  children.forEach((node,index)=>{const title=node.querySelector('h3,h4,strong')?.textContent?.trim()||'Catégorie '+(index+1);const d=document.createElement('details');d.className='bfl-owner-block';const h=document.createElement('summary');h.textContent=title;h.style.cursor='pointer';d.append(h,node);wrapper.append(d);});
+  catalog.append(wrapper);
+ }
+
  async function openPanel(which){
-  const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||(released&&role==='testeur')):which==='influenceur'?(role==='owner'||(released&&role==='influenceur')):false;
+  const released=window.BFL_V6_PUBLIC===true;const allowed=which==='owner'?has('owner'):which==='admin'?has('admin'):which==='tester'?(role==='owner'||role==='testeur'):which==='influenceur'?(role==='owner'||role==='influenceur'):false;
   const overlay=$('bflCloudOverlay');if(!overlay||!allowed||!signed())return;
   overlay.dataset.view=which;overlay.classList.add('show');
   const areas=['bflAuthArea','bflSupportArea','bflCloudStatus','bflCatalogArea','bflAdminArea','bflOwnerArea','bflEarlyAccessArea','bflYouTubeurArea'];
@@ -3025,7 +3102,7 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
   let targetId=which==='owner'?'bflOwnerArea':which==='admin'?'bflAdminArea':which==='tester'?'bflEarlyAccessArea':'bflYouTubeurArea';
   if(which==='influenceur')$('bflYouTubeurArea')?.classList.add('bfl-youtubeur-panel');
   const target=$(targetId);if(!target)return;
-  const titles={owner:'👑 Owner Panel',admin:'🛡️ Admin Panel',tester:'🧪 Panel Testeur',youtubeur:'🎬 Panel Influenceur'};
+  const titles={owner:'👑 Owner Panel',admin:'🛡️ Admin Panel',tester:'🧪 Panel Testeur',influenceur:'🎬 Panel Influenceur'};
   const title=overlay.querySelector('h2');if(title)title.textContent=titles[which];
   const intro=overlay.querySelector(':scope > p');if(intro)intro.hidden=true;
   const close=$('bflCloudClose');if(close)close.textContent='✕ Fermer';
@@ -3034,10 +3111,10 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
   try{
    if(which==='admin'){
     if(typeof window.BFL_RENDER_ADMIN_PANEL==='function')await window.BFL_RENDER_ADMIN_PANEL();
-    const catalog=$('bflCatalogArea');if(catalog){catalog.hidden=false;if(typeof window.BFL_RENDER_CATALOG==='function')await window.BFL_RENDER_CATALOG();}
+    const catalog=$('bflCatalogArea');if(catalog){catalog.hidden=false;if(typeof window.BFL_RENDER_CATALOG==='function')await window.BFL_RENDER_CATALOG();bflV7WrapCatalog(catalog);}
     if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();
    }else if(which==='owner'){
-    if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>V6.5 — VERSION PRIVÉE</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);await bflRenderEventManager(target);
+    if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);const v6Status=document.createElement('section');v6Status.id='bflPendingV6Status';v6Status.className='bfl-owner-block';v6Status.innerHTML='<h3>Version privée — V6.5</h3><p><strong>Statut : en attente de publication.</strong> Cette version et ses modifications restent réservées à l’Owner. Les visiteurs continuent d’utiliser la version publique V5.5.</p><p>Pour rendre V6 publique, utilise uniquement le bouton « Mettre en ligne » de cet Owner Panel. Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.</p>';target.prepend(v6Status);await bflRenderEventManager(target);
    }else if(which==='tester'){
     if(typeof window.BFL_RENDER_EARLY_ACCESS==='function')await window.BFL_RENDER_EARLY_ACCESS();else throw new Error('Le module Accès anticipé n’est pas chargé.');
     await bflRenderStaffMissions('testeur',target);
@@ -3046,7 +3123,8 @@ input[type="number"]::placeholder{color:#555!important;opacity:1}
     await creatorView(target);
     await bflRenderStaffMissions('influenceur',target);
    }
-   if(which==='owner')await bflV7CountdownManager(target);
+   if(which==='owner'){await bflV7CountdownManager(target);await bflV7OwnerRewards(target);}
+   if(which==='tester')await bflV7TesterRewards(target);
    if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');
    if(which==='influenceur')bflV7MakeNamedPanels(target);
    target.hidden=false;
