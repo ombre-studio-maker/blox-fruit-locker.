@@ -99,3 +99,5 @@ jobs:
 # V7 final validation pass: rebuild the private Owner and Influenceur interfaces.
 
 # Rebuild: include the private V7 version entry in both staff journals.
+
+# Rebuild after synchronizing the private V7 history generator.
