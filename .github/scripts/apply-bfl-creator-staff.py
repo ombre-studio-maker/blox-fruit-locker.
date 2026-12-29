@@ -1862,6 +1862,24 @@ v65_replace(
 "show ban appeals within the existing Owner Account Recovery category"
 )
 
+
+# V6.5 — restoration is handled only from the ban appeal list, never from the archive bin.
+v65_replace(
+"""<td><button type="button" data-bfl-restore-archive="${esc(a.id)}">Restaurer</button></td>""",
+"""<td>—</td>""",
+"remove the Restore action from the account archive bin"
+)
+v65_replace(
+"""<button type="button" data-bfl-ban-save="'+esc(r.id)+'">Enregistrer</button></td></tr>""",
+"""<button type="button" data-bfl-ban-save="'+esc(r.id)+'">Enregistrer</button>'+(r.status==='approved'?'':' <button type="button" data-bfl-ban-restore="'+esc(r.id)+'">Restaurer</button>')+'</td></tr>""",
+"add a dedicated Restore button to each pending ban appeal"
+)
+v65_replace(
+"""window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;const refreshBanAppeals=$id('bflRefreshBanAppeals');""",
+"""host.querySelectorAll('[data-bfl-ban-restore]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.bflBanRestore,row=rows.find(x=>x.id===id),feedback=$id('bflBanAppealsFeedback');if(!row?.archive_id){feedback.textContent='Restauration impossible : archive associée introuvable.';return;}if(!confirm('Restaurer ce compte et ses données, puis accepter sa demande de déban ?'))return;btn.disabled=true;feedback.textContent='Restauration du compte en cours…';try{const restored=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:row.archive_id}});if(restored.error)throw restored.error;if(restored.data?.error)throw new Error(restored.data.error);if(!restored.data?.ok)throw new Error('Le serveur n’a pas confirmé la restauration.');const updated=await sb.rpc('bfl_owner_set_ban_appeal_status',{p_appeal_id:id,p_status:'approved',p_notes:host.querySelector('[data-bfl-ban-notes="'+id+'"]')?.value||''});if(updated.error)throw updated.error;feedback.textContent='Compte restauré et demande de déban acceptée.';await loadBanAppeals();await loadArchives();if(typeof refreshBanAppealBadge==='function')await refreshBanAppealBadge();}catch(e){feedback.textContent='Restauration impossible : '+(e.message||e);}finally{btn.disabled=false;}});window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;const refreshBanAppeals=$id('bflRefreshBanAppeals');""",
+"restore and approve ban appeals directly from the appeal list with verified success"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
