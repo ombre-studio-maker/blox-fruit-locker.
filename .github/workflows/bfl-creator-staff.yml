@@ -68,3 +68,5 @@ jobs:
           git push
 
 # Rebuild trigger: Owner appeal handler scope fix.
+
+# Rebuild trigger: keep appeal restore handler in Owner loader scope.
