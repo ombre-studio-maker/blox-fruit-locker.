@@ -1875,6 +1875,17 @@ v65_replace(
 "add a dedicated Restore button to each pending ban appeal"
 )
 
+
+# Remove any previously generated duplicate appeal-restore handler that was
+# emitted outside loadBanAppeals() and caused "host is not defined".
+duplicate_start="const host=$id('bflBanAppeals');host?.querySelectorAll('[data-bfl-ban-restore]')"
+duplicate_end="window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;"
+if duplicate_start in s:
+    before, remainder=s.split(duplicate_start,1)
+    if duplicate_end in remainder:
+        _, after=remainder.split(duplicate_end,1)
+        s=before+duplicate_end+after
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
