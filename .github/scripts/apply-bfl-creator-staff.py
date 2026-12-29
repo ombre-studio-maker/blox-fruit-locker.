@@ -2402,6 +2402,42 @@ if 'id="bfl-release-quick-actions-layout"' not in s:
         done.append("place the four Owner actions in a centered row below navigation and above countdown")
     else:
         done.append("Owner quick-action layout skipped: closing head tag missing")
+
+# V7 hotfix: make the four Owner home actions self-healing and functional.
+# They must be created after the navigation bar, remain in that location,
+# and use the same local manager function as the other release controls.
+const oldReleaseRefresh = "function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}";
+const newReleaseRefresh = "function bflEnsureReleaseQuickActions(){let menu=$id('bflReleaseStaffMenu');const bar=$id('bflHeaderActions');if(!menu&&bar){menu=document.createElement('div');menu.id='bflReleaseStaffMenu';menu.innerHTML='<button type=\\\"button\\\" data-release-open=\\\"countdown\\\">🕒 Gérer le compte à rebours</button><button type=\\\"button\\\" data-release-open=\\\"journal\\\">📁 Gérer le journal des versions</button><button type=\\\"button\\\" data-release-open=\\\"scheduled_update\\\">📅 Programmer une mise à jour</button><button type=\\\"button\\\" data-release-open=\\\"review\\\">📋 Demandes de publication</button>';bar.insertAdjacentElement('afterend',menu);}if(menu&&!menu.dataset.bflActionsBound){menu.dataset.bflActionsBound='1';menu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>bflOpenReleaseManager(button.dataset.releaseOpen)));}return menu;}function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentIsPermanentOwner===true);const menu=bflEnsureReleaseQuickActions();if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}";
+if (oldReleaseRefresh in s) {
+    s=s.replace(oldReleaseRefresh,newReleaseRefresh,1);
+    done.append("self-healing Owner quick-action row with working local manager handlers");
+} else if (newReleaseRefresh in s) {
+    done.append("self-healing Owner quick-action row already present");
+} else {
+    done.append("Owner quick-action hotfix skipped: refresh function anchor missing");
+}
+
+# V7 hotfix: a deleted shared-catalog marker must never remove the built-in
+# Gas / Hellfire skin from the native Fruit Skins catalogue.
+const oldBuiltinRestore = """function bflRestoreBuiltinCatalogItems(){
+  for(const [key,base] of Object.entries(BFL_BUILTIN_GEAR_ITEMS)){const extras=(gearCatalog[key]||[]).filter(n=>!base.includes(n));gearCatalog[key]=[...base,...extras];}
+  const extraRaces=raceNames.filter(n=>!BFL_BUILTIN_RACE_ITEMS.includes(n));raceNames.splice(0,raceNames.length,...BFL_BUILTIN_RACE_ITEMS,...extraRaces);
+  const baseMaterialNames=new Set(BFL_BUILTIN_MATERIAL_ITEMS.map(row=>row[0]));const extraMaterials=materials.filter(row=>!baseMaterialNames.has(row[0]));materials.splice(0,materials.length,...BFL_BUILTIN_MATERIAL_ITEMS,...extraMaterials);
+}""";
+const newBuiltinRestore = """function bflRestoreBuiltinCatalogItems(){
+  for(const [key,base] of Object.entries(BFL_BUILTIN_GEAR_ITEMS)){const extras=(gearCatalog[key]||[]).filter(n=>!base.includes(n));gearCatalog[key]=[...base,...extras];}
+  const extraRaces=raceNames.filter(n=>!BFL_BUILTIN_RACE_ITEMS.includes(n));raceNames.splice(0,raceNames.length,...BFL_BUILTIN_RACE_ITEMS,...extraRaces);
+  const baseMaterialNames=new Set(BFL_BUILTIN_MATERIAL_ITEMS.map(row=>row[0]));const extraMaterials=materials.filter(row=>!baseMaterialNames.has(row[0]));materials.splice(0,materials.length,...BFL_BUILTIN_MATERIAL_ITEMS,...extraMaterials);
+  const gasSkins=fruitSkins.Gas||(fruitSkins.Gas=[]);if(!gasSkins.some(skin=>skin&&skin.name==='Hellfire'))gasSkins.push({name:'Hellfire',image:'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp',note:'Gas · Mythical · Mutation de Gas · Événement Halloween 2026'});
+}""";
+if (oldBuiltinRestore in s) {
+    s=s.replace(oldBuiltinRestore,newBuiltinRestore,1);
+    done.append("restore built-in Gas Hellfire after shared catalogue deletion markers");
+} else if (newBuiltinRestore in s) {
+    done.append("built-in Gas Hellfire restoration already present");
+} else {
+    done.append("Hellfire restoration skipped: built-in catalogue restore anchor missing");
+}
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
