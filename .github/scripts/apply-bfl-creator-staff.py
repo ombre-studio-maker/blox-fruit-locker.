@@ -1793,6 +1793,24 @@ v65_replace(
 "reuse the OTP-verified session without exchanging its refresh token a second time"
 )
 
+
+# V6.5 — execute Ban and restore immediately instead of queueing moderation actions.
+v65_replace(
+"""<button type="button" class="danger" id="bflArchiveAccount">Archiver le compte</button>""",
+"""<button type="button" class="danger" id="bflArchiveAccount">Ban</button>""",
+"rename the immediate account restriction action to Ban"
+)
+v65_replace(
+"""host.querySelectorAll('[data-bfl-restore-archive]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Restaurer ce compte et sa sauvegarde ?'))return;btn.disabled=true;try{await bflQueueInsert('owner','restore_account','account_archive','Restaurer un compte',{title:'Restaurer une archive'},btn.dataset.bflRestoreArchive);$id('bflArchiveFeedback').textContent='Restauration ajoutée à la file Owner.';await bflRefreshQueuePanel('owner',area);}catch(e){$id('bflArchiveFeedback').textContent='Mise en attente refusée : '+(e.message||e);}btn.disabled=false;});""",
+"""host.querySelectorAll('[data-bfl-restore-archive]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Restaurer ce compte et sa sauvegarde ?'))return;btn.disabled=true;const feedback=$id('bflArchiveFeedback');try{const {data,error}=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:btn.dataset.bflRestoreArchive}});if(error)throw error;if(data?.error)throw new Error(data.error);feedback.textContent='Compte restauré et accès réactivé.';await loadArchives();}catch(e){feedback.textContent='Restauration impossible : '+(e.message||e);}finally{btn.disabled=false;}});""",
+"restore archived accounts immediately through the secured admin function"
+)
+v65_replace(
+"""const archiveButton=$id('bflArchiveAccount');if(archiveButton&&permanentOwner)archiveButton.onclick=async()=>{const target=$id('bflArchiveUserId').value.trim(),reason=$id('bflArchiveReason').value.trim(),feedback=$id('bflArchiveFeedback');if(!/^[0-9a-f-]{36}$/i.test(target)){feedback.textContent='Saisis un UID valide.';return;}if(!confirm('Archiver ce compte pendant 60 jours ? Le joueur pourra se connecter uniquement à l’interface de demande de débanissement.'))return;archiveButton.disabled=true;try{await bflQueueInsert('owner','archive_account','account_archive','Archiver un compte',{title:'Archiver le compte '+target,user_id:target,reason},target);feedback.textContent='Archivage ajouté à la file Owner. Il sera exécuté après publication.';$id('bflArchiveUserId').value='';$id('bflArchiveReason').value='';await bflRefreshQueuePanel('owner',area);}catch(e){feedback.textContent='Mise en attente refusée : '+(e.message||e);}archiveButton.disabled=false;};""",
+"""const archiveButton=$id('bflArchiveAccount');if(archiveButton&&permanentOwner)archiveButton.onclick=async()=>{const target=$id('bflArchiveUserId').value.trim(),reason=$id('bflArchiveReason').value.trim(),feedback=$id('bflArchiveFeedback');if(!/^[0-9a-f-]{36}$/i.test(target)){feedback.textContent='Saisis un UID valide.';return;}if(target===currentSession?.user?.id){feedback.textContent='Le compte Owner ne peut pas être banni.';return;}if(!confirm('Bannir immédiatement ce compte ? Il pourra se connecter uniquement à la fenêtre de demande de débanissement.'))return;archiveButton.disabled=true;try{const {data,error}=await sb.functions.invoke('bfl-account-admin',{body:{action:'archive',user_id:target,reason}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('Le serveur n’a pas confirmé le bannissement.');feedback.textContent='Ban appliqué : le compte est restreint à la fenêtre de débanissement.';$id('bflArchiveUserId').value='';$id('bflArchiveReason').value='';await loadArchives();}catch(e){feedback.textContent='Ban impossible : '+(e.message||e);}finally{archiveButton.disabled=false;}};""",
+"make Ban immediately archive and restrict the selected account"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
