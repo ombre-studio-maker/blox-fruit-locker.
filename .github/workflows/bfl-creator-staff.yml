@@ -99,7 +99,7 @@ jobs:
           assert "currentIsPermanentOwner===true" in source, "Permanent Owner must always see the four home actions"
           generator = Path(".github/scripts/apply-bfl-creator-staff.py").read_text(encoding="utf-8")
           assert "newHellfireDelete" in generator and "row.name==='Hellfire'" in generator, "Generator must protect built-in Gas/Hellfire from shared-catalog deletion markers"
-          assert '"name":"Hellfire"' in source and '"name":"Gas"' in source, "Gas/Hellfire must remain in the native Fruit Skins catalogue"
+          assert '{name:"Hellfire"' in source and '"name":"Gas"' in source, "Gas/Hellfire must remain in the native Fruit Skins catalogue"
 
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
