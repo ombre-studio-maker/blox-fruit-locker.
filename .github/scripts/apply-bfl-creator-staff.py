@@ -2221,6 +2221,82 @@ if history_start>=0 and history_end>history_start:
         rebuilt=[next(it) if line.lstrip().startswith("{v:'") else line for line in lines]
         s=s[:history_start]+"\n".join(rebuilt)+s[history_end+2:]
         done.append("sort version journal chronologically with V6.5 before V6")
+
+# V7 repair: keep the auth role loader and the header/panel role state in sync.
+# The auth script is a separate strict-mode closure; assigning an undeclared
+# role variable throws and aborts role loading. Use an explicit bridge instead.
+old="async function loadRole(){currentRole=null;role=null;currentIsPermanentOwner=false;"
+new="async function loadRole(){currentRole=null;currentIsPermanentOwner=false;"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("remove invalid cross-closure role assignment from loadRole")
+elif new in s:
+    done.append("loadRole strict-mode assignment fix already applied")
+else:
+    done.append("loadRole strict-mode assignment fix skipped: start anchor missing")
+
+old="if(!uid){role=null;bflRefreshReleaseAccess();window.BFL_REFRESH_HEADER?.();return;}"
+new="if(!uid){window.BFL_SYNC_ROLE_CONTEXT?.(null,null,[]);bflRefreshReleaseAccess();window.BFL_REFRESH_HEADER?.();return;}"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("clear shared role context on logout")
+elif new in s:
+    done.append("shared role context logout clear already applied")
+else:
+    done.append("shared role context logout clear skipped: no-user anchor missing")
+
+old="currentRole=data?.role||'player';role=currentRole;const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');currentIsPermanentOwner=!principalError&&principalOwner===true;if(currentIsPermanentOwner){currentRole='owner';role='owner';}"
+new="currentRole=data?.role||'player';const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');currentIsPermanentOwner=!principalError&&principalOwner===true;if(currentIsPermanentOwner){currentRole='owner';}"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("resolve permanent Owner without undeclared role assignments")
+elif new in s:
+    done.append("permanent Owner resolver already uses local role state")
+else:
+    done.append("permanent Owner resolver skipped: role lookup anchor missing")
+
+old="if(!tempError)currentTemporaryAccess=Array.isArray(temp)?temp:[];else console.warn('[Blox Fruits Locker] Accès temporaires indisponibles :',tempError);window.BFL_CAN_EDIT_IMAGES="
+new="if(!tempError)currentTemporaryAccess=Array.isArray(temp)?temp:[];else console.warn('[Blox Fruits Locker] Accès temporaires indisponibles :',tempError);window.BFL_SYNC_ROLE_CONTEXT?.(currentSession,currentRole,currentTemporaryAccess);window.BFL_CAN_EDIT_IMAGES="
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("synchronize role and panel permissions with header navigation")
+elif new in s:
+    done.append("role/header synchronization already applied")
+else:
+    done.append("role/header synchronization skipped: temporary access anchor missing")
+
+old="currentRole=null;currentIsPermanentOwner=false;const accountButton=$id('bflNavAccount');"
+new="currentRole=null;currentIsPermanentOwner=false;window.BFL_SYNC_ROLE_CONTEXT?.(null,null,[]);const accountButton=$id('bflNavAccount');"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("clear header role context on signed-out session")
+elif new in s:
+    done.append("signed-out role context already cleared")
+else:
+    done.append("signed-out role context skipped: handler anchor missing")
+
+# The quick-access navigation has its own role lookup. Consult the permanent
+# Owner principal RPC as an authoritative fallback when user_roles is unreadable.
+old="if(!r.error)role=r.data?.role||'player';else role=sameUser?previousRole:'player';const t=await sb.rpc('bfl_get_my_temporary_panel_access');"
+new="if(!r.error)role=r.data?.role||'player';else role=sameUser?previousRole:'player';const principal=await sb.rpc('bfl_is_permanent_owner');if(!principal.error&&principal.data===true)role='owner';const t=await sb.rpc('bfl_get_my_temporary_panel_access');"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("use permanent Owner principal for home panel visibility")
+elif new in s:
+    done.append("home navigation permanent Owner fallback already applied")
+else:
+    done.append("home navigation Owner fallback skipped: refresh anchor missing")
+
+old="}window.BFL_REFRESH_HEADER=refreshHeader;window.BFL_REFRESH_HEADER=refreshHeader;"
+new="}window.BFL_REFRESH_HEADER=refreshHeader;window.BFL_SYNC_ROLE_CONTEXT=(nextSession,nextRole,nextTemp)=>{session=nextSession||null;role=nextRole||null;temp=Array.isArray(nextTemp)?nextTemp:[];refreshHeader();};window.BFL_REFRESH_HEADER=refreshHeader;"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("expose safe role synchronization bridge for all panels")
+elif "window.BFL_SYNC_ROLE_CONTEXT=(nextSession,nextRole,nextTemp)" in s:
+    done.append("role synchronization bridge already applied")
+else:
+    done.append("role synchronization bridge skipped: header export anchor missing")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
