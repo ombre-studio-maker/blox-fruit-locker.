@@ -2497,6 +2497,32 @@ s=s.replace("if(!area||!has('admin'))return;let box=$('bflAdminSocialModeration'
 s=s.replace("if(!reports||!trades||!has('admin'))return;reports.textContent=",
             "if(!reports||!trades||!(has('admin')||hasPanelAccess('admin')))return;reports.textContent=")
 
+# Let Influenceurs choose the social network for every mission presentation.
+mission_start=s.find("async function creatorView(c){")
+mission_end=s.find("\nasync function ",mission_start+20)
+if mission_start>=0 and mission_end>mission_start:
+    mission=s[mission_start:mission_end]
+    mission=mission.replace("select('id,mission_id,creator_id,video_url,notes,status,review_note,submitted_at,reviewed_at,mission:bfl_creator_missions(title,reward_title,reward_description)')",
+                            "select('id,mission_id,creator_id,video_url,notes,social_networks,status,review_note,submitted_at,reviewed_at,mission:bfl_creator_missions(title,reward_title,reward_description)')")
+    mission=mission.replace("Choisis une nouveauté à présenter, réalise une vidéo, puis envoie son lien.",
+                            "Choisis une nouveauté à présenter, publie sur le réseau social de ton choix, puis envoie le lien.")
+    mission=mission.replace("' <label>Lien de ta vidéo YouTube</label><input type=\"url\" id=\"bflMissionUrl_'+m.id+'\" maxlength=\"500\" placeholder=\"https://youtu.be/…\"><label>Message à l’équipe (facultatif)</label>",
+                            "' <label>Lien de ta publication</label><input type=\"url\" id=\"bflMissionUrl_'+m.id+'\" maxlength=\"500\" placeholder=\"https://…\"><label>Réseaux sociaux utilisés</label><div class=\"bfl-v7-network-grid\" id=\"bflMissionNetworks_'+m.id+'\"><label><input type=\"checkbox\" value=\"youtube\"> YouTube</label><label><input type=\"checkbox\" value=\"tiktok\"> TikTok</label><label><input type=\"checkbox\" value=\"instagram\"> Instagram</label><label><input type=\"checkbox\" value=\"x\"> X</label><label><input type=\"checkbox\" value=\"facebook\"> Facebook</label><label><input type=\"checkbox\" value=\"twitch\"> Twitch</label><label><input type=\"checkbox\" value=\"discord\"> Discord</label><label><input type=\"checkbox\" value=\"reddit\"> Reddit</label></div><label>Message à l’équipe (facultatif)</label>")
+    mission=mission.replace("const id=b.dataset.missionSubmit,url=$('bflMissionUrl_'+id).value.trim(),notes=$('bflMissionNotes_'+id).value.trim();if(!safeUrl(url)){status('Ajoute un lien de vidéo YouTube valide en HTTPS.');return;}b.disabled=true;const old=submissions.find(x=>x.mission_id===id&&x.status==='rejected');const result=old?await sb.from('bfl_creator_mission_submissions').update({video_url:url,notes,status:'pending',review_note:'',reviewed_by:null,reviewed_at:null}).eq('id',old.id).eq('creator_id',userId):await sb.from('bfl_creator_mission_submissions').insert({mission_id:id,creator_id:userId,video_url:url,notes,status:'pending'});",
+                            "const id=b.dataset.missionSubmit,url=$('bflMissionUrl_'+id).value.trim(),notes=$('bflMissionNotes_'+id).value.trim(),social_networks=[...$('bflMissionNetworks_'+id).querySelectorAll('input:checked')].map(x=>x.value);if(!social_networks.length){status('Sélectionne au moins un réseau social.');return;}if(!safePostUrl(url,social_networks)){status('Le lien HTTPS ne correspond pas à un réseau sélectionné.');return;}b.disabled=true;const old=submissions.find(x=>x.mission_id===id&&x.status==='rejected');const submissionPayload={video_url:url,notes,social_networks,status:'pending',review_note:'',reviewed_by:null,reviewed_at:null};const result=old?await sb.from('bfl_creator_mission_submissions').update(submissionPayload).eq('id',old.id).eq('creator_id',userId):await sb.from('bfl_creator_mission_submissions').insert({...submissionPayload,mission_id:id,creator_id:userId});")
+    mission=mission.replace("Vidéo envoyée : <a href=\"'+esc(sub.video_url)+'\" target=\"_blank\" rel=\"noopener noreferrer\">Voir la vidéo</a>",
+                            "Publication envoyée ('+(Array.isArray(sub.social_networks)?sub.social_networks.join(', '):'réseau non précisé')+') : <a href=\"'+esc(sub.video_url)+'\" target=\"_blank\" rel=\"noopener noreferrer\">Voir la publication</a>")
+    mission=mission.replace("post.url&&safeUrl(post.url)","post.url&&safePostUrl(post.url,Array.isArray(post.social_networks)?post.social_networks:[])")
+    s=s[:mission_start]+mission+s[mission_end:]
+    done.append("add multi-network mission submissions and retain chosen networks")
+else:
+    done.append("multi-network mission submission patch skipped: creatorView boundary missing")
+
+# The dedicated Influencer panel already renders its own actionable mission list.
+# Do not append a second, read-only copy of those same missions.
+s=s.replace("await creatorView(target);\\n    await bflRenderStaffMissions('influenceur',target);",
+            "await creatorView(target);")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
