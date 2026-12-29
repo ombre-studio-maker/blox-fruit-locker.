@@ -101,3 +101,5 @@ jobs:
 # Rebuild: include the private V7 version entry in both staff journals.
 
 # Rebuild after synchronizing the private V7 history generator.
+
+# Rebuild: finalize Influenceur-only terminology in visible labels and panel styles.
