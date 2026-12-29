@@ -97,6 +97,15 @@ jobs:
           assert 'id="bfl-release-quick-actions-layout"' in source, "Owner quick-action row layout must remain between navigation and countdown"
           assert "function bflEnsureReleaseQuickActions()" in source, "Owner quick-action row must recreate itself if missing"
           assert "currentIsPermanentOwner===true" in source, "Permanent Owner must always see the four home actions"
+          assert "owner=role==='owner'||window.BFL_OWNER_ACCESS===true" in source, "Permanent Owner state must be shared with header navigation"
+          assert "$('bflNavAdmin').hidden=!(has('admin')||owner);$('bflNavOwner').hidden=!(has('owner')||owner);" in source, "Owner must see both Admin and Owner panel buttons"
+          assert "const ownerAccess=role==='owner'||window.BFL_OWNER_ACCESS===true;const allowed=which==='owner'?(has('owner')||ownerAccess):which==='admin'?(has('admin')||ownerAccess)" in source, "Owner must be able to open all four staff panels"
+          live_start=source.find("async function bflLiveView(c){")
+          live_end=source.find("async function showTab",live_start)
+          live_source=source[live_start:live_end]
+          assert live_start>=0 and "esc(post.title)" in live_source and "esc(e.title)" not in live_source, "BFL Live must render the publication title from the post row"
+          assert "social_networks" in live_source and "tiktok" in live_source and "instagram" in live_source, "BFL Live must support Influenceur social networks"
+          assert "if(!title||!start||!end)" in source, "Calendar events must require a start and end date"
           generator = Path(".github/scripts/apply-bfl-creator-staff.py").read_text(encoding="utf-8")
           assert "newHellfireDelete" in generator and "row.name==='Hellfire'" in generator, "Generator must protect built-in Gas/Hellfire from shared-catalog deletion markers"
           assert '{name:"Hellfire"' in source and '"name":"Gas"' in source, "Gas/Hellfire must remain in the native Fruit Skins catalogue"
