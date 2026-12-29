@@ -71,6 +71,8 @@ jobs:
           assert "privateStaffVersion?'V7'" in source, "Authorized staff must see V7"
           assert "bflV7CountdownManager(body)" in source, "Clock button must open the named countdown manager"
           assert "bflRenderEventManager(body)" in source, "Scheduled update interface must contain the event manager"
+          assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home scheduled-update button must open the event manager directly"
+          assert "currentRole=data?.role||'player';role=currentRole;" in source, "Legacy panel navigation role must match the authenticated Supabase role"
           assert "await bflRenderEventManager(target)" not in source, "Event manager must not remain in Owner Panel"
 
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
