@@ -2338,3 +2338,4 @@ print("PATCH_OK",done)
 print("PATCH_OK",done)
 
 # Rebuild trigger: validate password reauthentication before account self-deletion.
+# Rebuild trigger: apply Owner home quick-action visibility bridge.
