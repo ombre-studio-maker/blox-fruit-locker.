@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           s=Path("index.html").read_text(encoding="utf-8")
-          for marker in ["bflV7CountdownManager","bflV7RenderCountdowns","bflV7EnhancePanel","Missions YouTubeur","Mon profil partenaire","Mes récompenses","Historique de mes présentations","Mes publications","bflCreatorNetworks","social_networks","Mes succès","bflEventsPublicList"]:
+          for marker in ["bflV7CountdownManager","bflV7DisplayCountdowns","bflV7MakeSectionsCollapsible","Missions YouTubeur","Mon profil partenaire","Mes récompenses","Historique de mes présentations","Mes publications","bflCreatorNetworks","social_networks","Mes succès","bflEventsPublicList"]:
               assert marker in s, "Missing V7 marker: "+marker
           assert "window.BFL_V6_PUBLIC===true" in s, "Public V6 release gate was modified"
           assert "V5.5" in s, "Public version marker missing"
