@@ -74,44 +74,78 @@ const securedHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
     }).select("id,expires_at").single();
     if (archiveError || !archive) return json({ error: archiveError?.message ?? "Archivage impossible." }, 500);
 
-    const { error: banError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "60d" });
+    const { error: banError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "0s" });
     if (banError) {
       await admin.from("bfl_account_archives").delete().eq("id", archive.id);
-      return json({ error: "Archivage enregistré mais suspension impossible : " + banError.message }, 500);
+      return json({ error: "Archivage enregistré mais l’autorisation de connexion limitée n’a pas pu être préparée : " + banError.message }, 500);
     }
 
     await admin.from("locker_audit_log").insert({
       actor_id: callerId, actor_role: "owner", action: "account_archived", entity_type: "user", entity_id: targetId,
       details: { reason, archive_id: archive.id, expires_at: archive.expires_at },
     });
-    return json({ ok: true, archive_id: archive.id, expires_at: archive.expires_at });
+    return json({ ok: true, archive_id: archive.id, expires_at: archive.expires_at, login_allowed: true, restricted_mode: true });
   }
 
   if (action === "restore") {
     const archiveId = String(payload.archive_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(archiveId)) return json({ error: "Archive invalide." }, 400);
-    const { data: archive, error } = await admin.from("bfl_account_archives").select("*").eq("id", archiveId).eq("status", "archived").maybeSingle();
-    if (error || !archive) return json({ error: "Archive introuvable ou déjà traitée." }, 404);
+    const { data: archive, error: archiveReadError } = await admin.from("bfl_account_archives")
+      .select("*").eq("id", archiveId).eq("status", "archived").maybeSingle();
+    if (archiveReadError) return json({ error: "Lecture de l'archive impossible : " + archiveReadError.message }, 500);
+    if (!archive) return json({ error: "Archive introuvable ou déjà traitée." }, 404);
     if (new Date(archive.expires_at).getTime() <= Date.now()) return json({ error: "Le délai de 60 jours est dépassé. La restauration n'est plus disponible." }, 410);
 
     const { data: targetResult, error: userError } = await admin.auth.admin.getUserById(archive.user_id);
     if (userError || !targetResult?.user) return json({ error: "Le compte Auth n'existe plus et ne peut pas être restauré automatiquement." }, 404);
-    const { error: unbanError } = await admin.auth.admin.updateUserById(archive.user_id, { ban_duration: "0s" });
-    if (unbanError) return json({ error: "Impossible de réactiver le compte : " + unbanError.message }, 500);
 
+    // Restore every database snapshot and check each result before changing the account's ban state.
     if (archive.profile_snapshot && Object.keys(archive.profile_snapshot).length) {
       const profile = { ...archive.profile_snapshot, user_id: archive.user_id };
       delete (profile as Record<string, unknown>).created_at;
-      await admin.from("bfl_player_profiles").upsert(profile, { onConflict: "user_id" });
+      const { error: profileError } = await admin.from("bfl_player_profiles")
+        .upsert(profile, { onConflict: "user_id" });
+      if (profileError) return json({ error: "Restauration du profil impossible : " + profileError.message }, 500);
     }
-    await admin.from("user_roles").upsert({ user_id: archive.user_id, role: archive.role || "player" }, { onConflict: "user_id" });
-    await admin.from("locker_saves").upsert({ user_id: archive.user_id, save_data: archive.save_data ?? {}, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    await admin.from("bfl_account_archives").update({ status: "restored", restored_at: new Date().toISOString() }).eq("id", archive.id);
-    await admin.from("locker_audit_log").insert({
+
+    const { error: roleRestoreError } = await admin.from("user_roles")
+      .upsert({ user_id: archive.user_id, role: archive.role || "player" }, { onConflict: "user_id" });
+    if (roleRestoreError) return json({ error: "Restauration du rang impossible : " + roleRestoreError.message }, 500);
+
+    const { error: saveRestoreError } = await admin.from("locker_saves")
+      .upsert({ user_id: archive.user_id, save_data: archive.save_data ?? {}, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (saveRestoreError) return json({ error: "Restauration de la sauvegarde impossible : " + saveRestoreError.message }, 500);
+
+    // Mark the archive as restored only after all snapshots are safely written.
+    const restoredAt = new Date().toISOString();
+    const { data: markedArchive, error: markError } = await admin.from("bfl_account_archives")
+      .update({ status: "restored", restored_at: restoredAt })
+      .eq("id", archive.id).eq("status", "archived")
+      .select("id").maybeSingle();
+    if (markError || !markedArchive) {
+      return json({ error: "Les données ont été préparées, mais la validation de l'archive a échoué. Le compte reste suspendu; réessaie la restauration. " + (markError?.message ?? "") }, 500);
+    }
+
+    const { error: unbanError } = await admin.auth.admin.updateUserById(archive.user_id, { ban_duration: "0s" });
+    if (unbanError) {
+      const { error: revertError } = await admin.from("bfl_account_archives")
+        .update({ status: "archived", restored_at: null })
+        .eq("id", archive.id).eq("status", "restored");
+      return json({
+        error: "Impossible de réactiver le compte : " + unbanError.message +
+          (revertError ? " La remise en état de l'archive a également échoué : " + revertError.message : "")
+      }, 500);
+    }
+
+    const { error: auditError } = await admin.from("locker_audit_log").insert({
       actor_id: callerId, actor_role: "owner", action: "account_restored", entity_type: "user", entity_id: archive.user_id,
       details: { archive_id: archive.id },
     });
-    return json({ ok: true, user_id: archive.user_id });
+    return json({
+      ok: true,
+      user_id: archive.user_id,
+      audit_warning: auditError ? "Compte restauré, mais l'entrée du journal d'audit n'a pas pu être ajoutée : " + auditError.message : undefined
+    });
   }
 
   if (action === "purge_expired") {

@@ -1679,8 +1679,119 @@ if new_delete in s:
 elif old_delete in s:
     s = s.replace(old_delete, new_delete, 1)
     done.append("add recent reauthentication and readable server errors to account deletion")
+elif "sb.auth.reauthenticate()" in s and "code de vérification à 8 chiffres" in s:
+    done.append("add recent reauthentication and readable server errors to account deletion (already patched with V6.5 restricted access)")
 else:
     raise SystemExit("Account deletion source block changed; refusing to overwrite an unknown implementation.")
+
+
+# V6.5 — suspended players can sign in only to submit a ban appeal.
+v65_replace(
+"""async function handleSession(session){
+  window.BFL_CAN_EDIT_IMAGES=false;bflRefreshImagePermissionUI();
+""",
+"""function renderBannedAccount(ban){
+  document.getElementById('bflBanGate')?.remove();
+  for(const child of [...document.body.children]){child.inert=false;child.removeAttribute('aria-hidden');}
+  const gate=document.createElement('div');gate.id='bflBanGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');
+  gate.style.cssText='position:fixed;inset:0;z-index:2147483000;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#1d3550,#070c14 70%);color:#edf4ff;padding:24px;display:grid;place-items:center;font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif';
+  const panel=document.createElement('section');panel.style.cssText='width:min(650px,100%);background:#111c2a;border:1px solid #53677f;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0009';
+  const title=document.createElement('h2');title.textContent='Compte suspendu';title.style.cssText='margin:0 0 12px;color:#ffd27a';
+  const intro=document.createElement('p');intro.textContent='Ton compte reste accessible uniquement pour consulter cette page et envoyer une demande de débanissement. Les autres fonctionnalités du site sont désactivées.';
+  const reasonLabel=document.createElement('strong');reasonLabel.textContent='Motif du bannissement';
+  const reason=document.createElement('p');reason.textContent=ban.reason||'Aucun motif communiqué.';
+  const expiry=document.createElement('p');expiry.textContent=ban.expires_at?'Fin de la période d’archivage : '+new Date(ban.expires_at).toLocaleString('fr-FR'):'Période d’archivage non précisée.';
+  panel.append(title,intro,reasonLabel,reason,expiry);
+  const appeal=ban.appeal&&typeof ban.appeal==='object'?ban.appeal:null;
+  if(appeal){
+   const state=document.createElement('p');state.textContent='Dernière demande : '+({new:'Nouvelle',in_review:'En cours d’examen',approved:'Approuvée',rejected:'Refusée'}[appeal.status]||appeal.status||'Inconnue');panel.append(state);
+   if(appeal.owner_notes){const notes=document.createElement('p');notes.textContent='Réponse de l’Owner : '+appeal.owner_notes;panel.append(notes);}
+   if(['new','in_review'].includes(appeal.status)){const pending=document.createElement('p');pending.textContent='Ta demande est déjà enregistrée. Attends la réponse de l’Owner avant d’en envoyer une autre.';panel.append(pending);}
+  }
+  if(!ban.checkError&&!(appeal&&['new','in_review'].includes(appeal.status))){
+   const label=document.createElement('label');label.textContent='Explique pourquoi ton compte devrait être réactivé.';label.style.cssText='display:block;margin:18px 0 6px;font-weight:700';
+   const field=document.createElement('textarea');field.maxLength=3000;field.minLength=10;field.rows=5;field.placeholder='Écris ta demande (10 à 3000 caractères)…';field.style.cssText='width:100%;box-sizing:border-box;padding:12px;border:1px solid #53677f;border-radius:10px;background:#0a121d;color:#edf4ff;font:inherit;resize:vertical';
+   const feedback=document.createElement('p');feedback.setAttribute('aria-live','polite');
+   const send=document.createElement('button');send.type='button';send.textContent='Envoyer ma demande de débanissement';send.style.cssText='margin-top:10px;padding:11px 15px;border-radius:10px;border:1px solid #6db8ff;background:#1a3b5c;color:#fff;font-weight:700;cursor:pointer';
+   send.onclick=async()=>{const message=field.value.trim();if(message.length<10||message.length>3000){feedback.textContent='La demande doit contenir entre 10 et 3000 caractères.';return;}send.disabled=true;feedback.textContent='Envoi de la demande…';try{const {data,error}=await sb.rpc('bfl_submit_ban_appeal',{p_message:message});if(error)throw error;feedback.textContent='Demande envoyée à l’Owner. Tu peux te déconnecter en attendant sa réponse.';field.value='';send.remove();const latest=await sb.rpc('bfl_get_my_ban_status');if(!latest.error){const state=Array.isArray(latest.data)?latest.data[0]:latest.data;if(state?.banned)renderBannedAccount(state);}}catch(error){feedback.textContent='Envoi impossible : '+(error?.message||error);send.disabled=false;}};
+   panel.append(label,field,send,feedback);
+  }else if(ban.checkError){const warning=document.createElement('p');warning.textContent='Le statut du compte n’a pas pu être vérifié. Réessaie plus tard.';panel.append(warning);}
+  const logout=document.createElement('button');logout.type='button';logout.textContent='Se déconnecter';logout.style.cssText='margin-top:18px;padding:10px 14px;border-radius:10px;border:1px solid #53677f;background:#172334;color:#edf4ff;font-weight:700;cursor:pointer';logout.onclick=async()=>{const {error}=await sb.auth.signOut();if(error)logout.textContent='Déconnexion impossible : '+error.message;};
+  panel.append(logout);gate.append(panel);document.body.append(gate);
+  for(const child of [...document.body.children])if(child!==gate){child.inert=true;child.setAttribute('aria-hidden','true');}
+  logout.focus();
+}
+async function handleSession(session){
+  window.BFL_CAN_EDIT_IMAGES=false;bflRefreshImagePermissionUI();
+""",
+"add a full-screen restricted interface and appeal form for suspended accounts"
+)
+v65_replace(
+"""  if(!currentSession){currentRole=null;currentIsPermanentOwner=false;""",
+"""  if(!currentSession){document.getElementById('bflBanGate')?.remove();document.body.classList.remove('bfl-banned-mode');for(const child of [...document.body.children]){child.inert=false;child.removeAttribute('aria-hidden');}currentRole=null;currentIsPermanentOwner=false;""",
+"clear the restricted account gate on logout"
+)
+v65_replace(
+"""  renderAuth();
+  if(bootstrappedUid===currentSession.user.id){return;}""",
+"""  const banCheck=await sb.rpc('bfl_get_my_ban_status');
+  if(banCheck.error){currentRole='player';currentIsPermanentOwner=false;bootstrappedUid=null;bootstrapPromise=null;cloudReady=false;renderBannedAccount({banned:true,checkError:true,reason:'Vérification du statut du compte indisponible.'});setStatus('Vérification du compte impossible : '+banCheck.error.message);return;}
+  const banStatus=Array.isArray(banCheck.data)?banCheck.data[0]:banCheck.data;
+  if(banStatus?.banned){currentRole='player';currentIsPermanentOwner=false;bootstrappedUid=null;bootstrapPromise=null;cloudReady=false;renderBannedAccount(banStatus);setStatus('Compte suspendu : accès limité à la demande de débanissement.');return;}
+  document.getElementById('bflBanGate')?.remove();document.body.classList.remove('bfl-banned-mode');
+  for(const child of [...document.body.children]){child.inert=false;child.removeAttribute('aria-hidden');}
+  renderAuth();
+  if(bootstrappedUid===currentSession.user.id){return;}""",
+"check ban status before loading normal account features"
+)
+v65_replace(
+"""const token=prompt('Saisis le code de vérification reçu par e-mail ou téléphone pour confirmer ton identité :');
+    if(!token||!token.trim()){accountDeleteStatus.textContent='Vérification annulée. Ton compte n’a pas été supprimé.';accountDeleteButton.disabled=false;return;}
+    const verification=email?{email,token:token.trim(),type:'reauthentication'}:{phone,token:token.trim(),type:'reauthentication'};
+    const {error:verifyError}=await sb.auth.verifyOtp(verification);
+    if(verifyError)throw verifyError;""",
+"""const token=prompt('Saisis le code de vérification à 8 chiffres reçu par e-mail ou téléphone. Ce n’est pas ton mot de passe :');
+    if(!token||!token.trim()){accountDeleteStatus.textContent='Vérification annulée. Ton compte n’a pas été supprimé.';accountDeleteButton.disabled=false;return;}
+    if(!/^\\d{8}$/.test(token.trim()))throw new Error('Le code de vérification doit contenir exactement 8 chiffres. Ce n’est pas ton mot de passe.');
+    const verification=email?{email,token:token.trim(),type:'reauthentication'}:{phone,token:token.trim(),type:'reauthentication'};
+    const {data:verified,error:verifyError}=await sb.auth.verifyOtp(verification);
+    if(verifyError)throw verifyError;
+    if(verified?.session){const {error:sessionError}=await sb.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});if(sessionError)throw sessionError;}
+    const {data:sessionCheck,error:sessionReadError}=await sb.auth.getSession();if(sessionReadError)throw sessionReadError;if(!sessionCheck?.session)throw new Error('La vérification est terminée mais la session sécurisée est introuvable. Reconnecte-toi puis réessaie.');""",
+"clarify the 8-digit reauthentication code and refresh the verified session"
+)
+v65_replace(
+"""if(!confirm('Archiver ce compte pendant 60 jours ? Le compte ne pourra plus se connecter.'))return;""",
+"""if(!confirm('Archiver ce compte pendant 60 jours ? Le joueur pourra se connecter uniquement à l’interface de demande de débanissement.'))return;""",
+"explain restricted-login behavior in the Owner archive confirmation"
+)
+v65_replace(
+"""<div class="bflCloudSection bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mets à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div></div>""",
+"""<div class="bflCloudSection bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mets à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div></div><div class="bfl-owner-block"><h4>Demandes de débanissement</h4><p>Consulte les recours des joueurs suspendus. Une acceptation restaure le compte et ses données.</p><button type="button" id="bflRefreshBanAppeals">Actualiser les demandes de déban</button><div id="bflBanAppeals">Chargement…</div><div id="bflBanAppealsFeedback" class="bflCloudStatus" aria-live="polite"></div></div>""",
+"add a dedicated Owner section for ban appeals"
+)
+v65_replace(
+"""   const refreshRecovery=$id('bflRefreshRecoveryRequests');if(refreshRecovery)refreshRecovery.onclick=loadRecoveryRequests;""",
+"""   async function loadBanAppeals(){const host=$id('bflBanAppeals');if(!host||!permanentOwner)return;host.textContent='Chargement…';const {data,error}=await sb.rpc('bfl_owner_list_ban_appeals');if(error){host.textContent='Demandes de déban indisponibles : '+error.message;return;}const rows=data||[];if(!rows.length){host.textContent='Aucune demande de débanissement.';return;}host.innerHTML='<div style="overflow-x:auto"><table class="bfl-owner-table"><thead><tr><th>Joueur</th><th>Motif du bannissement</th><th>Demande</th><th>Statut</th><th>Notes Owner</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.username||'Joueur')+'<br><small>'+esc(r.email||'')+'</small><br><code>'+esc(r.user_id||'')+'</code></td><td>'+esc(r.reason||'—')+'<br><small>Expire : '+(r.expires_at?new Date(r.expires_at).toLocaleString('fr-FR'):'—')+'</small></td><td>'+esc(r.message||'')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+esc(r.status||'new')+'</td><td><textarea data-bfl-ban-notes="'+esc(r.id)+'" rows="2">'+esc(r.owner_notes||'')+'</textarea></td><td><select data-bfl-ban-status="'+esc(r.id)+'"><option value="in_review" '+(r.status==='in_review'?'selected':'')+'>En cours</option><option value="approved" '+(r.status==='approved'?'selected':'')+'>Accepter et restaurer</option><option value="rejected" '+(r.status==='rejected'?'selected':'')+'>Refuser</option></select><button type="button" data-bfl-ban-save="'+esc(r.id)+'">Enregistrer</button></td></tr>').join('')+'</tbody></table></div>';host.querySelectorAll('[data-bfl-ban-save]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.bflBanSave,row=rows.find(x=>x.id===id),status=host.querySelector('[data-bfl-ban-status="'+id+'"]')?.value,notes=host.querySelector('[data-bfl-ban-notes="'+id+'"]')?.value||'',feedback=$id('bflBanAppealsFeedback');btn.disabled=true;feedback.textContent='Traitement en cours…';try{if(status==='approved'&&row?.status!=='approved'){if(!confirm('Accepter cette demande et restaurer le compte ainsi que ses données ?'))return;const restored=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:row.archive_id}});if(restored.error)throw restored.error;if(restored.data?.error)throw new Error(restored.data.error);}const updated=await sb.rpc('bfl_owner_set_ban_appeal_status',{p_appeal_id:id,p_status:status,p_notes:notes});if(updated.error)throw updated.error;feedback.textContent=status==='approved'?'Demande acceptée : compte restauré.':'Statut de la demande mis à jour.';await loadBanAppeals();}catch(e){feedback.textContent='Mise à jour impossible : '+(e.message||e);}finally{btn.disabled=false;}});}
+   const refreshBanAppeals=$id('bflRefreshBanAppeals');if(refreshBanAppeals)refreshBanAppeals.onclick=loadBanAppeals;
+   const refreshRecovery=$id('bflRefreshRecoveryRequests');if(refreshRecovery)refreshRecovery.onclick=loadRecoveryRequests;""",
+"load and process Owner ban appeals with restore-before-approval"
+)
+v65_replace(
+"""await Promise.all([loadUsers(),loadLimits(),loadTemporaryAccess(),loadArchives(),loadRecoveryRequests()]);""",
+"""await Promise.all([loadUsers(),loadLimits(),loadTemporaryAccess(),loadArchives(),loadRecoveryRequests(),loadBanAppeals()]);""",
+"load ban appeals when the Owner panel opens"
+)
+
+
+
+v65_replace(
+"""    if(verified?.session){const {error:sessionError}=await sb.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});if(sessionError)throw sessionError;}
+    const {data:sessionCheck,error:sessionReadError}=await sb.auth.getSession();if(sessionReadError)throw sessionReadError;if(!sessionCheck?.session)throw new Error('La vérification est terminée mais la session sécurisée est introuvable. Reconnecte-toi puis réessaie.');""",
+"""    /* verifyOtp already persists the reauthentication session; do not exchange its refresh token again. */
+    const {data:sessionCheck,error:sessionReadError}=await sb.auth.getSession();if(sessionReadError)throw sessionReadError;if(!sessionCheck?.session)throw new Error('La vérification est terminée mais la session sécurisée est introuvable. Reconnecte-toi puis réessaie.');""",
+"reuse the OTP-verified session without exchanging its refresh token a second time"
+)
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
