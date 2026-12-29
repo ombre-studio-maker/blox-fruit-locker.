@@ -2362,6 +2362,46 @@ if 'id="bfl-menu-button-always-visible"' not in s:
         done.append("menu button CSS skipped: closing head tag missing")
 else:
     done.append("top-right always-visible menu button CSS already present")
+
+# Make the Owner quick-action row follow the same role/session refresh as the
+# navigation buttons. This is the authoritative visibility source because it
+# runs after BFL_SYNC_ROLE_CONTEXT updates the signed-in role.
+old="refreshBanAppealBadge();bflRefreshReleaseRequestBadge();}window.BFL_REFRESH_HEADER=refreshHeader;"
+new="refreshBanAppealBadge();bflRefreshReleaseRequestBadge();const releaseMenu=$('bflReleaseStaffMenu');if(releaseMenu)releaseMenu.hidden=!(signed()&&role==='owner');}window.BFL_REFRESH_HEADER=refreshHeader;"
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("synchronize Owner quick-action row visibility with the authenticated header role")
+elif new in s:
+    done.append("Owner quick-action row visibility already synchronized with header role")
+else:
+    done.append("Owner quick-action role sync skipped: header refresh anchor missing")
+
+# Keep the row directly after the navigation bar and before the countdown
+# area, with a centered responsive layout. The hidden attribute still controls
+# role-based access; CSS must never reveal it to non-Owners.
+if 'id="bfl-release-quick-actions-layout"' not in s:
+    layout = """<style id="bfl-release-quick-actions-layout">
+#bflReleaseStaffMenu:not([hidden]){
+ display:flex!important;
+ position:relative!important;
+ order:2;
+ width:100%;
+ box-sizing:border-box;
+ justify-content:center;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:10px auto 12px!important;
+ padding:0 12px!important;
+}
+#bflReleaseStaffMenu[hidden]{display:none!important}
+#bflReleaseStaffMenu button{white-space:normal}
+</style>"""
+    if "</head>" in s:
+        s=s.replace("</head>",layout+"\n</head>",1)
+        done.append("place the four Owner actions in a centered row below navigation and above countdown")
+    else:
+        done.append("Owner quick-action layout skipped: closing head tag missing")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
