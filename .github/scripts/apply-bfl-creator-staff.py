@@ -2449,6 +2449,22 @@ else:
     done.append("header visibility anchor not found for final normalization")
 
 
+# Repair BFL Live rendering and support every social network selected by an Influenceur.
+live_start=s.find("async function bflLiveView(c){")
+live_end=s.find("\nasync function showTab",live_start)
+if live_start>=0 and live_end>live_start:
+    live=s[live_start:live_end]
+    live=live.replace("par les YouTubeurs partenaires.","par les Influenceurs partenaires.")
+    live=live.replace("select('id,user_id,post_type,title,body,url,created_at')","select('id,user_id,post_type,title,body,url,social_networks,created_at')")
+    live=live.replace("const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be')?u.href:null;}catch(e){return null;}};host.innerHTML=posts.map(post=>{const link=safeUrl(post.url),channel=safeUrl(channels.get(post.user_id)||'');return '<details class=\"bfl-social-row\"><summary><strong>'+esc(e.title)+'</strong></summary>","const safeUrl=(value,networks=[])=>{try{const u=new URL(value);if(u.protocol!=='https:')return null;const domains={youtube:['youtube.com','youtu.be'],tiktok:['tiktok.com'],instagram:['instagram.com'],x:['x.com','twitter.com'],facebook:['facebook.com','fb.watch'],twitch:['twitch.tv'],discord:['discord.com','discord.gg'],reddit:['reddit.com']};return networks.some(n=>(domains[n]||[]).some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))?u.href:null;}catch(e){return null;}};host.innerHTML=posts.map(post=>{const networks=Array.isArray(post.social_networks)?post.social_networks:[],link=safeUrl(post.url,networks),channel=safeUrl(channels.get(post.user_id)||'', ['youtube']);return '<details class=\"bfl-social-row\"><summary><strong>'+esc(post.title)+'</strong></summary>")
+    live=live.replace("+'</article>';}).join('');","+'</details>';}).join('');")
+    live=live.replace("+' · '+new Date(post.created_at).toLocaleString('fr-FR')","+' · '+(networks.join(', ')||'Réseau non précisé')+' · '+new Date(post.created_at).toLocaleString('fr-FR')")
+    s=s[:live_start]+live+s[live_end:]
+    done.append("fix BFL Live title rendering and multi-network HTTPS links")
+else:
+    done.append("BFL Live repair skipped: function boundary missing")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
