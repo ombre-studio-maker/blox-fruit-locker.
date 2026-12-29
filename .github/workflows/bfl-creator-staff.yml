@@ -62,17 +62,17 @@ jobs:
           assert "sb.auth.verifyOtp(verification)" not in delete_flow, "Invalid reauthentication OTP verification remains in account deletion"
           assert "expectedUserId" in delete_flow, "Account deletion must verify the reauthenticated account identity"
           
-assert "bflReleaseReviewBadge" in source, "Owner publication request badge is missing"
-assert "bflRefreshReleaseRequestBadge" in source, "Owner publication request counter refresh is missing"
-assert "Programme partenaire YouTubeur" not in source, "Old YouTubeur partner program label remains"
-assert "safePostUrl" in source, "Influenceur network-specific URL validation is missing"
-assert "bflAccountSecurityBlock" in source, "Account actions are not grouped in one section"
-assert "privateStaffVersion?'V7'" in source, "Authorized staff must see V7"
-assert "bflV7CountdownManager(body)" in source, "Clock button must open the named countdown manager"
-assert "bflRenderEventManager(body)" in source, "Scheduled update interface must contain the event manager"
-assert "await bflRenderEventManager(target)" not in source, "Event manager must not remain in Owner Panel"
+          assert "bflReleaseReviewBadge" in source, "Owner publication request badge is missing"
+          assert "bflRefreshReleaseRequestBadge" in source, "Owner publication request counter refresh is missing"
+          assert "Programme partenaire YouTubeur" not in source, "Old YouTubeur partner program label remains"
+          assert "safePostUrl" in source, "Influenceur network-specific URL validation is missing"
+          assert "bflAccountSecurityBlock" in source, "Account actions are not grouped in one section"
+          assert "privateStaffVersion?'V7'" in source, "Authorized staff must see V7"
+          assert "bflV7CountdownManager(body)" in source, "Clock button must open the named countdown manager"
+          assert "bflRenderEventManager(body)" in source, "Scheduled update interface must contain the event manager"
+          assert "await bflRenderEventManager(target)" not in source, "Event manager must not remain in Owner Panel"
 
-print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
+          print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
       - name: Commit and publish
         run: |
