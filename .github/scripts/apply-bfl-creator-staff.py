@@ -2554,13 +2554,26 @@ review_code = """if(publishedHost){if(publishedMissionResult.error)publishedHost
    async function loadOwnerInfluencerSubmissions(){if(!influencerSubmissionsHost)return;influencerSubmissionsHost.textContent='Chargement…';const {data,error}=await sb.from('bfl_creator_mission_submissions').select('id,mission_id,creator_id,video_url,notes,social_networks,status,review_note,submitted_at,mission:bfl_creator_missions(title,reward_title,reward_description)').order('submitted_at',{ascending:false}).limit(100);if(error){influencerSubmissionsHost.textContent='Présentations indisponibles : '+error.message;return;}const rows=data||[];if(!rows.length){influencerSubmissionsHost.textContent='Aucune présentation envoyée pour le moment.';return;}influencerSubmissionsHost.innerHTML=rows.map(row=>'<article class="bfl-social-row"><strong>'+esc(row.mission?.title||'Mission Influenceur')+' · '+({pending:'En attente',approved:'Validée',rejected:'À corriger'}[row.status]||row.status)+'</strong><p>Compte : '+esc(row.creator_id)+' · '+new Date(row.submitted_at).toLocaleString('fr-FR')+'</p><p>Réseaux : '+esc(Array.isArray(row.social_networks)?row.social_networks.join(', '):'Non précisés')+'</p><p>'+esc(row.notes||'Aucun commentaire')+'</p><a href="'+esc(row.video_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir la publication</a><label>Retour à transmettre</label><textarea data-influencer-review-note="'+esc(row.id)+'" maxlength="1000" rows="2">'+esc(row.review_note||'')+'</textarea><div class="bfl-social-actions"><button type="button" data-influencer-review="approved" data-submission-id="'+esc(row.id)+'">Valider</button><button type="button" data-influencer-review="rejected" data-submission-id="'+esc(row.id)+'">Demander une correction</button></div></article>').join('');influencerSubmissionsHost.querySelectorAll('[data-influencer-review]').forEach(button=>button.onclick=async()=>{const id=button.dataset.submissionId,note=influencerSubmissionsHost.querySelector('[data-influencer-review-note="'+id+'"]')?.value.trim()||'';button.disabled=true;const {error:updateError}=await sb.from('bfl_creator_mission_submissions').update({status:button.dataset.influencerReview,review_note:note,reviewed_by:currentSession.user.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(updateError){button.disabled=false;alert('Traitement impossible : '+updateError.message);return;}await loadOwnerInfluencerSubmissions();});}
    staffMissionSection.querySelector('#bflOwnerRefreshInfluencerSubmissions')?.addEventListener('click',loadOwnerInfluencerSubmissions);await loadOwnerInfluencerSubmissions();
 """
-if review_anchor in s:
+if "const influencerSubmissionsHost" not in s and review_anchor in s:
     s=s.replace(review_anchor,review_code,1)
     done.append("wire Owner approve/revision workflow for Influencer presentations")
-elif review_code in s:
+elif "const influencerSubmissionsHost" in s:
     done.append("Owner Influencer presentation review handlers already present")
 else:
     done.append("Owner presentation review handler skipped: published-mission render anchor missing")
+
+# Correct the mission form template to render the same network choices used by its submit handler.
+old_network_form = """<label>Lien de ta vidéo YouTube</label><input type="url" id="bflMissionUrl_'+m.id+'" maxlength="500" placeholder="https://youtu.be/…"><label>Message à l’équipe (facultatif)</label>"""
+new_network_form = """<label>Lien de ta publication</label><input type="url" id="bflMissionUrl_'+m.id+'" maxlength="500" placeholder="https://…"><label>Réseaux sociaux utilisés</label><div class="bfl-v7-network-grid" id="bflMissionNetworks_'+m.id+'"><label><input type="checkbox" value="youtube"> YouTube</label><label><input type="checkbox" value="tiktok"> TikTok</label><label><input type="checkbox" value="instagram"> Instagram</label><label><input type="checkbox" value="x"> X</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="twitch"> Twitch</label><label><input type="checkbox" value="discord"> Discord</label><label><input type="checkbox" value="reddit"> Reddit</label></div><label>Message à l’équipe (facultatif)</label>"""
+if old_network_form in s:
+    s=s.replace(old_network_form,new_network_form,1)
+    done.append("add the visible social-network selector to each mission form")
+elif new_network_form in s:
+    done.append("visible mission network selector already present")
+else:
+    done.append("visible mission network selector skipped: exact label anchor missing")
+s=s.replace('<option value="video">Vidéo YouTube</option>','<option value="video">Vidéo / contenu</option>')
+s=s.replace("Ajoute le lien de ta vidéo YouTube.","Ajoute le lien de ta publication.")
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
