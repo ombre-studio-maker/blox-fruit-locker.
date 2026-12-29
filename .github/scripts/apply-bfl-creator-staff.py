@@ -1970,6 +1970,23 @@ v7_replace("if(which==='owner'){await bflV7CountdownManager(target);await bflV7O
 v7_replace("if(which==='owner')await bflV7CountdownManager(target);","", "remove duplicate countdown editor from Owner Panel")
 v7_replace("Version privée — V6.5","Version privée — V7","rename private release status to V7")
 
+
+# V7: put calendar administration behind the dedicated home toolbar entry.
+event_guard="if(!target||!['owner','admin'].includes(role))return;"
+if event_guard in s:
+    s=s.replace(event_guard,"if(!target||role!=='owner')return;",1)
+event_start=s.find("if(type==='scheduled_update')")
+event_handler=s.find("body.querySelector('#bflReleaseSubmit').onclick=async()=>",event_start)
+if event_start>=0 and event_handler>event_start and "bflRenderEventManager(body)" not in s[event_start:event_handler]:
+    s=s[:event_handler]+"bflRenderEventManager(body);"+s[event_handler:]
+s=s.replace("await bflRenderEventManager(target);","")
+# The clock button now opens the multi-countdown manager; remove the former single-date form.
+countdown_start=s.find("if(type==='countdown'){")
+journal_start=s.find("if(type==='journal')",countdown_start)
+if countdown_start>=0 and journal_start>countdown_start:
+    s=s[:countdown_start]+"if(type==='countdown'){if(currentRole!=='owner'){body.innerHTML='<p>La gestion des comptes à rebours est réservée à l’Owner.</p>';return;}body.innerHTML=notice;bflV7CountdownManager(body).catch(error=>{body.textContent='Gestion des comptes à rebours impossible : '+(error?.message||error);});return;}\n  "+s[journal_start:]
+s=s.replace("await bflV7CountdownManager(target);","")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
