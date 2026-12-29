@@ -2223,6 +2223,7 @@ if history_start>=0 and history_end>history_start:
         done.append("sort version journal chronologically with V6.5 before V6")
 
 # V7 repair: keep the auth role loader and the header/panel role state in sync.
+# Idempotent role synchronization regression repair.
 # The auth script is a separate strict-mode closure; assigning an undeclared
 # role variable throws and aborts role loading. Use an explicit bridge instead.
 old="async function loadRole(){currentRole=null;role=null;currentIsPermanentOwner=false;"
