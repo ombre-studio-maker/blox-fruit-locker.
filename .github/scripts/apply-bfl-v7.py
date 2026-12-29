@@ -115,6 +115,7 @@ once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.stat
 once("</style>","</style>\n<style>.bfl-v7-collapsible{padding:14px!important}.bfl-v7-collapsible>summary{list-style:none}.bfl-v7-collapsible>summary::-webkit-details-marker{display:none}.bfl-v7-network-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;margin:8px 0 14px}.bfl-v7-network-grid label{display:flex!important;align-items:center;gap:7px;padding:8px;border:1px solid #34465d;border-radius:9px}.bfl-v7-network-grid input{width:auto!important}</style>","V7 styling")
 
 # Final V7 account layout, rewards and private staff access.
+# Re-run on the latest main commit so all validated changes are applied after migration commits.
 s=s.replace("youtubeur:'🎬 Panel Influenceur'","influenceur:'🎬 Panel Influenceur'")
 s=s.replace("(released&&role==='testeur')","role==='testeur'")
 s=s.replace("(released&&role==='influenceur')","role==='influenceur'")
