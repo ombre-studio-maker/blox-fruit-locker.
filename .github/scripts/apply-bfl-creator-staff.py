@@ -2097,6 +2097,50 @@ v7_final_replace(
 "start realtime notifications from the authenticated header")
 
 s=s.replace("YOUTUBEUR","INFLUENCEUR")
+
+# V7 access repair: legacy navigation uses role, while the account loader stores
+# the authenticated role in currentRole. Keep both synchronized.
+v7_final_replace(
+"async function loadRole(){currentRole=null;currentIsPermanentOwner=false;",
+"async function loadRole(){currentRole=null;role=null;currentIsPermanentOwner=false;",
+"clear legacy role alias while loading account permissions")
+v7_final_replace(
+"if(!uid){bflRefreshReleaseAccess();return;}const {data,error}=await sb.from('user_roles')",
+"if(!uid){role=null;bflRefreshReleaseAccess();window.BFL_REFRESH_HEADER?.();return;}const {data,error}=await sb.from('user_roles')",
+"clear navigation role when signed out")
+v7_final_replace(
+"currentRole=data?.role||'player';const {data:principalOwner",
+"currentRole=data?.role||'player';role=currentRole;const {data:principalOwner",
+"sync role alias after Supabase role lookup")
+v7_final_replace(
+"if(!target||role!=='owner')return;",
+"if(!target||currentRole!=='owner')return;",
+"use authenticated Owner role for event manager access")
+s=s.replace("if(!target||role!=='owner'||target.querySelector('#bflV7CountdownManager'))return;",
+            "if(!target||currentRole!=='owner'||target.querySelector('#bflV7CountdownManager'))return;")
+
+# The home-screen scheduled-update button opens the event manager directly.
+scheduled_start=s.find("  if(type==='scheduled_update'){")
+journal_start=s.find("  if(type==='journal'){",scheduled_start)
+if scheduled_start>=0 and journal_start>scheduled_start:
+    s=s[:scheduled_start]+"""  if(type==='scheduled_update'){if(currentRole!=='owner'){body.innerHTML='<p>La programmation des événements est réservée à l’Owner.</p>';return;}body.innerHTML=notice+'<p>Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel.</p>';bflRenderEventManager(body).catch(error=>{body.textContent='Gestion des événements impossible : '+(error?.message||error);});return;}
+"""+s[journal_start:]
+else:
+    done.append("home-screen event manager route (source anchor missing)")
+
+# Restore the missing private V6 and V6.5 history entries between V5.5 and V7.
+if "v:'V6',title:'Préparation privée V6'" not in s:
+    marker="  {v:'v5.5'"
+    at=s.find(marker)
+    if at>=0:
+        s=s[:at]+"""  {v:'V6',title:'Préparation privée V6',visibility:'private',notes:['Préparation des espaces et permissions Owner, Admin, Testeur et YouTubeur.','Évolutions des fonctionnalités de compte, de collection, de trades et de builds.','Préparation des outils de gestion, du journal des versions et des tests privés.']},
+  {v:'V6.5',title:'Préparation privée V6.5',visibility:'private',notes:['Organisation du staff en ligne par rôle et accès privés réservés au staff autorisé.','Gestion des demandes Owner, des bannissements, des demandes de débanissement et de la restauration des comptes.','Renforcement des contrôles de compte, des permissions et de la préparation de publication.']},
+"""+s[at:]
+    else:
+        done.append("V6/V6.5 history seed (V5.5 anchor missing)")
+else:
+    done.append("V6/V6.5 history entries already present")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
