@@ -95,3 +95,5 @@ print("Staff panel, Account deletion reauthentication, private version gate and 
 # Rebuild trigger: bind appeal restore action inside its loader.
 
 # Rebuild trigger: approve appeals for accounts already restored from the archive.
+
+# V7 final validation pass: rebuild the private Owner and Influenceur interfaces.
