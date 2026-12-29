@@ -82,6 +82,7 @@ jobs:
           auth_source = source[auth_start:auth_end]
           assert auth_start >= 0 and "async function loadRole(){currentRole=null;currentIsPermanentOwner=false;" in auth_source, "Auth role loader must initialize its local role state safely"
           assert "window.BFL_SYNC_ROLE_CONTEXT?.(currentSession,currentRole,currentTemporaryAccess);" in auth_source, "Auth loader must synchronize role state with header and panels"
+          assert "currentRole=data?.role||'player';role=currentRole;" not in auth_source, "Auth loader must not assign the social module's private role variable"
           assert 'id="bflAccountActions"' in source and "accountActions.append(accountDeleteButton)" in source, "Logout, password change and account deletion must share one action row"
           assert 'id="bflPasswordForm"' in source and 'id="bflSavePassword"' in source, "Password change form must open from its adjacent button"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home schedule button must open calendar manager directly"
