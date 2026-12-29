@@ -128,7 +128,7 @@ once("const area=$id('bflAuthArea');if(!area)return;",
      "const area=$id('bflAuthArea');if(!area)return;let bflV7AccountDetails=null;",
      "declare common account details wrapper")
 once("$id('bflChangePassword').onclick=async()=>",
-     "bflV7AccountDetails=document.createElement('details');bflV7AccountDetails.className='bflCloudSection bfl-v7-collapsible';bflV7AccountDetails.open=true;const accountSummary=document.createElement('summary');accountSummary.textContent='Mon compte';accountSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';bflV7AccountDetails.append(accountSummary);[...area.children].forEach(node=>bflV7AccountDetails.append(node));area.append(bflV7AccountDetails);\\n   $id('bflChangePassword').onclick=async()=>",
+     "bflV7AccountDetails=document.createElement('details');bflV7AccountDetails.className='bflCloudSection bfl-v7-collapsible';bflV7AccountDetails.open=true;const accountSummary=document.createElement('summary');accountSummary.textContent='Mon compte';accountSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';bflV7AccountDetails.append(accountSummary);[...area.children].forEach(node=>bflV7AccountDetails.append(node));area.append(bflV7AccountDetails);\n   $id('bflChangePassword').onclick=async()=>",
      "group account identity password and cloud save")
 once("area.append(accountProfileBlock);",
      "const profileDetails=document.createElement('details');profileDetails.className='bflCloudSection bfl-v7-collapsible';const profileSummary=document.createElement('summary');profileSummary.textContent='Profil joueur et fonctionnalités';profileSummary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';profileDetails.append(profileSummary,accountProfileBlock);area.append(profileDetails);",
@@ -173,9 +173,9 @@ rewards = r'''
   catalog.append(wrapper);
  }
 '''
-once("async function openPanel(which){", rewards+"\\n async function openPanel(which){", "add Owner tester rewards and shared catalog panels")
+once("async function openPanel(which){", rewards+"\n async function openPanel(which){", "add Owner tester rewards and shared catalog panels")
 once("   if(which==='owner')await bflV7CountdownManager(target);",
-     "   if(which==='owner'){await bflV7CountdownManager(target);await bflV7OwnerRewards(target);}\\n   if(which==='tester')await bflV7TesterRewards(target);",
+     "   if(which==='owner'){await bflV7CountdownManager(target);await bflV7OwnerRewards(target);}\n   if(which==='tester')await bflV7TesterRewards(target);",
      "wire Owner and Tester rewards")
 once("if(catalog){catalog.hidden=false;if(typeof window.BFL_RENDER_CATALOG==='function')await window.BFL_RENDER_CATALOG();}",
      "if(catalog){catalog.hidden=false;if(typeof window.BFL_RENDER_CATALOG==='function')await window.BFL_RENDER_CATALOG();bflV7WrapCatalog(catalog);}",
@@ -187,7 +187,7 @@ s=s.replace("V6.5 — VERSION PRIVÉE","Version privée — V6.5")
 s=s.replace("Profil joueur et confidentialité","Profil joueur et fonctionnalités")
 # For signed-out accounts, wrap the login card in the same first category.
 once("  const accountProfileBlock=document.createElement('section');",
-     "  if(!currentSession&&area.firstElementChild&&!area.querySelector(':scope > details[data-bfl-account]')){const d=document.createElement('details');d.dataset.bflAccount='1';d.className='bflCloudSection bfl-v7-collapsible';const h=document.createElement('summary');h.textContent='Mon compte';h.style.cursor='pointer';d.append(h);area.insertBefore(d,area.firstElementChild);d.append(area.children[1]);}\\n  const accountProfileBlock=document.createElement('section');",
+     "  if(!currentSession&&area.firstElementChild&&!area.querySelector(':scope > details[data-bfl-account]')){const d=document.createElement('details');d.dataset.bflAccount='1';d.className='bflCloudSection bfl-v7-collapsible';const h=document.createElement('summary');h.textContent='Mon compte';h.style.cursor='pointer';d.append(h);area.insertBefore(d,area.firstElementChild);d.append(area.children[1]);}\n  const accountProfileBlock=document.createElement('section');",
      "wrap signed-out login under Mon compte")
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
