@@ -1811,6 +1811,30 @@ v65_replace(
 "make Ban immediately archive and restrict the selected account"
 )
 
+
+# V6.5 — Owner home notification for pending ban appeals.
+v65_replace(
+'''<button id="bflNavOwner" type="button" hidden>👑 Owner Panel</button>''',
+'''<button id="bflNavOwner" type="button" hidden>👑 Owner Panel <span id="bflBanAppealBadge" hidden style="display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:999px;background:#d92d45;color:#fff;font-size:11px;font-weight:800;line-height:19px;vertical-align:middle" aria-label="demandes de débanissement en attente">0</span></button>''',
+"add a pending ban appeal badge to the Owner home button"
+)
+v65_replace(
+'''function refreshHeader(){if(!$('bflHeaderActions'))return;''',
+'''async function refreshBanAppealBadge(){const badge=$('bflBanAppealBadge');if(!badge)return;if(role!=='owner'||!signed()){badge.hidden=true;badge.textContent='';return;}const {data,error}=await sb.rpc('bfl_owner_list_ban_appeals');if(error){badge.hidden=true;badge.textContent='';return;}const count=(Array.isArray(data)?data:[]).filter(row=>['new','in_review'].includes(String(row.status||'').toLowerCase())).length;badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;}
+ function refreshHeader(){if(!$('bflHeaderActions'))return;''',
+"count pending ban appeals for the authenticated Owner"
+)
+v65_replace(
+'''renderStaffPresence();refreshUnreadNotifications();}window.BFL_REFRESH_HEADER=refreshHeader;''',
+'''renderStaffPresence();refreshUnreadNotifications();refreshBanAppealBadge();}window.BFL_REFRESH_HEADER=refreshHeader;''',
+"refresh the Owner appeal badge with the signed-in header"
+)
+v65_replace(
+'''setInterval(()=>{const box=$('bflStaffOnlineList');if(box&&!box.hidden&&signed()){ensureStaffPresenceChannel();loadStaffDirectory();}},30000);''',
+'''setInterval(()=>{const box=$('bflStaffOnlineList');if(box&&!box.hidden&&signed()){ensureStaffPresenceChannel();loadStaffDirectory();}if(role==='owner')refreshBanAppealBadge();},30000);''',
+"refresh the Owner appeal badge automatically every 30 seconds"
+)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
