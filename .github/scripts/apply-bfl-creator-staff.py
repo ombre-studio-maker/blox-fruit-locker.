@@ -1640,11 +1640,14 @@ old_delete = """  else accountDeleteButton.onclick=async()=>{
     const {error:reauthError}=await sb.auth.reauthenticate();
     if(reauthError)throw reauthError;
     accountDeleteStatus.textContent='Un code de vérification vient de t’être envoyé. Consulte ta messagerie.';
-    const token=prompt('Saisis le code de vérification reçu par e-mail ou téléphone pour confirmer ton identité :');
+    const token=prompt('Saisis le code de vérification à 8 chiffres reçu par e-mail ou téléphone. Ce n’est pas ton mot de passe :');
     if(!token||!token.trim()){accountDeleteStatus.textContent='Vérification annulée. Ton compte n’a pas été supprimé.';accountDeleteButton.disabled=false;return;}
+    if(!/^\\d{8}$/.test(token.trim()))throw new Error('Le code de vérification doit contenir exactement 8 chiffres. Ce n’est pas ton mot de passe.');
     const verification=email?{email,token:token.trim(),type:'reauthentication'}:{phone,token:token.trim(),type:'reauthentication'};
-    const {error:verifyError}=await sb.auth.verifyOtp(verification);
+    const {data:verified,error:verifyError}=await sb.auth.verifyOtp(verification);
     if(verifyError)throw verifyError;
+    /* verifyOtp already persists the reauthentication session; do not exchange its refresh token again. */
+    const {data:sessionCheck,error:sessionReadError}=await sb.auth.getSession();if(sessionReadError)throw sessionReadError;if(!sessionCheck?.session)throw new Error('La vérification est terminée mais la session sécurisée est introuvable. Reconnecte-toi puis réessaie.');
     accountDeleteStatus.textContent='Identité vérifiée. Suppression sécurisée en cours…';
     const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});
     if(error){
