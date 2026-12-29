@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/bfl-creator-staff.yml
       - .github/scripts/apply-bfl-creator-staff.py
+      - index.html
   workflow_dispatch:
 permissions:
   contents: write
