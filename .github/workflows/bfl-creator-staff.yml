@@ -70,3 +70,5 @@ jobs:
 # Rebuild trigger: Owner appeal handler scope fix.
 
 # Rebuild trigger: keep appeal restore handler in Owner loader scope.
+
+# Rebuild trigger: insert appeal restore inside loader.
