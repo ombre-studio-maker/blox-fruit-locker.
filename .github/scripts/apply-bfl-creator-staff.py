@@ -2048,6 +2048,25 @@ v7_final_replace(
 s=s.replace(".from('bfl_countdowns').select('id,title,description,target_at').order('target_at').limit(100)",".from('bfl_countdowns').select('id,title,description,target_at').eq('is_public',true).order('target_at').limit(100)")
 
 
+
+# Keep the V7 history entry private until the Owner approves the journal request.
+if "v:'V7',title:'Préparation privée V7'" not in s:
+    marker="  {v:'V6.5',title:'Préparation privée V6.5'"
+    at=s.find(marker)
+    if at>=0:
+        s=s[:at]+"  {v:'V7',title:'Préparation privée V7',visibility:'private',notes:['Refonte des espaces Influenceur et Testeur.','Calendrier multi-événements et comptes à rebours nommés.','Notifications de publications, événements et mises à jour.','Gestion des demandes de publication réservée à l’Owner.','Regroupement des actions du compte et corrections de sécurité.']},\n"+s[at:]
+# Hide private release history from public viewers; staff can review it.
+v7_final_replace(
+"entries.forEach(entry=>{const box=document.createElement('section');box.className='bflVersionFolder';",
+"entries.filter(entry=>entry.visibility!=='private'||(typeof hasPanelAccess==='function'&&(hasPanelAccess('owner')||hasPanelAccess('admin')||hasPanelAccess('testeur')||hasPanelAccess('influenceur')))).forEach(entry=>{const box=document.createElement('section');box.className='bflVersionFolder';",
+"hide private V7 history from public viewers")
+# When the Owner submits the journal for approval, the entries become public only
+# as part of the approval RPC, never when the draft is created.
+v7_final_replace(
+"p_payload:{version_journal:entries,site_version:entries[0]?.v||null}",
+"p_payload:{version_journal:entries.map(entry=>({...entry,visibility:'public'})),site_version:entries[0]?.v||null}",
+"publish journal visibility only after Owner approval")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
