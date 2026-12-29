@@ -51,9 +51,16 @@ jobs:
               assert marker in source, f"Missing V6 feature marker: {marker}"
           assert source.count('<button id="bflNavAssistant" type="button">🤖 Assistant</button>') == 1, "Duplicate Assistant navigation"
           assert source.count('<button data-tab="events">📅 Événements</button>') == 1, "Duplicate Events tab"
-          for marker in ["bflCountdownCollapseToggle", "bflAccountSync", "Mon compte", "Sécurité du compte", "Sauvegarde cloud", "canSeePrivateVersions", "V6.5 — VERSION PRIVÉE", "publicVersion=settings.v6_public_enabled===true?", "if(scope==='owner')q=q.eq('owner_decision','pending')"]:
+          for marker in ["bflCountdownCollapseToggle", "bflAccountSync", "Mon compte", "Sécurité du compte", "Sauvegarde cloud", "canSeePrivateVersions", "privateStaffVersion", "publicVersion=settings.v6_public_enabled===true?", "if(scope==='owner')q=q.eq('owner_decision','pending')"]:
               assert marker in source, f"Missing V6.5 Account/version feature: {marker}"
-          print("Staff panel, Account, version gate and header smoke checks passed")
+          delete_start = source.find("  else accountDeleteButton.onclick=async()=>", source.find('id="bflAccountDelete"'))
+          delete_end = source.find("  const accountVersionBlock", delete_start)
+          delete_flow = source[delete_start:delete_end]
+          assert delete_start >= 0 and delete_end > delete_start, "Account deletion flow is missing"
+          assert "sb.auth.signInWithPassword(credentials)" in delete_flow, "Account deletion must reauthenticate with the current password"
+          assert "sb.auth.verifyOtp(verification)" not in delete_flow, "Invalid reauthentication OTP verification remains in account deletion"
+          assert "expectedUserId" in delete_flow, "Account deletion must verify the reauthenticated account identity"
+          print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
       - name: Commit and publish
         run: |
