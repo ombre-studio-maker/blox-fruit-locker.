@@ -87,6 +87,12 @@ jobs:
           assert 'id="bflPasswordForm"' in source and 'id="bflSavePassword"' in source, "Password change form must open from its adjacent button"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home schedule button must open calendar manager directly"
           assert "await bflRenderEventManager(target)" not in source, "Event manager must not remain in Owner Panel"
+          quick_action_labels = ["Gérer le compte à rebours", "Gérer le journal des versions", "Programmer une mise à jour", "Demandes de publication"]
+          for label in quick_action_labels:
+              assert label in source, f"Missing Owner home quick-action: {label}"
+          assert "window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;" in source, "Owner quick-action visibility bridge is missing"
+          assert "bar.insertAdjacentElement('afterend',staffMenu);window.BFL_REFRESH_RELEASE_ACCESS?.();" in source, "Owner quick-action row must refresh after it is inserted into the header"
+          assert "staffMenu.querySelectorAll('[data-release-open]')" in source, "Owner quick-action buttons must be wired to their release manager actions"
 
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
