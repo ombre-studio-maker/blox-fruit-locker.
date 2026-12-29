@@ -2084,6 +2084,18 @@ if "merged.set('V7'" not in s:
 # Catch legacy title-case and CSS/identifier spellings without leaving old UI labels.
 s=s.replace("Youtubeur","Influenceur").replace("youtubeur","influenceur")
 
+
+# Subscribe to the authenticated user's notification rows so the existing bell
+# and Owner publication counter update immediately when a notification arrives.
+v7_final_replace(
+"async function refreshUnreadNotifications(){const badge=$('bflUnreadCount');",
+"let bflNotificationsChannel=null,bflNotificationsUserId=null;function bflWatchNotifications(){const id=signed()?uid():null;if(!id){if(bflNotificationsChannel){sb.removeChannel(bflNotificationsChannel);bflNotificationsChannel=null;bflNotificationsUserId=null;}return;}if(bflNotificationsChannel&&bflNotificationsUserId===id)return;if(bflNotificationsChannel)sb.removeChannel(bflNotificationsChannel);bflNotificationsUserId=id;bflNotificationsChannel=sb.channel('bfl-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'bfl_notifications',filter:'user_id=eq.'+id},()=>{refreshUnreadNotifications();bflRefreshReleaseRequestBadge();}).subscribe();} async function refreshUnreadNotifications(){const badge=$('bflUnreadCount');",
+"realtime notification subscription")
+v7_final_replace(
+"renderStaffPresence();refreshUnreadNotifications();refreshBanAppealBadge();bflRefreshReleaseRequestBadge();}",
+"renderStaffPresence();bflWatchNotifications();refreshUnreadNotifications();refreshBanAppealBadge();bflRefreshReleaseRequestBadge();}",
+"start realtime notifications from the authenticated header")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
