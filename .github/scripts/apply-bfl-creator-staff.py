@@ -2144,6 +2144,64 @@ else:
 # Let BFFR receive the normal same-site referrer for its Hellfire artwork;
 # the no-referrer policy was causing the image request to fall back to a blank card.
 s=s.replace(""" ${name==='Gas'&&skin.name==='Hellfire'?'referrerpolicy="no-referrer"':''}""", "")
+
+# V7 repair pass: keep the permanent Owner recognized even if user_roles has
+# no readable row, and keep the three account actions together in one row.
+role_old="if(error){console.warn('[Blox Fruits Locker] Lecture du rang impossible :',error);return;}currentRole=data?.role||'player';role=currentRole;const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');currentIsPermanentOwner=!principalError&&principalOwner===true;"
+role_new="if(error)console.warn('[Blox Fruits Locker] Lecture du rang impossible :',error);currentRole=data?.role||'player';role=currentRole;const {data:principalOwner,error:principalError}=await sb.rpc('bfl_is_permanent_owner');currentIsPermanentOwner=!principalError&&principalOwner===true;if(currentIsPermanentOwner){currentRole='owner';role='owner';}"
+if role_new not in s and role_old in s:
+    s=s.replace(role_old,role_new,1)
+    done.append("recover permanent Owner rank even when role row read fails")
+elif role_new in s:
+    done.append("permanent Owner rank fallback already applied")
+else:
+    done.append("permanent Owner rank fallback skipped: role loader anchor missing")
+
+account_old='<button id="bflLogout" class="danger">Se déconnecter</button><hr><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflChangePassword">Mettre à jour le mot de passe</button><div class="bflCloudStatus" id="bflPasswordFeedback" aria-live="polite"></div>'
+account_new='<div id="bflAccountActions" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch"><button id="bflLogout" class="danger" type="button">Se déconnecter</button><button id="bflChangePassword" type="button">Modifier le mot de passe</button></div><div id="bflPasswordForm" hidden><label for="bflNewPassword">Nouveau mot de passe</label><input id="bflNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button id="bflSavePassword" type="button">Enregistrer le nouveau mot de passe</button><div class="bflCloudStatus" id="bflPasswordFeedback" aria-live="polite"></div></div>'
+if account_new not in s and account_old in s:
+    s=s.replace(account_old,account_new,1)
+    done.append("place logout and password controls in shared three-button row")
+elif account_new in s:
+    done.append("account action row already applied")
+else:
+    done.append("account action row skipped: account markup anchor missing")
+
+password_old="$id('bflChangePassword').onclick=async()=>{const password=$id('bflNewPassword').value,feedback=$id('bflPasswordFeedback');if(password.length<6){feedback.textContent='Le nouveau mot de passe doit contenir au moins 6 caractères.';return;}const {error}=await sb.auth.updateUser({password});feedback.textContent=error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.';if(!error)$id('bflNewPassword').value='';};"
+password_new="$id('bflChangePassword').onclick=()=>{$id('bflPasswordForm').hidden=false;$id('bflNewPassword').focus();};$id('bflSavePassword').onclick=async()=>{const password=$id('bflNewPassword').value,feedback=$id('bflPasswordFeedback');if(password.length<6){feedback.textContent='Le nouveau mot de passe doit contenir au moins 6 caractères.';return;}const {error}=await sb.auth.updateUser({password});feedback.textContent=error?'Modification du mot de passe impossible : '+error.message:'Mot de passe mis à jour.';if(!error){$id('bflNewPassword').value='';$id('bflPasswordForm').hidden=true;}};"
+if password_new not in s and password_old in s:
+    s=s.replace(password_old,password_new,1)
+    done.append("open password form from adjacent account button")
+elif password_new in s:
+    done.append("password form toggle already applied")
+else:
+    done.append("password form toggle skipped: password handler anchor missing")
+
+move_old="const accountDeleteButton=$id('bflAccountDelete'),accountDeleteStatus=$id('bflAccountDeleteStatus');"
+move_new=move_old+"const accountActions=$id('bflAccountActions');if(accountActions)accountActions.append(accountDeleteButton);"
+if move_new not in s and move_old in s:
+    s=s.replace(move_old,move_new,1)
+    done.append("move account deletion button into shared action row")
+elif move_new in s:
+    done.append("account deletion button already in shared action row")
+else:
+    done.append("account deletion button move skipped: handler anchor missing")
+
+# Route the home-screen schedule button directly to the Owner calendar editor.
+schedule_start=s.find("if(type==='scheduled_update'){")
+schedule_marker="window.BFL_OPEN_RELEASE_MANAGER=bflOpenReleaseManager;"
+schedule_marker_pos=s.find(schedule_marker,schedule_start)
+schedule_end=s.rfind("\n }",schedule_start,schedule_marker_pos) if schedule_start>=0 and schedule_marker_pos>schedule_start else -1
+if schedule_start>=0 and schedule_end>schedule_start:
+    schedule_new="if(type==='scheduled_update'){if(currentRole!=='owner'){body.innerHTML='<p>La programmation des événements est réservée à l’Owner.</p>';return;}body.innerHTML=notice+'<p>Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel.</p>';bflRenderEventManager(body).catch(error=>{body.textContent='Gestion des événements impossible : '+(error?.message||error);});return;}"
+    if "Programme et gère ici jusqu’à 30 événements." not in s[schedule_start:schedule_end]:
+        s=s[:schedule_start]+schedule_new+s[schedule_end:]
+        done.append("open calendar manager directly from home schedule button")
+    else:
+        done.append("direct home calendar route already applied")
+else:
+    done.append("direct home calendar route skipped: release manager boundary missing")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
