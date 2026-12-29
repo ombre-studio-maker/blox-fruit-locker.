@@ -2426,6 +2426,29 @@ else:
     done.append("Hellfire deletion protection skipped: shared catalog delete anchor missing")
 
 
+# Final regression guard: the four Owner home actions must use the exported
+# release-manager callback and the same authoritative Owner state as the header.
+old_quick = "function bflEnsureReleaseQuickActions(){let menu=$id('bflReleaseStaffMenu');const bar=$id('bflHeaderActions');let created=false;if(!menu&&bar){menu=document.createElement('div');menu.id='bflReleaseStaffMenu';menu.innerHTML='<button type=\"button\" data-release-open=\"countdown\">🕒 Gérer le compte à rebours</button><button type=\"button\" data-release-open=\"journal\">📁 Gérer le journal des versions</button><button type=\"button\" data-release-open=\"scheduled_update\">📅 Programmer une mise à jour</button><button type=\"button\" data-release-open=\"review\">📋 Demandes de publication</button>';bar.insertAdjacentElement('afterend',menu);created=true;}if(menu&&created)menu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>bflOpenReleaseManager(button.dataset.releaseOpen)));return menu;}function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentIsPermanentOwner===true);const menu=bflEnsureReleaseQuickActions();if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}"
+new_quick = "function bflEnsureReleaseQuickActions(){let menu=$id('bflReleaseStaffMenu');const bar=$id('bflHeaderActions');let created=false;if(!menu&&bar){menu=document.createElement('div');menu.id='bflReleaseStaffMenu';menu.innerHTML='<button type=\"button\" data-release-open=\"countdown\">🕒 Gérer le compte à rebours</button><button type=\"button\" data-release-open=\"journal\">📁 Gérer le journal des versions</button><button type=\"button\" data-release-open=\"scheduled_update\">📅 Programmer une mise à jour</button><button type=\"button\" data-release-open=\"review\">📋 Demandes de publication</button>';bar.insertAdjacentElement('afterend',menu);created=true;}if(menu&&created)menu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>window.BFL_OPEN_RELEASE_MANAGER?.(button.dataset.releaseOpen)));return menu;}function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentIsPermanentOwner===true);window.BFL_OWNER_ACCESS=staff;const menu=bflEnsureReleaseQuickActions();if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}"
+if old_quick in s:
+    s=s.replace(old_quick,new_quick,1)
+    done.append("finalize Owner quick-action callback and access bridge")
+elif new_quick in s:
+    done.append("Owner quick-action callback/access bridge already finalized")
+else:
+    done.append("quick-action exact source variant not found for final normalization")
+
+old_header = "const releaseMenu=$('bflReleaseStaffMenu');if(releaseMenu)releaseMenu.hidden=!(signed()&&role==='owner');"
+new_header = "const releaseMenu=$('bflReleaseStaffMenu');if(releaseMenu)releaseMenu.hidden=!(signed()&&(role==='owner'||window.BFL_OWNER_ACCESS===true));"
+if old_header in s:
+    s=s.replace(old_header,new_header,1)
+    done.append("use authoritative Owner access in header visibility")
+elif new_header in s:
+    done.append("header Owner access already authoritative")
+else:
+    done.append("header visibility anchor not found for final normalization")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
