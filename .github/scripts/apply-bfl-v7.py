@@ -2,116 +2,119 @@ from pathlib import Path
 import re
 p=Path("index.html")
 s=p.read_text(encoding="utf-8")
-changes=[]
-
-def replace_once(old,new,label):
+def once(old,new,label):
  global s
- if new in s:
-  changes.append(label+": already present")
- elif old in s:
-  s=s.replace(old,new,1);changes.append(label+": applied")
- else:
-  raise SystemExit("Required source pattern missing: "+label)
+ if new in s:return
+ if old not in s:raise SystemExit("Missing pattern: "+label)
+ s=s.replace(old,new,1)
+ print("APPLIED",label)
 
-# Complete the database-backed role migration while preserving historical YouTubeur wording in programme names.
-s=s.replace("'youtubeur'","'influenceur'")
-s=s.replace("youtubeur:'Youtubeur'","influenceur:'Influenceur'")
-s=s.replace("youtubeur:'YouTubeur'","influenceur:'Influenceur'")
-s=s.replace("which==='youtubeur'","which==='influenceur'")
-s=s.replace("which==='influenceur'?'bflYouTubeurArea'","which==='influenceur'?'bflYouTubeurArea'")
-s=s.replace("openPanel('youtubeur')","openPanel('influenceur')")
-s=s.replace("bflRenderStaffMissions('youtubeur'","bflRenderStaffMissions('influenceur'")
-s=s.replace("Panel YouTubeur","Panel Influenceur")
-s=s.replace("Chargement du panel YouTubeur","Chargement du panel Influenceur")
-s=s.replace("role==='youtubeur'","role==='influenceur'")
-s=s.replace("['admin','owner','testeur','youtubeur']","['admin','owner','testeur','influenceur']")
-s=s.replace("youtubeur:'YouTubeur'","influenceur:'Influenceur'")
-# Role mission target is now Influenceur; the programme partner categories retain their existing requested names.
-s=s.replace("Cet espace est réservé aux YouTubeurs et à l’équipe autorisée.","Cet espace est réservé aux Influenceurs et à l’équipe autorisée.")
+# Complete the new role throughout app authorization, missions, presence, labels and panel routing.
+s=s.replace("'youtubeur'","'influenceur'").replace('"youtubeur"','"influenceur"')
+s=s.replace("youtubeur:'Youtubeur'","influenceur:'Influenceur'").replace("youtubeur:'YouTubeur'","influenceur:'Influenceur'")
+s=s.replace("YOUTUBEUR","INFLUENCEUR").replace("Panel YouTubeur","Panel Influenceur").replace("panel YouTubeur","panel Influenceur")
+s=s.replace("YouTubeurs','","Influenceurs','")
+s=s.replace("Rôle YouTubeur","Rôle Influenceur").replace("role YouTubeur","role Influenceur")
+s=s.replace("Espace YouTubeur","Espace Influenceur")
+# Keep the requested partner-program section labels mentioning YouTubeur as programme branding.
+s=s.replace("Programme partenaire Influenceur","Programme partenaire YouTubeur")
+s=s.replace("Missions Influenceur</h3>","Missions YouTubeur</h3>")
+s=s.replace("Missions Testeur et Influenceur","Missions Testeur et Influenceur")
+# Rename visible nav label without changing stable DOM ids.
+s=re.sub(r'(<button[^>]*id="bflNavYouTubeur"[^>]*>)[^<]*(</button>)',r'\1🎬 Panel Influenceur\2',s,flags=re.I)
 
-# The calendar manager previously filtered events using ban-appeal statuses, hiding every real event.
-replace_once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));host.innerHTML=rows.length?rows.map(e=>",
-             "const rows=data||[];host.innerHTML=rows.length?rows.map(e=>",
-             "restore all calendar events in Owner calendar manager")
+# Fix calendar list: it was filtering bfl_events with ban-appeal status names.
+once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));host.innerHTML=rows.length?rows.map(e=>",
+     "const rows=data||[];host.innerHTML=rows.length?rows.map(e=>",
+     "calendar list shows real events")
 
-# Add multi-select social network choices and persist them in the existing creator publication record.
-replace_once("<label>Lien YouTube (obligatoire pour une vidéo)</label><input id=\"bflCreatorPostUrl\" type=\"url\" maxlength=\"500\" placeholder=\"https://youtu.be/…\"><button class=\"primary\" id=\"bflCreatorPublish\">Publier</button>",
-             "<label>Lien de la publication (obligatoire pour une vidéo)</label><input id=\"bflCreatorPostUrl\" type=\"url\" maxlength=\"500\" placeholder=\"https://…\"><label>Réseaux sociaux (sélection multiple)</label><div id=\"bflCreatorNetworks\" class=\"bfl-v7-network-grid\"><label><input type=\"checkbox\" value=\"youtube\"> YouTube</label><label><input type=\"checkbox\" value=\"tiktok\"> TikTok</label><label><input type=\"checkbox\" value=\"instagram\"> Instagram</label><label><input type=\"checkbox\" value=\"x\"> X</label><label><input type=\"checkbox\" value=\"facebook\"> Facebook</label><label><input type=\"checkbox\" value=\"twitch\"> Twitch</label><label><input type=\"checkbox\" value=\"discord\"> Discord</label><label><input type=\"checkbox\" value=\"reddit\"> Reddit</label></div><button class=\"primary\" id=\"bflCreatorPublish\">Publier</button>",
-             "add multi-select social network choices")
-replace_once("const {error}=await sb.from('bfl_creator_posts').insert({user_id:userId,post_type,title,body,url,status:statusValue});",
-             "const social_networks=[...$('bflCreatorNetworks').querySelectorAll('input:checked')].map(x=>x.value);const {error}=await sb.from('bfl_creator_posts').insert({user_id:userId,post_type,title,body,url,status:statusValue,social_networks});",
-             "save selected social networks with creator publication")
-replace_once("postLabels[post.post_type]+' · '+(post.status==='published'?'Publié':post.status==='pending'?'En attente':'Refusé')+' · '+new Date(post.created_at).toLocaleString('fr-FR')",
-             "postLabels[post.post_type]+' · '+(post.status==='published'?'Publié':post.status==='pending'?'En attente':'Refusé')+' · '+(Array.isArray(post.social_networks)?post.social_networks.join(', '):'')+' · '+new Date(post.created_at).toLocaleString('fr-FR')",
-             "show selected networks on creator posts")
+# Creator publications: allow several social networks and save the selected set.
+once('<label>Lien YouTube (obligatoire pour une vidéo)</label><input id="bflCreatorPostUrl" type="url" maxlength="500" placeholder="https://youtu.be/…">',
+     '<label>Lien de la publication (obligatoire pour une vidéo)</label><input id="bflCreatorPostUrl" type="url" maxlength="500" placeholder="https://…"><label>Réseaux sociaux (sélection multiple)</label><div id="bflCreatorNetworks" class="bfl-v7-network-grid"><label><input type="checkbox" value="youtube"> YouTube</label><label><input type="checkbox" value="tiktok"> TikTok</label><label><input type="checkbox" value="instagram"> Instagram</label><label><input type="checkbox" value="x"> X</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="twitch"> Twitch</label><label><input type="checkbox" value="discord"> Discord</label><label><input type="checkbox" value="reddit"> Reddit</label></div>',
+     "multi-network publication selector")
+once("const {error}=await sb.from('bfl_creator_posts').insert({user_id:userId,post_type,title,body,url,status:statusValue});",
+     "const social_networks=[...$('bflCreatorNetworks').querySelectorAll('input:checked')].map(x=>x.value);const {error}=await sb.from('bfl_creator_posts').insert({user_id:userId,post_type,title,body,url,status:statusValue,social_networks});",
+     "save multi-network publication")
+s=s.replace("select('id,post_type,title,body,url,status,created_at')","select('id,post_type,title,body,url,status,social_networks,created_at')")
+s=s.replace("postLabels[post.post_type]+' · '+(post.status==='published'?'Publié':post.status==='pending'?'En attente':'Refusé')+' · '+new Date(post.created_at).toLocaleString('fr-FR')",
+"postLabels[post.post_type]+' · '+(post.status==='published'?'Publié':post.status==='pending'?'En attente':'Refusé')+' · '+(Array.isArray(post.social_networks)?post.social_networks.join(', '):'')+' · '+new Date(post.created_at).toLocaleString('fr-FR')")
 
-# Add a larger achievement set and turn the achievements view into a collapsible panel.
-replace_once("{name:'Architecte',desc:'Enregistre 3 builds sur cet appareil.',value:builds,target:3}];",
-             "{name:'Architecte',desc:'Enregistre 3 builds sur cet appareil.',value:builds,target:3},{name:'Collection complète',desc:'Suis 100 éléments dans ta collection.',value:total,target:100},{name:'Passion fruits',desc:'Suis 50 fruits.',value:fruitCount,target:50},{name:'Spécialiste des skins',desc:'Suis 25 skins.',value:skinCount,target:25},{name:'Équipementier',desc:'Suis 25 équipements.',value:equipment,target:25},{name:'Créateur de builds',desc:'Enregistre 10 builds.',value:builds,target:10}];",
-             "add more achievements")
-replace_once("c.innerHTML='<h3>🎖️ Mes succès</h3><div class=\"bfl-social-grid\">'+achievements.map",
-             "c.innerHTML='<details class=\"bfl-owner-block\" open><summary style=\"cursor:pointer;font-weight:800\">🎖️ Mes succès</summary><div class=\"bfl-social-grid\">'+achievements.map",
-             "make achievements collapsible")
-replace_once("+'</div>';}\nasync function blocksView",
-             "+'</div></details>';}\nasync function blocksView",
-             "close achievements collapsible")
+# Expand achievements while retaining the existing progress calculation and unlock behavior.
+once("{name:'Architecte',desc:'Enregistre 3 builds sur cet appareil.',value:builds,target:3}];",
+"{name:'Architecte',desc:'Enregistre 3 builds sur cet appareil.',value:builds,target:3},{name:'Collection complète',desc:'Suis 100 éléments dans ta collection.',value:total,target:100},{name:'Passion fruits',desc:'Suis 50 fruits.',value:fruitCount,target:50},{name:'Spécialiste des skins',desc:'Suis 25 skins.',value:skinCount,target:25},{name:'Équipementier',desc:'Suis 25 équipements.',value:equipment,target:25},{name:'Créateur de builds',desc:'Enregistre 10 builds.',value:builds,target:10}];",
+"additional achievements")
+once("c.innerHTML='<h3>🎖️ Mes succès</h3><p>",
+"c.innerHTML='<details class=\"bfl-owner-block\" open><summary style=\"cursor:pointer;font-weight:800\">🎖️ Mes succès</summary><h3>🎖️ Mes succès</h3><p>",
+"collapsible achievements start")
+once("}).join('')+'</div>';\n}\nfunction bflAssistantView",
+"}).join('')+'</div></details>';\n}\nfunction bflAssistantView",
+"collapsible achievements end")
 
-# Add the Owner's named countdown manager and reusable role-panel collapsing.
-helper=r'''
- function bflV7CollapseBlocks(target,openFirst=false){
-  if(!target)return;
-  [...target.querySelectorAll(':scope > .bfl-owner-block')].forEach((block,index)=>{
-   if(block.closest('details'))return;
-   const heading=block.querySelector(':scope > h4,:scope > h3');
-   if(!heading)return;
+# Independent collapsibles for every Creator/Influenceur section.
+const_helper=r"""
+ function bflV7MakeSectionsCollapsible(host,openFirst=false){
+  if(!host)return;
+  [...host.children].forEach((node,index)=>{
+   if(node.tagName==='DETAILS'||node.dataset.v7Collapsible==='1')return;
+   const heading=node.querySelector(':scope > h4,:scope > h3');
+   if(!heading&&node.tagName!=='SECTION')return;
+   const label=heading?.textContent?.trim()||'Section';
+   if(heading)heading.remove();
    const details=document.createElement('details');details.className='bfl-owner-block bfl-v7-collapsible';details.open=openFirst&&index===0;
-   const summary=document.createElement('summary');summary.textContent=heading.textContent;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';
-   heading.remove();details.append(summary,...block.childNodes);block.replaceWith(details);
+   const summary=document.createElement('summary');summary.textContent=label;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';
+   details.append(summary,...node.childNodes);node.replaceWith(details);
   });
  }
+ function bflV7MakeNamedPanels(host){
+  if(!host)return;
+  const labels=['Mon profil partenaire','Mes missions','Mes récompenses','Historique de mes présentations','Mes publications','Missions YouTubeur'];
+  host.querySelectorAll('.bfl-owner-block').forEach(node=>{
+   if(node.closest('details'))return;
+   const h=node.querySelector(':scope > h4,:scope > h3');if(!h)return;
+   const d=document.createElement('details');d.className='bfl-owner-block bfl-v7-collapsible';
+   const summary=document.createElement('summary');summary.textContent=h.textContent;summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';h.remove();
+   d.append(summary,...node.childNodes);node.replaceWith(d);
+  });
+  labels.forEach(label=>{const node=[...host.querySelectorAll('details')].find(x=>x.querySelector(':scope > summary')?.textContent===label);if(node)node.open=false;});
+ }
+"""
+once("async function openPanel(which){",const_helper+"\n async function openPanel(which){","collapsible panel helpers")
+# Hook collapsibles into actual successful panel render, after all sections have been appended.
+once("   target.hidden=false;\n  }catch(error){console.error('[Blox Fruits Locker] Ouverture du panel impossible :',error);",
+     "   if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');\n   if(which==='influenceur')bflV7MakeNamedPanels(target);\n   target.hidden=false;\n  }catch(error){console.error('[Blox Fruits Locker] Ouverture du panel impossible :',error);",
+     "apply collapsibles to staff panels")
+
+# Named countdown manager is Owner-only and uses the V7 table.
+countdown=r"""
  async function bflV7CountdownManager(target){
   if(!target||role!=='owner'||target.querySelector('#bflV7CountdownManager'))return;
   const section=document.createElement('details');section.id='bflV7CountdownManager';section.className='bfl-owner-block bfl-v7-collapsible';section.open=true;
-  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">⏳ Gestion des comptes à rebours</summary><p>Crée plusieurs comptes à rebours nommés. Chaque compte à rebours reste indépendant.</p><label>Nom</label><input id="bflV7CountdownTitle" maxlength="100" placeholder="Nom du compte à rebours"><label>Description</label><textarea id="bflV7CountdownDescription" maxlength="1000" rows="2"></textarea><label>Date et heure cible</label><input id="bflV7CountdownTarget" type="datetime-local"><label><input id="bflV7CountdownPublic" type="checkbox"> Visible par tous les joueurs</label><button type="button" class="primary" id="bflV7CountdownSave">Ajouter le compte à rebours</button><p id="bflV7CountdownFeedback" aria-live="polite"></p><div id="bflV7CountdownList">Chargement…</div>';
-  target.append(section);
-  const q=id=>section.querySelector('#'+id);let editing=null;
-  const reset=()=>{editing=null;q('bflV7CountdownTitle').value='';q('bflV7CountdownDescription').value='';q('bflV7CountdownTarget').value='';q('bflV7CountdownPublic').checked=false;q('bflV7CountdownSave').textContent='Ajouter le compte à rebours';};
-  const load=async()=>{const host=q('bflV7CountdownList');host.textContent='Chargement…';const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at,is_public').order('target_at',{ascending:true});if(error){host.textContent='Chargement impossible : '+error.message;return;}host.replaceChildren();if(!data?.length){host.textContent='Aucun compte à rebours enregistré.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const date=document.createElement('p');date.textContent=new Date(row.target_at).toLocaleString('fr-FR')+' · '+(row.is_public?'Public':'Staff');const edit=document.createElement('button');edit.textContent='Modifier';edit.onclick=()=>{editing=row.id;q('bflV7CountdownTitle').value=row.title;q('bflV7CountdownDescription').value=row.description||'';const d=new Date(row.target_at);q('bflV7CountdownTarget').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);q('bflV7CountdownPublic').checked=!!row.is_public;q('bflV7CountdownSave').textContent='Enregistrer les modifications';};const del=document.createElement('button');del.textContent='Supprimer';del.onclick=async()=>{if(!confirm('Supprimer ce compte à rebours ?'))return;del.disabled=true;const {error}=await sb.from('bfl_countdowns').delete().eq('id',row.id);if(error){q('bflV7CountdownFeedback').textContent='Suppression impossible : '+error.message;del.disabled=false;return;}await load();};card.append(title,desc,date,edit,del);host.append(card);}};
-  q('bflV7CountdownSave').onclick=async()=>{const title=q('bflV7CountdownTitle').value.trim(),targetAt=q('bflV7CountdownTarget').value,feedback=q('bflV7CountdownFeedback');if(title.length<2||!targetAt){feedback.textContent='Saisis un nom et une date cible.';return;}const payload={title,description:q('bflV7CountdownDescription').value.trim(),target_at:new Date(targetAt).toISOString(),is_public:q('bflV7CountdownPublic').checked,updated_by:uid()};q('bflV7CountdownSave').disabled=true;const result=editing?await sb.from('bfl_countdowns').update(payload).eq('id',editing):await sb.from('bfl_countdowns').insert({...payload,created_by:uid()});q('bflV7CountdownSave').disabled=false;if(result.error){feedback.textContent='Enregistrement impossible : '+result.error.message;return;}feedback.textContent='Compte à rebours enregistré.';reset();await load();};
-  await load();
+  section.innerHTML='<summary style="cursor:pointer;font-weight:800;color:#f3bd55">⏳ Gestion des comptes à rebours</summary><p>Plusieurs comptes à rebours nommés, indépendants du compte à rebours principal.</p><label>Nom</label><input id="bflV7CountdownTitle" maxlength="100"><label>Description</label><textarea id="bflV7CountdownDescription" maxlength="1000" rows="2"></textarea><label>Date et heure cible</label><input id="bflV7CountdownTarget" type="datetime-local"><label><input id="bflV7CountdownPublic" type="checkbox"> Visible par tous les joueurs</label><button type="button" class="primary" id="bflV7CountdownSave">Ajouter</button><p id="bflV7CountdownFeedback" aria-live="polite"></p><div id="bflV7CountdownList">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);let editing=null;
+  const load=async()=>{const h=q('bflV7CountdownList');h.textContent='Chargement…';const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at,is_public').order('target_at');if(error){h.textContent='Erreur : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucun compte à rebours.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const date=document.createElement('p');date.textContent=new Date(row.target_at).toLocaleString('fr-FR')+' · '+(row.is_public?'Public':'Staff');const edit=document.createElement('button');edit.textContent='Modifier';edit.onclick=()=>{editing=row.id;q('bflV7CountdownTitle').value=row.title;q('bflV7CountdownDescription').value=row.description||'';const d=new Date(row.target_at);q('bflV7CountdownTarget').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);q('bflV7CountdownPublic').checked=row.is_public;q('bflV7CountdownSave').textContent='Enregistrer';};const del=document.createElement('button');del.textContent='Supprimer';del.onclick=async()=>{if(!confirm('Supprimer ce compte à rebours ?'))return;const {error}=await sb.from('bfl_countdowns').delete().eq('id',row.id);if(error){q('bflV7CountdownFeedback').textContent=error.message;return;}await load();};card.append(title,date,edit,del);h.append(card);}};
+  q('bflV7CountdownSave').onclick=async()=>{const title=q('bflV7CountdownTitle').value.trim(),v=q('bflV7CountdownTarget').value;if(title.length<2||!v){q('bflV7CountdownFeedback').textContent='Nom et date obligatoires.';return;}const payload={title,description:q('bflV7CountdownDescription').value.trim(),target_at:new Date(v).toISOString(),is_public:q('bflV7CountdownPublic').checked,updated_by:uid()};const res=editing?await sb.from('bfl_countdowns').update(payload).eq('id',editing):await sb.from('bfl_countdowns').insert({...payload,created_by:uid()});if(res.error){q('bflV7CountdownFeedback').textContent=res.error.message;return;}q('bflV7CountdownFeedback').textContent='Enregistré.';editing=null;q('bflV7CountdownTitle').value='';q('bflV7CountdownDescription').value='';q('bflV7CountdownTarget').value='';q('bflV7CountdownPublic').checked=false;q('bflV7CountdownSave').textContent='Ajouter';await load();};await load();
  }
- async function bflV7RenderCountdowns(target){
-  if(!target||target.querySelector('#bflV7CountdownDisplay'))return;
-  const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at').order('target_at',{ascending:true}).limit(100);
-  if(error||!data?.length)return;
-  const wrap=document.createElement('details');wrap.id='bflV7CountdownDisplay';wrap.className='bfl-owner-block';wrap.open=true;
-  const summary=document.createElement('summary');summary.textContent='⏳ Comptes à rebours';summary.style.cursor='pointer';wrap.append(summary);
-  const host=document.createElement('div');host.style.display='grid';host.style.gap='10px';wrap.append(host);
-  data.forEach(item=>{const card=document.createElement('article');card.className='bfl-social-row';const name=document.createElement('strong');name.textContent=item.title;const desc=document.createElement('p');desc.textContent=item.description||'';const timer=document.createElement('strong');timer.dataset.target=item.target_at;card.append(name,desc,timer);host.append(card);});
-  const tick=()=>host.querySelectorAll('[data-target]').forEach(el=>{const ms=new Date(el.dataset.target).getTime()-Date.now();if(ms<=0){el.textContent='Terminé';return;}const d=Math.floor(ms/86400000),h=Math.floor(ms/3600000)%24,m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;el.textContent=(d?d+' j ':'')+h+' h '+m+' min '+sec+' s';});
-  tick();const timer=setInterval(tick,1000);wrap.addEventListener('toggle',()=>{if(!wrap.isConnected)clearInterval(timer);});target.append(wrap);
+ async function bflV7DisplayCountdowns(host){
+  if(!host||host.querySelector('#bflV7CountdownDisplay'))return;
+  const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at').order('target_at').limit(100);
+  if(error||!data?.length)return;const d=document.createElement('details');d.id='bflV7CountdownDisplay';d.className='bfl-owner-block';d.open=true;const sum=document.createElement('summary');sum.textContent='⏳ Comptes à rebours';sum.style.cursor='pointer';d.append(sum);const list=document.createElement('div');list.style.display='grid';list.style.gap='8px';d.append(list);
+  data.forEach(row=>{const card=document.createElement('article');card.className='bfl-social-row';const name=document.createElement('strong');name.textContent=row.title;const desc=document.createElement('p');desc.textContent=row.description||'';const timer=document.createElement('strong');timer.dataset.target=row.target_at;card.append(name,desc,timer);list.append(card);});
+  const tick=()=>list.querySelectorAll('[data-target]').forEach(el=>{const ms=new Date(el.dataset.target)-Date.now();if(ms<=0){el.textContent='Terminé';return;}el.textContent=Math.floor(ms/86400000)+' j '+Math.floor(ms/3600000)%24+' h '+Math.floor(ms/60000)%60+' min '+Math.floor(ms/1000)%60+' s';});tick();const id=setInterval(tick,1000);d.addEventListener('remove',()=>clearInterval(id));host.append(d);
  }
- async function bflV7EnhancePanel(which,target){
-  if(which==='owner'){await bflV7CountdownManager(target);bflV7CollapseBlocks(target,true);}
-  if(which==='admin'){bflV7CollapseBlocks(target,true);const catalog=$id('bflCatalogArea');if(catalog){[...catalog.querySelectorAll('.gearCard,.categoryCard,.bflCatalogCategory')].forEach(node=>{if(node.closest('details'))return;const d=document.createElement('details');d.className='bfl-owner-block';const summary=document.createElement('summary');summary.textContent=node.querySelector('h3,h4,strong')?.textContent||'Catégorie du catalogue';summary.style.cursor='pointer';d.append(summary,node);node.before(d);});}}
-  if(which==='tester'){bflV7CollapseBlocks(target,true);const rewards=document.createElement('details');rewards.className='bfl-owner-block';rewards.open=true;rewards.innerHTML='<summary style="cursor:pointer;font-weight:800">🏅 Récompenses testeurs</summary><p>Les récompenses de test seront affichées ici lorsqu’elles seront attribuées par l’Owner.</p>';target.append(rewards);}
-  if(which==='influenceur'){bflV7CollapseBlocks(target,true);const mission=target.querySelector('#bflStaffMissions');if(mission&&!mission.closest('details')){const d=document.createElement('details');d.className='bfl-owner-block';const sum=document.createElement('summary');sum.textContent='Missions YouTubeur';sum.style.cursor='pointer';d.append(sum,mission);mission.before(d);}}
- }
-'''
-replace_once(" async function openPanel(which){",helper+"\n async function openPanel(which){","add V7 countdown manager and independent collapsible panels")
-replace_once("   target.hidden=false;\n  }catch(error){console.error('[Blox Fruits Locker] Ouverture du panel impossible :',error);",
-             "   await bflV7EnhancePanel(which,target);target.hidden=false;\n  }catch(error){console.error('[Blox Fruits Locker] Ouverture du panel impossible :',error);",
-             "apply V7 enhancements after each staff panel loads")
+"""
+once("async function openPanel(which){",countdown+"\n async function openPanel(which){","countdown functions")
+once("   if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');",
+     "   if(which==='owner')await bflV7CountdownManager(target);\n   if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');",
+     "add countdown manager to Owner")
+once(" const host=c.querySelector('#bflEventsPublicList');const {data,error}=await sb.from('bfl_events')",
+     " const host=c.querySelector('#bflEventsPublicList');await bflV7DisplayCountdowns(c);const {data,error}=await sb.from('bfl_events')",
+     "display public named countdowns")
+# Correct the owner event editor so events are shown and enforce a clear count in the UI.
+once("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));",
+     "const rows=data||[];",
+     "remove erroneous event status filter")
 
-# Show a countdown block in the public events view when public timers exist.
-replace_once("const host=c.querySelector('#bflEventsPublicList');const {data,error}=await sb.from('bfl_events')",
-             "const host=c.querySelector('#bflEventsPublicList');await bflV7RenderCountdowns(c);const {data,error}=await sb.from('bfl_events')",
-             "display public named countdowns in the community events view")
-
-# Keep public version gating unchanged; role labels reflect the new role name.
-s=s.replace("youtubeur:'Youtubeur'","influenceur:'Influenceur'")
-# Add V7 panel styling.
-replace_once("</style>","<style>\n.bfl-v7-collapsible{padding:14px!important}.bfl-v7-collapsible>summary{list-style:none}.bfl-v7-collapsible>summary::-webkit-details-marker{display:none}.bfl-v7-network-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;margin:8px 0 14px}.bfl-v7-network-grid label{display:flex!important;align-items:center;gap:7px;padding:8px;border:1px solid #34465d;border-radius:9px}.bfl-v7-network-grid input{width:auto!important}\n</style>\n<style>", "style V7 collapsible sections and network selector")
+# More achievements and social network styling.
+once("</style>","</style>\n<style>.bfl-v7-collapsible{padding:14px!important}.bfl-v7-collapsible>summary{list-style:none}.bfl-v7-collapsible>summary::-webkit-details-marker{display:none}.bfl-v7-network-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;margin:8px 0 14px}.bfl-v7-network-grid label{display:flex!important;align-items:center;gap:7px;padding:8px;border:1px solid #34465d;border-radius:9px}.bfl-v7-network-grid input{width:auto!important}</style>","V7 styling")
 p.write_text(s,encoding="utf-8")
-print("V7_PATCH_OK")
-for item in changes: print(item)
+print("BFL_V7_PATCH_OK")
