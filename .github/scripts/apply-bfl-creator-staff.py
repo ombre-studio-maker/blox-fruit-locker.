@@ -2202,6 +2202,25 @@ if schedule_start>=0 and schedule_end>schedule_start:
 else:
     done.append("direct home calendar route skipped: release manager boundary missing")
 
+
+# Normalize and sort built-in version history newest-first (V6.5 before V6).
+s=s.replace("{v:'v7',title:'Préparation privée V7'","{v:'V7',title:'Préparation privée V7'")
+history_start=s.find('const BFL_VERSION_NOTES=[')
+history_end=s.find('];',history_start)
+if history_start>=0 and history_end>history_start:
+    block=s[history_start:history_end+2]
+    lines=block.splitlines()
+    entries=[line for line in lines if line.lstrip().startswith("{v:'")]
+    if entries:
+        def version_sort(line):
+            match=re.search(r"\{v:'([^']+)'",line)
+            nums=[int(x) for x in re.findall(r"\d+",match.group(1) if match else "0")]
+            return tuple(nums+[0]*(4-len(nums)))
+        sorted_entries=sorted(entries,key=version_sort,reverse=True)
+        it=iter(sorted_entries)
+        rebuilt=[next(it) if line.lstrip().startswith("{v:'") else line for line in lines]
+        s=s[:history_start]+"\n".join(rebuilt)+s[history_end+2:]
+        done.append("sort version journal chronologically with V6.5 before V6")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
