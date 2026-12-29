@@ -95,6 +95,9 @@ jobs:
           assert "staffMenu.querySelectorAll('[data-release-open]')" in source, "Owner quick-action buttons must be wired to their release manager actions"
           assert "const releaseMenu=$('bflReleaseStaffMenu');if(releaseMenu)releaseMenu.hidden=!(signed()&&role==='owner');" in source, "Owner quick-action row must follow the authenticated Owner role refresh"
           assert 'id="bfl-release-quick-actions-layout"' in source, "Owner quick-action row layout must remain between navigation and countdown"
+          assert "function bflEnsureReleaseQuickActions()" in source, "Owner quick-action row must recreate itself if missing"
+          assert "currentIsPermanentOwner===true" in source, "Permanent Owner must always see the four home actions"
+          assert "const gasSkins=fruitSkins.Gas||(fruitSkins.Gas=[]);if(!gasSkins.some(skin=>skin&&skin.name==='Hellfire'))" in source, "Built-in Gas/Hellfire must survive shared-catalog deletion markers"
 
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
