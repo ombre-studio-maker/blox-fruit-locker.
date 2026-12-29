@@ -1943,3 +1943,5 @@ p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
 print("PATCH_OK",done)
+
+# Rebuild trigger: validate password reauthentication before account self-deletion.
