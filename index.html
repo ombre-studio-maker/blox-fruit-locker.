@@ -1790,7 +1790,7 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
  
  function bflReleaseToolsHtml(){return '<section class="bfl-owner-block"><h4>Gestion des publications</h4><p>Les Admins peuvent consulter ces rubriques, les Owners peuvent préparer des demandes et seul l’Owner principal peut les valider.</p><div class="bflReleaseToolButtons"><button type="button" data-release-open="countdown">🕒 Compte à rebours</button><button type="button" data-release-open="journal">📁 Journal des versions</button><button type="button" data-release-open="scheduled_update">📅 Programmer une mise à jour</button><button type="button" data-release-open="review">📋 Demandes et validations</button></div></section>';}
  function bflBindReleaseTools(root){if(!root)return;root.querySelectorAll('[data-release-open]').forEach(button=>{if(button.dataset.releaseBound)return;button.dataset.releaseBound='1';button.addEventListener('click',()=>bflOpenReleaseManager(button.dataset.releaseOpen));});}
- async function bflRefreshReleaseRequestBadge(){const badge=$id('bflReleaseReviewBadge');if(!badge)return;if(!currentSession||currentRole!=='owner'){badge.hidden=true;badge.textContent='';return;}const {count,error}=await sb.from('bfl_release_requests').select('id',{count:'exact',head:true}).eq('status','pending');if(error){badge.hidden=true;return;}badge.textContent=count>99?'99+':String(count||0);badge.hidden=!count;} function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;
+ async function bflRefreshReleaseRequestBadge(){const badge=$id('bflReleaseReviewBadge');if(!badge)return;if(!currentSession||currentRole!=='owner'){badge.hidden=true;badge.textContent='';return;}const {count,error}=await sb.from('bfl_release_requests').select('id',{count:'exact',head:true}).eq('status','pending');if(error){badge.hidden=true;return;}badge.textContent=count>99?'99+':String(count||0);badge.hidden=!count;} function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;
  function bflLocalDateTime(value){if(!value)return '';const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
  function bflOpenReleaseManager(type){
   if(!currentSession||currentRole!=='owner'){alert('Cette rubrique est réservée à l’Owner.');return;}
@@ -2358,6 +2358,19 @@ async function handleSession(session){
 .bfl-social-overlay{position:fixed;inset:0;z-index:10020;background:#02060de8;display:none;place-items:center;padding:14px}
 .bfl-social-overlay.show{display:grid}.bfl-social-panel{width:min(920px,100%);max-height:92vh;overflow:auto;background:#101a28;color:#edf4ff;border:1px solid #34465d;border-radius:18px;padding:20px;box-shadow:0 25px 80px #000b}
 .bfl-social-panel h2,.bfl-social-panel h3{color:#f3bd55;margin:0 0 12px}.bfl-social-panel p,.bfl-social-panel small{color:#aebdd0}
+.bfl-influenceur-panel{display:grid;gap:16px;align-content:start}
+.bfl-influenceur-panel>h3{font-size:clamp(20px,3vw,26px);padding-bottom:10px;border-bottom:1px solid #34465d}
+.bfl-influenceur-panel>p{line-height:1.6;margin:0 0 4px}
+.bfl-influenceur-panel .bfl-social-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bfl-influenceur-panel .bfl-social-grid>.bfl-social-row{min-width:0;padding:16px;border:1px solid #34465d;border-radius:14px;background:linear-gradient(145deg,#1b2b40,#111d2c)}
+.bfl-influenceur-panel .bfl-social-grid strong{font-size:26px;color:#f3bd55}
+.bfl-influenceur-panel .bfl-owner-block{padding:18px;border:1px solid #34465d;border-radius:14px;background:#0d1826;display:grid;gap:8px}
+.bfl-influenceur-panel .bfl-owner-block h4{margin:0 0 6px;color:#f3bd55;font-size:16px}
+.bfl-influenceur-panel label{display:block;margin-top:6px;font-weight:700;color:#dce7f5}
+.bfl-influenceur-panel input,.bfl-influenceur-panel textarea,.bfl-influenceur-panel select{width:100%;box-sizing:border-box}
+.bfl-influenceur-panel button{justify-self:start}
+@media(max-width:620px){.bfl-influenceur-panel .bfl-social-grid{grid-template-columns:1fr}}
+
 .bfl-influenceur-panel{display:grid;gap:16px;align-content:start}
 .bfl-influenceur-panel>h3{font-size:clamp(20px,3vw,26px);padding-bottom:10px;border-bottom:1px solid #34465d}
 .bfl-influenceur-panel>p{line-height:1.6;margin:0 0 4px}
