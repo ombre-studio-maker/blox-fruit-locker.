@@ -1876,15 +1876,19 @@ v65_replace(
 )
 
 
-# Remove any previously generated duplicate appeal-restore handler that was
-# emitted outside loadBanAppeals() and caused "host is not defined".
-duplicate_start="const host=$id('bflBanAppeals');host?.querySelectorAll('[data-bfl-ban-restore]')"
-duplicate_end="window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;"
-if duplicate_start in s:
-    before, remainder=s.split(duplicate_start,1)
-    if duplicate_end in remainder:
-        _, after=remainder.split(duplicate_end,1)
-        s=before+duplicate_end+after
+# Keep the appeal restore handler inside loadBanAppeals(), where host and rows exist.
+restore_start="\n   host.querySelectorAll('[data-bfl-ban-restore]')"
+restore_end="window.BFL_REFRESH_BAN_APPEALS=loadBanAppeals;"
+if restore_start in s:
+    before, remainder=s.split(restore_start,1)
+    if restore_end in remainder:
+        _, after=remainder.split(restore_end,1)
+        s=before+restore_end+after
+restore_handler="""host.querySelectorAll('[data-bfl-ban-restore]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.bflBanRestore,row=rows.find(x=>x.id===id),feedback=$id('bflBanAppealsFeedback');if(!row?.archive_id){feedback.textContent='Restauration impossible : archive associée introuvable.';return;}if(!confirm('Restaurer ce compte et ses données, puis accepter sa demande de déban ?'))return;btn.disabled=true;feedback.textContent='Restauration du compte en cours…';try{const restored=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:row.archive_id}});if(restored.error)throw restored.error;if(restored.data?.error)throw new Error(restored.data.error);if(!restored.data?.ok)throw new Error('Le serveur n’a pas confirmé la restauration.');const updated=await sb.rpc('bfl_owner_set_ban_appeal_status',{p_appeal_id:id,p_status:'approved',p_notes:host.querySelector('[data-bfl-ban-notes="'+id+'"]')?.value||''});if(updated.error)throw updated.error;feedback.textContent='Compte restauré et demande de déban acceptée.';await loadBanAppeals();await loadArchives();if(typeof refreshBanAppealBadge==='function')await refreshBanAppealBadge();}catch(e){feedback.textContent='Restauration impossible : '+(e.message||e);}finally{btn.disabled=false;}});"""
+needle="finally{btn.disabled=false;}});}"
+if restore_handler not in s and needle in s:
+    s=s.replace(needle,"finally{btn.disabled=false;}});"+restore_handler+"}",1)
+
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
