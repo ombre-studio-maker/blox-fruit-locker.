@@ -80,11 +80,8 @@ jobs:
           auth_start = source.find('<script id="bfl-supabase-auth-sync-v1">')
           auth_end = source.find('</script>', auth_start)
           auth_source = source[auth_start:auth_end]
-          role_loader_start = auth_source.find("async function loadRole")
-          role_loader_end = auth_source.find("async function bootstrapSave", role_loader_start)
-          role_loader = auth_source[role_loader_start:role_loader_end]
-          assert auth_start >= 0 and role_loader_start >= 0 and role_loader_end > role_loader_start
-          assert "role=null" not in role_loader and "role=currentRole" not in role_loader and "role='owner'" not in role_loader, "Auth loader must not assign an undeclared role variable in strict mode"
+          assert auth_start >= 0 and "async function loadRole(){currentRole=null;currentIsPermanentOwner=false;" in auth_source, "Auth role loader must initialize its local role state safely"
+          assert "window.BFL_SYNC_ROLE_CONTEXT?.(currentSession,currentRole,currentTemporaryAccess);" in auth_source, "Auth loader must synchronize role state with header and panels"
           assert 'id="bflAccountActions"' in source and "accountActions.append(accountDeleteButton)" in source, "Logout, password change and account deletion must share one action row"
           assert 'id="bflPasswordForm"' in source and 'id="bflSavePassword"' in source, "Password change form must open from its adjacent button"
           assert "Programme et gère ici jusqu’à 30 événements. Cette interface est indépendante de l’Owner Panel." in source, "Home schedule button must open calendar manager directly"
