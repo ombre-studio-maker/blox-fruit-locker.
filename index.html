@@ -1988,9 +1988,36 @@ if(change.queue_id&&/^[0-9a-f-]{36}$/i.test(change.queue_id)){const mark=await s
    if(!confirm('Confirmer la suppression définitive de ton compte et de ses données ? Cette action est irréversible.'))return;
    const typed=prompt('Pour confirmer, écris exactement : SUPPRIMER MON COMPTE');
    if(typed!=='SUPPRIMER MON COMPTE'){accountDeleteStatus.textContent='Confirmation incorrecte. Aucune suppression effectuée.';return;}
-   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Suppression sécurisée en cours…';
-   try{const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});if(error)throw error;if(data?.error)throw new Error(data.error);accountDeleteStatus.textContent='Compte supprimé définitivement.';await sb.auth.signOut();area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';}
-   catch(error){accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);accountDeleteButton.disabled=false;}
+   accountDeleteButton.disabled=true;accountDeleteStatus.textContent='Vérification récente de ton identité…';
+   try{
+    const email=currentSession.user.email||'',phone=currentSession.user.phone||'';
+    if(!email&&!phone)throw new Error('Aucune adresse e-mail ou aucun numéro de téléphone vérifié n’est associé à ce compte.');
+    const {error:reauthError}=await sb.auth.reauthenticate();
+    if(reauthError)throw reauthError;
+    accountDeleteStatus.textContent='Un code de vérification vient de t’être envoyé. Consulte ta messagerie.';
+    const token=prompt('Saisis le code de vérification reçu par e-mail ou téléphone pour confirmer ton identité :');
+    if(!token||!token.trim()){accountDeleteStatus.textContent='Vérification annulée. Ton compte n’a pas été supprimé.';accountDeleteButton.disabled=false;return;}
+    const verification=email?{email,token:token.trim(),type:'reauthentication'}:{phone,token:token.trim(),type:'reauthentication'};
+    const {error:verifyError}=await sb.auth.verifyOtp(verification);
+    if(verifyError)throw verifyError;
+    accountDeleteStatus.textContent='Identité vérifiée. Suppression sécurisée en cours…';
+    const {data,error}=await sb.functions.invoke('bfl-account-self-delete',{body:{confirmation:'SUPPRIMER MON COMPTE'}});
+    if(error){
+     let detail=error?.message||String(error);
+     const response=error?.context;
+     if(response&&typeof response.clone==='function'){
+      try{const body=await response.clone().json();detail=body?.error||body?.message||detail;}catch{}
+     }
+     throw new Error(detail);
+    }
+    if(data?.error)throw new Error(data.error);
+    accountDeleteStatus.textContent='Compte supprimé définitivement.';
+    await sb.auth.signOut();
+    area.innerHTML='<p>Ton compte et les données associées ont été supprimés.</p>';
+   }catch(error){
+    accountDeleteStatus.textContent='Suppression impossible : '+(error?.message||error);
+    accountDeleteButton.disabled=false;
+   }
   };
   const accountVersionBlock=document.createElement('section');
   accountVersionBlock.className='bflCloudSection bfl-owner-block';
