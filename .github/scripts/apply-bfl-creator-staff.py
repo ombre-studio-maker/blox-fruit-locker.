@@ -1937,7 +1937,7 @@ v65_replace(
 )
 
 # V6.5: approved/rejected appeals must disappear from the active Owner queue.
-s=s.replace("const rows=data||[];", "const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));")
+# Appeal queues are already filtered inside their dedicated loaders; avoid a global rows replacement.
 
 
 # V7 owner-requested corrections (kept idempotent for future rebuilds).
@@ -1957,7 +1957,7 @@ v7_replace("Programme partenaire YouTubeur","Programme partenaire Influenceur","
 v7_replace("summary.textContent='Programme partenaire YouTubeur'","summary.textContent='Programme partenaire Influenceur'","rename collapsed creator program heading")
 v7_replace("Missions YouTubeur","Missions Influenceur","rename Influenceur mission heading")
 v7_replace("targetRole==='testeur'?'Testeur':'YouTubeur'","targetRole==='testeur'?'Testeur':'Influenceur'","rename Influenceur staff mission label")
-v7_replace("const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));","const rows=data||[];","fix empty event list")
+v7_replace("if(error){host.textContent='Gestion indisponible : '+error.message;return;}const rows=(data||[]).filter(r=>['new','in_review'].includes(String(r.status||'').toLowerCase()));host.innerHTML=", "if(error){host.textContent='Gestion indisponible : '+error.message;return;}const rows=data||[];host.innerHTML=", "fix empty event list")
 v7_replace(
 "const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};const button=$e('bflEventSave');button.disabled=true;const result=editing?",
 "const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};if(!editing){const cap=await sb.from('bfl_events').select('id',{count:'exact',head:true}).gt('starts_at',new Date().toISOString());if(cap.error){$e('bflEventFeedback').textContent='Vérification de la limite impossible : '+cap.error.message;return;}if((cap.count||0)>=30){$e('bflEventFeedback').textContent='La limite de 30 événements futurs est atteinte.';return;}}const button=$e('bflEventSave');button.disabled=true;const result=editing?",
