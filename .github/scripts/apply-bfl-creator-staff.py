@@ -2067,6 +2067,20 @@ v7_final_replace(
 "p_payload:{version_journal:entries.map(entry=>({...entry,visibility:'public'})),site_version:entries[0]?.v||null}",
 "publish journal visibility only after Owner approval")
 
+
+# Add V7 to the version editor's source history and to the Owner-only account history.
+if "v:'v7',title:'Préparation privée V7'" not in s:
+    marker=" const BFL_VERSION_NOTES=["
+    at=s.find(marker)
+    if at>=0:
+        at += len(marker)
+        s=s[:at]+"\n  {v:'v7',title:'Préparation privée V7',visibility:'private',notes:['Nouveau rôle et espace Influenceur avec sélection des réseaux sociaux.','Calendrier pouvant accueillir jusqu’à 30 événements et comptes à rebours nommés.','Notifications des publications, événements, mises à jour et demandes Owner.','Interface unique de demandes de publication réservée à l’Owner.','Regroupement des actions du compte et corrections de sécurité.']}, "+s[at:]
+if "merged.set('V7'" not in s:
+    marker="   }\n   const entries=[...merged.values()]"
+    at=s.find(marker)
+    if at>=0:
+        s=s[:at]+"    merged.set('V7',{v:'V7',title:'Préparation privée V7',visibility:'private',notes:['Nouveau rôle et espace Influenceur avec sélection des réseaux sociaux.','Calendrier pouvant accueillir jusqu’à 30 événements et comptes à rebours nommés.','Notifications des publications, événements, mises à jour et demandes Owner.','Interface unique de demandes de publication réservée à l’Owner.','Regroupement des actions du compte et corrections de sécurité.']});\n"+s[at:]
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
