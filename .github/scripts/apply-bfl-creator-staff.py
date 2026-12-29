@@ -2141,6 +2141,9 @@ if "v:'V6',title:'Préparation privée V6'" not in s:
 else:
     done.append("V6/V6.5 history entries already present")
 
+# Let BFFR receive the normal same-site referrer for its Hellfire artwork;
+# the no-referrer policy was causing the image request to fall back to a blank card.
+s=s.replace(""" ${name==='Gas'&&skin.name==='Hellfire'?'referrerpolicy="no-referrer"':''}""", "")
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
