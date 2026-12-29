@@ -220,5 +220,13 @@ s=s.replace("countdown.insertAdjacentElement('afterend',collapseButton);applyCou
 s=s.replace("bflRefreshReleaseAccess();bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();",
 "bflRefreshReleaseAccess();bflV7DisplayCountdowns($('bflNextUpdateCountdown'));bflApplyCategoryDefinitions();window.BFL_REFRESH_HEADER?.();")
 
+
+s=s.replace("""return '<article class="bfl-social-row"><div class="bfl-social-muted">'""",
+            """return '<details class="bfl-social-row"><summary><strong>'+esc(e.title)+'</strong></summary><div class="bfl-social-muted">'""")
+s=s.replace("""+'</div><strong>'+esc(e.title)+'</strong><p>'""",
+            """+'</div><p>'""")
+s=s.replace("""if(!host||host.querySelector('#bflV7CountdownDisplay'))return;""",
+            """if(!host)return;const existing=host.querySelector('#bflV7CountdownDisplay');if(existing){if(existing._timerId)clearInterval(existing._timerId);existing.remove();}""")
+
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
