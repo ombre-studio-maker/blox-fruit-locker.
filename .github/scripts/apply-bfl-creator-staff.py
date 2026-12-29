@@ -1962,6 +1962,14 @@ v7_replace(
 "const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};const button=$e('bflEventSave');button.disabled=true;const result=editing?",
 "const payload={title,description:$e('bflEventDescription').value.trim(),event_type:$e('bflEventType').value,starts_at,ends_at,link,is_public:$e('bflEventPublic').checked,updated_by:uid()};if(!editing){const cap=await sb.from('bfl_events').select('id',{count:'exact',head:true}).gt('starts_at',new Date().toISOString());if(cap.error){$e('bflEventFeedback').textContent='Vérification de la limite impossible : '+cap.error.message;return;}if((cap.count||0)>=30){$e('bflEventFeedback').textContent='La limite de 30 événements futurs est atteinte.';return;}}const button=$e('bflEventSave');button.disabled=true;const result=editing?",
 "enforce maximum of 30 future events")
+
+v7_replace("if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();await bflRenderEventManager(target);const v6Status=", "if(typeof window.BFL_RENDER_OWNER_PANEL==='function')await window.BFL_RENDER_OWNER_PANEL();const v6Status=", "remove calendar editor from Owner Panel")
+v7_replace("id=\"bflReleaseFeedback\" class=\"bflCloudStatus\"></div>';body.querySelector('#bflReleaseSubmit').onclick=async()=>", "id=\"bflReleaseFeedback\" class=\"bflCloudStatus\"></div>';bflRenderEventManager(body);body.querySelector('#bflReleaseSubmit').onclick=async()=>", "add calendar editor to scheduled update interface")
+v7_replace("if(type==='countdown'){body.innerHTML=notice+", "if(type==='countdown'){body.innerHTML=notice;bflV7CountdownManager(body);return;body.innerHTML=notice+", "route clock button to named countdown manager")
+v7_replace("if(which==='owner'){await bflV7CountdownManager(target);await bflV7OwnerRewards(target);}","if(which==='owner'){await bflV7OwnerRewards(target);}", "remove countdown editor from Owner Panel")
+v7_replace("if(which==='owner')await bflV7CountdownManager(target);","", "remove duplicate countdown editor from Owner Panel")
+v7_replace("Version privée — V6.5","Version privée — V7","rename private release status to V7")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
