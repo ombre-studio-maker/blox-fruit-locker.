@@ -2081,6 +2081,9 @@ if "merged.set('V7'" not in s:
     if at>=0:
         s=s[:at]+"    merged.set('V7',{v:'V7',title:'Préparation privée V7',visibility:'private',notes:['Nouveau rôle et espace Influenceur avec sélection des réseaux sociaux.','Calendrier pouvant accueillir jusqu’à 30 événements et comptes à rebours nommés.','Notifications des publications, événements, mises à jour et demandes Owner.','Interface unique de demandes de publication réservée à l’Owner.','Regroupement des actions du compte et corrections de sécurité.']});\n"+s[at:]
 
+# Catch legacy title-case and CSS/identifier spellings without leaving old UI labels.
+s=s.replace("Youtubeur","Influenceur").replace("youtubeur","influenceur")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
