@@ -1569,7 +1569,7 @@ else:
     done.append("Account profile category skipped: source marker changed")
 
 
-if "sb.auth.reauthenticate()" not in s:
+if 'id="bflAccountDelete"' not in s:
     v65_replace(
     """  const accountVersionBlock=document.createElement('section');""",
     """  const accountDeleteBlock=document.createElement('section');
