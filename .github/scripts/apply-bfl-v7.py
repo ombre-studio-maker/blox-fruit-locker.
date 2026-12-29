@@ -211,5 +211,7 @@ s=s.replace(r""":'<p class="bfl-social-muted">Aucun événement enregistré.</p>
 # Avoid rendering the same Owner calendar editor twice.
 s=s.replace("target.prepend(v6Status);await bflRenderEventManager(target);","target.prepend(v6Status);")
 
+s=s.replace('<label>Fin (facultative)</label><input id="bflEventEnd" type="datetime-local">','<label>Fin</label><input id="bflEventEnd" type="datetime-local" required>')
+s=s.replace("if(!title||!start){$e('bflEventFeedback').textContent='Le titre et la date de début sont obligatoires.';return;}","if(!title||!start||!end){$e('bflEventFeedback').textContent='Le titre, la date de début et la date de fin sont obligatoires.';return;}")
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
