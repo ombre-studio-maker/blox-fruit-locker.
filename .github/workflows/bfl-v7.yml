@@ -1,0 +1,51 @@
+name: Blox Fruits Locker V7 private build
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/bfl-v7.yml
+      - .github/scripts/apply-bfl-v7.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-private-v7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply V7 role and panel features
+        run: python .github/scripts/apply-bfl-v7.py
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source=Path("index.html").read_text(encoding="utf-8")
+          count=0
+          for i,m in enumerate(re.finditer(r'<script\\b([^>]*)>(.*?)</script\\s*>',source,re.I|re.S)):
+              attrs=m.group(1).lower()
+              tm=re.search(r'type\\s*=\\s*["\\']([^"\\']+)',attrs)
+              if tm and tm.group(1) not in ("text/javascript","application/javascript","module"): continue
+              f=Path(f"/tmp/bfl-v7-{i}.js");f.write_text(m.group(2),encoding="utf-8");count+=1
+          print(f"Checking {count} inline JavaScript blocks")
+          PY
+          for file in /tmp/bfl-v7-*.js; do node --check "$file"; done
+      - name: Check V7 wiring and private release gate
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("index.html").read_text(encoding="utf-8")
+          for marker in ["bflV7CountdownManager","bflV7RenderCountdowns","bflV7EnhancePanel","Missions YouTubeur","Mon profil partenaire","Mes récompenses","Historique de mes présentations","Mes publications","bflCreatorNetworks","social_networks","Mes succès","bflEventsPublicList"]:
+              assert marker in s, "Missing V7 marker: "+marker
+          assert "window.BFL_V6_PUBLIC===true" in s, "Public V6 release gate was modified"
+          assert "V5.5" in s, "Public version marker missing"
+          print("V7 structural checks passed; public version gate preserved")
+          PY
+      - name: Commit private V7 changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if git diff --cached --quiet; then echo "No site changes to commit"; exit 0; fi
+          git commit -m 'Build private V7 staff panels and countdowns'
+          git push
