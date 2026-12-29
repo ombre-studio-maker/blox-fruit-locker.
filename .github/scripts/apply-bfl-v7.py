@@ -123,6 +123,7 @@ s=s.replace("(released&&role==='testeur')","role==='testeur'")
 s=s.replace("(released&&role==='influenceur')","role==='influenceur'")
 s=s.replace("V6.5 — VERSION PRIVÉE","Version privée — V6.5")
 s=s.replace("Profil joueur et confidentialité","Profil joueur et fonctionnalités")
+s=s.replace("v6Access=released||owner;","v6Access=released||owner||role==='testeur'||role==='influenceur';")
 # The account's sign-in, identity, password and cloud-save blocks share one collapsible group.
 once("const area=$id('bflAuthArea');if(!area)return;",
      "const area=$id('bflAuthArea');if(!area)return;let bflV7AccountDetails=null;",
