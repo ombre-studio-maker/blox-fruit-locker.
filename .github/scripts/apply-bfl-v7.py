@@ -191,30 +191,25 @@ once("  const accountProfileBlock=document.createElement('section');",
      "wrap signed-out login under Mon compte")
 
 # Make the Influenceur programme heading independently collapsible.
-once("  c.innerHTML=html;\\n  if(isCreator){",
-"  c.innerHTML=html;\\n  const programmeTitle=c.querySelector(':scope > h3');if(programmeTitle&&programmeTitle.textContent.includes('Programme partenaire')){const programme=document.createElement('details');programme.className='bfl-owner-block bfl-v7-collapsible';programme.open=true;const summary=document.createElement('summary');summary.textContent='Programme partenaire YouTubeur';summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';programme.append(summary);const description=programmeTitle.nextElementSibling,stats=description?.nextElementSibling;if(description)programme.append(description);if(stats)programme.append(stats);programmeTitle.replaceWith(programme);}\\n  if(isCreator){",
-"make Programme partenaire YouTubeur collapsible")
+once("  c.innerHTML=html;\n  if(isCreator){",
+     "  c.innerHTML=html;\n  const programmeTitle=c.querySelector(':scope > h3');if(programmeTitle&&programmeTitle.textContent.includes('Programme partenaire')){const programme=document.createElement('details');programme.className='bfl-owner-block bfl-v7-collapsible';programme.open=true;const summary=document.createElement('summary');summary.textContent='Programme partenaire YouTubeur';summary.style.cssText='cursor:pointer;font-weight:800;color:#f3bd55';programme.append(summary);const description=programmeTitle.nextElementSibling,stats=description?.nextElementSibling;if(description)programme.append(description);if(stats)programme.append(stats);programmeTitle.replaceWith(programme);}\n  if(isCreator){",
+     "make Programme partenaire YouTubeur collapsible")
 
 # Individual event cards can be expanded without opening every event.
-s=s.replace("return '<article class=\\"bfl-social-row\\"><div class=\\"bfl-social-muted\\">'+esc(labels[e.event_type]||'Événement')+' · '+status+'</div><strong>'+esc(e.title)+'</strong><p>'+esc(e.description||'')+'</p><div>'+start.toLocaleString('fr-FR')",
-"return '<details class=\\"bfl-social-row\\"><summary><strong>'+esc(e.title)+'</strong></summary><div class=\\"bfl-social-muted\\">'+esc(labels[e.event_type]||'Événement')+' · '+status+'</div><p>'+esc(e.description||'')+'</p><div>'+start.toLocaleString('fr-FR')")
-s=s.replace("(link?'<p><a href=\\"'+esc(link)+'\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">En savoir plus</a></p>':'')+'</article>';",
-"(link?'<p><a href=\\"'+esc(link)+'\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">En savoir plus</a></p>':'')+'</details>';")
-
-s=s.replace("rows.map(e=>'<article class=\\"bfl-social-row\\"><strong>'+esc(e.title)+'</strong><div class=\\"bfl-social-muted\\">',
-"rows.map(e=>'<details class=\\"bfl-social-row\\"><summary><strong>'+esc(e.title)+'</strong></summary><div class=\\"bfl-social-muted\\">")
-s=s.replace("data-event-delete=\\"'+esc(e.id)+'\\">Supprimer</button></article>').join('')",
-"data-event-delete=\\"'+esc(e.id)+'\\">Supprimer</button></details>').join('')")
-
-# Display the server-enforced 30-future-event limit in the Owner editor.
+s.replace(r"""return '<article class="bfl-social-row"><div class="bfl-social-muted">'+esc(labels[e.event_type]||'Événement')+' · '+status+'</div><strong>'+esc(e.title)+'</strong><p>'+esc(e.description||'')+'</p><div>'+start.toLocaleString('fr-FR')""",
+          r"""return '<details class="bfl-social-row"><summary><strong>'+esc(e.title)+'</strong></summary><div class="bfl-social-muted">'+esc(labels[e.event_type]||'Événement')+' · '+status+'</div><p>'+esc(e.description||'')+'</p><div>'+start.toLocaleString('fr-FR')""")
+s=s.replace(r"""(link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">En savoir plus</a></p>':'')+'</article>';""",
+            r"""(link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">En savoir plus</a></p>':'')+'</details>';""")
+s=s.replace(r"""rows.map(e=>'<article class="bfl-social-row"><strong>'+esc(e.title)+'</strong><div class="bfl-social-muted">""",
+            r"""rows.map(e=>'<details class="bfl-social-row"><summary><strong>'+esc(e.title)+'</strong></summary><div class="bfl-social-muted">""")
+s=s.replace(r"""data-event-delete="'+esc(e.id)+'">Supprimer</button></article>').join('')""",
+            r"""data-event-delete="'+esc(e.id)+'">Supprimer</button></details>').join('')""")
 s=s.replace("host.innerHTML=rows.length?rows.map(e=>",
-"host.innerHTML='<p class=\\"bfl-social-muted\\">'+rows.filter(e=>new Date(e.starts_at)>new Date()).length+' / 30 événements futurs</p>'+(rows.length?rows.map(e=>")
-s=s.replace(":'<p class=\\"bfl-social-muted\\">Aucun événement enregistré.</p>';host.querySelectorAll('[data-event-edit]')",
-":'<p class=\\"bfl-social-muted\\">Aucun événement enregistré.</p>');host.querySelectorAll('[data-event-edit]')")
-
+            "host.innerHTML='<p class=\"bfl-social-muted\">'+rows.filter(e=>new Date(e.starts_at)>new Date()).length+' / 30 événements futurs</p>'+(rows.length?rows.map(e=>")
+s=s.replace(r""":'<p class="bfl-social-muted">Aucun événement enregistré.</p>';host.querySelectorAll('[data-event-edit]')""",
+            r""":'<p class="bfl-social-muted">Aucun événement enregistré.</p>');host.querySelectorAll('[data-event-edit]')""")
 # Avoid rendering the same Owner calendar editor twice.
-s=s.replace("target.prepend(v6Status);await bflRenderEventManager(target);",
-"target.prepend(v6Status);")
+s=s.replace("target.prepend(v6Status);await bflRenderEventManager(target);","target.prepend(v6Status);")
 
 p.write_text(s,encoding="utf-8")
 print("BFL_V7_PATCH_OK")
