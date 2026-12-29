@@ -1885,9 +1885,11 @@ if restore_start in s:
         _, after=remainder.split(restore_end,1)
         s=before+restore_end+after
 restore_handler="""host.querySelectorAll('[data-bfl-ban-restore]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.bflBanRestore,row=rows.find(x=>x.id===id),feedback=$id('bflBanAppealsFeedback');if(!row?.archive_id){feedback.textContent='Restauration impossible : archive associée introuvable.';return;}if(!confirm('Restaurer ce compte et ses données, puis accepter sa demande de déban ?'))return;btn.disabled=true;feedback.textContent='Restauration du compte en cours…';try{const restored=await sb.functions.invoke('bfl-account-admin',{body:{action:'restore',archive_id:row.archive_id}});if(restored.error)throw restored.error;if(restored.data?.error)throw new Error(restored.data.error);if(!restored.data?.ok)throw new Error('Le serveur n’a pas confirmé la restauration.');const updated=await sb.rpc('bfl_owner_set_ban_appeal_status',{p_appeal_id:id,p_status:'approved',p_notes:host.querySelector('[data-bfl-ban-notes="'+id+'"]')?.value||''});if(updated.error)throw updated.error;feedback.textContent='Compte restauré et demande de déban acceptée.';await loadBanAppeals();await loadArchives();if(typeof refreshBanAppealBadge==='function')await refreshBanAppealBadge();}catch(e){feedback.textContent='Restauration impossible : '+(e.message||e);}finally{btn.disabled=false;}});"""
-needle="finally{btn.disabled=false;}});}"
-if restore_handler not in s and needle in s:
-    s=s.replace(needle,"finally{btn.disabled=false;}});"+restore_handler+"}",1)
+hook_pos=s.find(restore_end)
+if restore_handler not in s and hook_pos>0:
+    prefix=s[:hook_pos]
+    if prefix.endswith("}"):
+        s=prefix[:-1]+restore_handler+"}"+s[hook_pos:]
 
 
 p.write_text(s,encoding="utf-8")
