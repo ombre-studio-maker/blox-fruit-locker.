@@ -1772,7 +1772,7 @@ v65_replace(
 )
 v65_replace(
 """   const refreshRecovery=$id('bflRefreshRecoveryRequests');if(refreshRecovery)refreshRecovery.onclick=loadRecoveryRequests;""",
-   const refreshRecovery=$id('bflRefreshRecoveryRequests');if(refreshRecovery)refreshRecovery.onclick=loadRecoveryRequests;""",
+"""   const refreshRecovery=$id('bflRefreshRecoveryRequests');if(refreshRecovery)refreshRecovery.onclick=loadRecoveryRequests;""",
 "load and process Owner ban appeals with restore-before-approval"
 )
 v65_replace(
@@ -1852,6 +1852,14 @@ v65_replace(
 """<div class="bflCloudSection bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mets à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div></div><div class="bfl-owner-block"><h4>Demandes de débanissement</h4><p>Consulte les recours des joueurs suspendus. Une acceptation restaure le compte et ses données.</p><button type="button" id="bflRefreshBanAppeals">Actualiser les demandes de déban</button><div id="bflBanAppeals">Chargement…</div><div id="bflBanAppealsFeedback" class="bflCloudStatus" aria-live="polite"></div></div>""",
 """<div class="bflCloudSection bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mets à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div><div class="bfl-owner-block"><h5>Demandes de débanissement</h5><p>Les recours des joueurs bannis apparaissent ici avec leur justificatif écrit, le motif du bannissement et la date d’envoi. Une acceptation restaure le compte et ses données.</p><button type="button" id="bflRefreshBanAppeals">Actualiser les demandes de déban</button><div id="bflBanAppeals">Chargement…</div><div id="bflBanAppealsFeedback" class="bflCloudStatus" aria-live="polite"></div></div></div>""",
 "place ban appeals inside the existing Account Recovery category"
+)
+
+
+# Render ban appeals inside the existing Owner Account Recovery category.
+v65_replace(
+"""<div class="bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mets à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div></div>""",
+"""<div class="bfl-owner-block"><h4>Demandes de récupération de compte</h4><p>Examine les demandes envoyées par les joueurs et mises à jour leur statut.</p><button type="button" id="bflRefreshRecoveryRequests">Actualiser les demandes</button><div id="bflRecoveryRequests">Chargement…</div><div id="bflRecoveryFeedback" class="bflCloudStatus"></div><div class="bfl-owner-block"><h5>Demandes de débanissement</h5><p>Les recours des joueurs bannis apparaissent ici avec leur justificatif écrit, le motif du bannissement et la date d’envoi. Une acceptation restaure le compte et ses données.</p><button type="button" id="bflRefreshBanAppeals">Actualiser les demandes de déban</button><div id="bflBanAppeals">Chargement…</div><div id="bflBanAppealsFeedback" class="bflCloudStatus" aria-live="polite"></div></div></div>""",
+"show ban appeals within the existing Owner Account Recovery category"
 )
 
 p.write_text(s,encoding="utf-8")
