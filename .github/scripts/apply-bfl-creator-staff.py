@@ -3074,6 +3074,17 @@ done.append("Owner: empêcher la création anticipée d’un second menu avant b
 done.append("Staff: se baser sur le statut SUBSCRIBED confirmé, sans dépendre de channel.state")
 done.append("Hellfire: résoudre l’image locale depuis document.baseURI")
 
+
+# Avoid registering a second click handler on the same Owner shortcuts.
+old = "staffMenu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>window.BFL_OPEN_RELEASE_MANAGER?.(button.dataset.releaseOpen)));"
+if old in s:
+    s = s.replace(old, "", 1)
+    done.append("remove duplicate Owner shortcut click listener")
+elif "staffMenu.querySelectorAll('[data-release-open]')" not in s:
+    done.append("duplicate Owner shortcut click listener already absent")
+else:
+    raise SystemExit("PATCH_ERROR: unexpected Owner shortcut binding")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
