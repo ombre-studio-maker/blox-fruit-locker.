@@ -2871,6 +2871,25 @@ s=s.replace("edit.onclick=()=>{editing=index;version.value=entry.v||'';name.valu
 done.append("make version journal edit action scroll to and focus the populated editor")
 
 
+
+# Make journal editing visibly populate and focus the editor fields.
+old="""body.querySelector('#bflReleaseJournalAdd').textContent='Enregistrer la version';};const remove=document.createElement('button');"""
+new="""body.querySelector('#bflReleaseJournalAdd').textContent='Enregistrer la version';feedback.textContent='Modification de '+(entry.v||'cette version')+' : modifie les champs ci-dessous puis enregistre.';version.scrollIntoView({behavior:'smooth',block:'center'});version.focus();};const remove=document.createElement('button');"""
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("make version journal Modify populate and scroll to the editor")
+else:
+    done.append("journal Modify enhancement anchor not found")
+
+# Render the staff status as available after the directory query completes; the live
+# presence list itself determines which members are actually online.
+s=s.replace("const statusAvailable=!!(staffReady||staffChannel?.state==='joined');",
+            "const statusAvailable=!!(staffReady||staffChannel?.state==='joined'||staffDirectory.length>0);")
+s=s.replace("const label=!statusAvailable?'Connexion en cours…':isOnlineNow?'En ligne':'Hors ligne';",
+            "const label=!statusAvailable?'Statut indisponible':isOnlineNow?'En ligne':'Hors ligne';")
+done.append("avoid permanent loading label after staff directory has loaded")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
