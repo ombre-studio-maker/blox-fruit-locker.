@@ -2801,7 +2801,7 @@ if journal_start>=0 and journal_end>journal_start:
     unique_rows=[]
     for line in rows:
         stripped=line.lstrip()
-        if stripped.startswith(\"{v:'\"):
+        if stripped.startswith("{v:'"): 
             version=stripped.split(\"'\",2)[1]
             if version in seen_versions: continue
             seen_versions.add(version)
