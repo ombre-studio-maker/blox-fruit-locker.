@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply staff and YouTubeur features
+      - name: Apply staff and Influenceur features
         run: python .github/scripts/apply-bfl-creator-staff.py
       - name: Check inline JavaScript syntax
         run: |
@@ -140,6 +140,9 @@ jobs:
           live = source[live_start:live_end] if live_start >= 0 and live_end > live_start else ""
           assert live.count("networks.join(\', \')") == 1, "BFL Live repeats the selected social network"
           assert "'non trouvé'" not in source, "The internal missing-rank fallback remains visible"
+          notification_migration = Path('supabase/migrations/20261229161000_v7_notification_center_routing.sql').read_text(encoding='utf-8')
+          for trigger in ['bfl_notify_creator_post_after_insert', 'bfl_notify_creator_post_after_update', 'bfl_notify_event_after_insert', 'bfl_notify_event_after_update']:
+              assert trigger in notification_migration, f'Missing notification trigger declaration: {trigger}'
           print("V7 duplicate helper, version journal, BFL Live and rank fallback checks passed")
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
@@ -152,7 +155,7 @@ jobs:
             echo "No site changes to commit"
             exit 0
           fi
-          git commit -m 'Add tester and YouTuber staff features'
+          git commit -m 'Integrate private V7 staff and creator features'
           git push
 
 # Rebuild trigger: Owner appeal handler scope fix.
@@ -174,3 +177,5 @@ jobs:
 # Rebuild: finalize Influenceur-only terminology in visible labels and panel styles.
 
 # Rebuild: relancer la dernière intégration privée V7 du 30 décembre 2026.
+
+# Rebuild after recording the existing creator notification triggers in the migration source.
