@@ -2784,7 +2784,7 @@ if social_start>=0 and social_end>social_start:
     s=s[:social_start]+social+s[social_end:]
     done.append('remove duplicate V7 helper declarations')
 live_start=s.find('async function bflLiveView(c){')
-live_end=s.find('\\nasync function showTab',live_start)
+live_end=s.find('\nasync function showTab',live_start)
 if live_start>=0 and live_end>live_start:
     live=s[live_start:live_end]
     network_label="+' · '+(networks.join(', ')||'Réseau non précisé')"
@@ -2794,7 +2794,7 @@ if live_start>=0 and live_end>live_start:
     done.append('normalize BFL Live network display')
 s=s.replace("||role||'non trouvé'","||(typeof role==='string'&&role.trim()?role:'Player')")
 journal_start=s.find('const BFL_VERSION_NOTES=[')
-journal_end=s.find('\\n ];',journal_start)
+journal_end=s.find('\n ];',journal_start)
 if journal_start>=0 and journal_end>journal_start:
     rows=s[journal_start:journal_end+3].splitlines()
     seen_versions=set()
