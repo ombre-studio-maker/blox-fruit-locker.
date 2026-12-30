@@ -2802,11 +2802,11 @@ if journal_start>=0 and journal_end>journal_start:
     for line in rows:
         stripped=line.lstrip()
         if stripped.startswith("{v:'"): 
-            version=stripped.split(\"'\",2)[1]
+            version=stripped.split("'",2)[1]
             if version in seen_versions: continue
             seen_versions.add(version)
         unique_rows.append(line)
-    s=s[:journal_start]+'\\n'.join(unique_rows)+s[journal_end+3:]
+    s=s[:journal_start]+'\n'.join(unique_rows)+s[journal_end+3:]
     done.append('deduplicate built-in version history')
 
 p.write_text(s,encoding="utf-8")
