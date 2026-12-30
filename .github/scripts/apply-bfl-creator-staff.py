@@ -2771,7 +2771,7 @@ social_start=s.find('<script id="bfl-v16-social-ui">')
 social_end=s.find('</script>',social_start)
 if social_start>=0 and social_end>social_start:
     social=s[social_start:social_end]
-    pattern=re.compile(r'(?ms)^ (?:async )?function ([A-Za-z_$][\\w$]*)\\s*\\(.*?^ \\}')
+    pattern=re.compile(r'(?ms)^ (?:async )?function ([A-Za-z_$][\w$]*)\s*\(.*?^ \}')
     found=list(pattern.finditer(social))
     groups={}
     for match in found: groups.setdefault(match.group(1),[]).append(match)
@@ -2792,7 +2792,7 @@ if live_start>=0 and live_end>live_start:
     live=live.replace("</div><strong>'+esc(post.title)+'</strong><p>","</div><p>")
     s=s[:live_start]+live+s[live_end:]
     done.append('normalize BFL Live network display')
-s=s.replace("||role||'non trouvé'","||(typeof role==='string' and role.strip()?role:'Player')")
+s=s.replace("||role||'non trouvé'","||(typeof role==='string'&&role.trim()?role:'Player')")
 journal_start=s.find('const BFL_VERSION_NOTES=[')
 journal_end=s.find('\\n ];',journal_start)
 if journal_start>=0 and journal_end>journal_start:
