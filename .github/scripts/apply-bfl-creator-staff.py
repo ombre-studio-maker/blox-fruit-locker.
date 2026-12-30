@@ -3040,6 +3040,16 @@ if old_event_focus in s:
 else:
     done.append("calendar edit focus already applied or source anchor changed")
 
+
+# Calendar editor: use the exact rendered button selector when focusing the form.
+old_event_focus_exact = "$e('bflEventCancel').hidden=false;});host.querySelectorAll('[data-event-delete]')"
+new_event_focus_exact = "$e('bflEventCancel').hidden=false;$e('bflEventTitle').scrollIntoView({behavior:'smooth',block:'center'});$e('bflEventTitle').focus();});host.querySelectorAll('[data-event-delete]')"
+if old_event_focus_exact in s:
+    s=s.replace(old_event_focus_exact,new_event_focus_exact,1)
+    done.append("calendar event edit action now returns to the editor form")
+else:
+    done.append("calendar editor focus already present or exact source anchor changed")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
