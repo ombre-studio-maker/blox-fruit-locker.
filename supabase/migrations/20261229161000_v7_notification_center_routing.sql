@@ -190,3 +190,14 @@ drop trigger if exists bfl_notify_published_release_after_update on public.bfl_r
 create trigger bfl_notify_published_release_after_update
 after update of published_at on public.bfl_release_requests
 for each row execute function public.bfl_notify_published_release();
+
+-- Keep the existing notification center wired to creator publication inserts and approvals.
+drop trigger if exists bfl_notify_creator_post_after_insert on public.bfl_creator_posts;
+create trigger bfl_notify_creator_post_after_insert
+after insert on public.bfl_creator_posts
+for each row execute function public.bfl_notify_creator_post();
+
+drop trigger if exists bfl_notify_creator_post_after_update on public.bfl_creator_posts;
+create trigger bfl_notify_creator_post_after_update
+after update of status on public.bfl_creator_posts
+for each row execute function public.bfl_notify_creator_post();
