@@ -3064,7 +3064,7 @@ if old not in s:
     raise SystemExit("PATCH_ERROR: ancre de présence staff introuvable")
 s = s.replace(old, new, 1)
 
-old = "if(fruit==='Gas'&&skin==='Hellfire')return './assets/hellfire.webp';"
+old = "if(fruit==='Gas'&&skin==='Hellfire')return new URL('./assets/hellfire.webp',document.baseURI).href;"
 new = "if(fruit==='Gas'&&skin==='Hellfire')return original||new URL('./assets/hellfire.webp',document.baseURI).href;"
 if old not in s:
     raise SystemExit("PATCH_ERROR: ancre image Hellfire introuvable")
