@@ -3021,6 +3021,25 @@ if calendar_n == 1:
 else:
     done.append("FINAL BUGFIX WARNING: final calendar edit replacement did not match")
 
+
+# V7 syntax-safe correction: replace the literal backslash-n emitted by the previous pass.
+broken_presence = "const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');\\n  const isOnline=x=>(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"
+fixed_presence = """const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');
+  const isOnline=x=>(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"""
+if broken_presence in s:
+    s=s.replace(broken_presence,fixed_presence,1)
+    done.append("repair literal newline in staff presence matcher")
+else:
+    done.append("staff presence literal-newline correction not needed")
+
+old_event_focus = "$e('bflEventCancel').hidden=false;});host.querySelectorAll('[data-event-delete']"
+new_event_focus = "$e('bflEventCancel').hidden=false;$e('bflEventTitle').scrollIntoView({behavior:'smooth',block:'center'});$e('bflEventTitle').focus();});host.querySelectorAll('[data-event-delete']"
+if old_event_focus in s:
+    s=s.replace(old_event_focus,new_event_focus,1)
+    done.append("add focus and scroll to calendar edit form")
+else:
+    done.append("calendar edit focus already applied or source anchor changed")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
