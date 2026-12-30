@@ -859,7 +859,7 @@ print('PATCH_OK remove obsolete community creator tab and deduplicate helpers')
 
 rep(
 '''const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));''',
-'''const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));''',
+'''const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));''',
 "match staff presence by exact account ID"
 )
 
@@ -2019,7 +2019,7 @@ s=s.replace("area.querySelector('p')?.insertAdjacentHTML('afterend',bflReleaseTo
 # The release toolbar is available to the Owner only. The review modal itself
 # also checks the role, not just whether the account can submit a request.
 v7_final_replace("const staff=!!currentSession&&(currentRole==='owner'||currentRole==='admin');const menu=$id('bflReleaseStaffMenu');","const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');","Owner-only release toolbar")
-v7_final_replace("if(!currentSession||!['owner','admin'].includes(currentRole)){alert('Cette rubrique est réservée aux Owners et aux Admins.');return;}","if(!currentSession||currentRole!=='owner'){alert('Cette rubrique est réservée à l’Owner.');return;}","Owner-only release manager")
+v7_final_replace("if(!currentSession||!['owner','admin'].includes(currentRole)){alert('Cette rubrique est réservée aux Owners et aux Admins.');return;}","if(!currentSession||!(currentRole==='owner'||currentIsPermanentOwner===true||window.BFL_OWNER_ACCESS===true)){alert('Cette rubrique est réservée à l’Owner.');return;}","Owner-only release manager")
 # Add the numeric pending-request badge to the dedicated home button.
 v7_final_replace("data-release-open=\"review\">📋 Demandes de publication</button>","data-release-open=\"review\">📋 Demandes de publication <span id=\"bflReleaseReviewBadge\" hidden style=\"display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:999px;background:#d92d45;color:#fff;font-size:11px;font-weight:800\">0</span></button>","Owner publication request badge")
 v7_final_replace("function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;}","async function bflRefreshReleaseRequestBadge(){const badge=$id('bflReleaseReviewBadge');if(!badge)return;if(!currentSession||currentRole!=='owner'){badge.hidden=true;badge.textContent='';return;}const {count,error}=await sb.from('bfl_release_requests').select('id',{count:'exact',head:true}).eq('status','pending');if(error){badge.hidden=true;return;}badge.textContent=count>99?'99+':String(count||0);badge.hidden=!count;} function bflRefreshReleaseAccess(){const staff=!!currentSession&&currentRole==='owner';const menu=$id('bflReleaseStaffMenu');if(menu)menu.hidden=!staff;const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}","Owner request badge refresh")
@@ -2114,7 +2114,7 @@ v7_final_replace(
 "sync role alias after Supabase role lookup")
 v7_final_replace(
 "if(!target||role!=='owner')return;",
-"if(!target||currentRole!=='owner')return;",
+"if(!target||!(currentRole==='owner'||currentIsPermanentOwner===true||window.BFL_OWNER_ACCESS===true))return;",
 "use authenticated Owner role for event manager access")
 s=s.replace("if(!target||role!=='owner'||target.querySelector('#bflV7CountdownManager'))return;",
             "if(!target||currentRole!=='owner'||target.querySelector('#bflV7CountdownManager'))return;")
@@ -2889,6 +2889,16 @@ s=s.replace("const label=!statusAvailable?'Connexion en cours…':isOnlineNow?'E
             "const label=!statusAvailable?'Statut indisponible':isOnlineNow?'En ligne':'Hors ligne';")
 done.append("avoid permanent loading label after staff directory has loaded")
 
+
+# Final Owner access and presence reconciliation.
+# The menu may be created before the async role loader has completed; keep its
+# visibility synchronized after creation and allow the principal Owner flag.
+s=s.replace("staffMenu.hidden=true;", "staffMenu.hidden=!(window.BFL_OWNER_ACCESS===true);")
+s=s.replace("if(!currentSession||currentRole!=='owner'){alert('Cette rubrique est réservée à l’Owner.');return;}", "if(!currentSession||!(currentRole==='owner'||currentIsPermanentOwner===true||window.BFL_OWNER_ACCESS===true)){alert('Cette rubrique est réservée à l’Owner.');return;}")
+s=s.replace("if(!target||currentRole!=='owner')return;", "if(!target||!(currentRole==='owner'||currentIsPermanentOwner===true||window.BFL_OWNER_ACCESS===true))return;")
+s=s.replace("const isOnline=x=>x.user_id?onlineIds.has(String(x.user_id)):onlineKeys.has(key(x));", "const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||onlineKeys.has(key(x));")
+s=s.replace("window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;", "window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;")
+done.append('reconcile Owner quick-action visibility, principal Owner authorization and staff presence identity matching')
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
