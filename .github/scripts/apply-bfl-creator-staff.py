@@ -2992,6 +2992,16 @@ else:
     done.append("FINAL BUGFIX WARNING: calendar edit handler anchor not found")
 
 
+
+# V7 presence matching follow-up: normalize line endings before replacing the old self-online shortcut.
+presence_re = r"const statusAvailable=!!\((?:staffReady\|\|staffChannel\?\.state==='joined'\|\|staffDirectory\.length>0|staffReady\|\|staffChannel\?\.state==='joined')\);\s*const isOnline=x=>[^;]+;"
+presence_new = "const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');\\n  const isOnline=x=>(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"
+s, presence_n = re.subn(presence_re, lambda _: presence_new.replace("\\\\n", "\\n"), s, count=1)
+if presence_n == 1:
+    done.append("finalize shared realtime staff presence matching")
+else:
+    done.append("FINAL BUGFIX WARNING: realtime staff presence regex did not match")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
