@@ -127,6 +127,20 @@ jobs:
           assert "newHellfireDelete" in generator and "row.name==='Hellfire'" in generator, "Generator must protect built-in Gas/Hellfire from shared-catalog deletion markers"
           assert '{name:"Hellfire"' in source and '"name":"Gas"' in source, "Gas/Hellfire must remain in the native Fruit Skins catalogue"
 
+          for name in ["bflV7MakeSectionsCollapsible", "bflV7MakeNamedPanels", "bflV7CountdownManager", "bflV7DisplayCountdowns", "bflV7OwnerRewards", "bflV7TesterRewards", "bflV7WrapCatalog"]:
+              count = len(re.findall(r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\(", source))
+              assert count == 1, f"{name}: expected one V7 helper definition, found {count}"
+          journal_start = source.find("const BFL_VERSION_NOTES=[")
+          journal_end = source.find("\\n ];", journal_start)
+          journal = source[journal_start:journal_end] if journal_start >= 0 and journal_end > journal_start else ""
+          versions = re.findall(r"\\{v:\\x27([^\\x27]+)\\x27", journal)
+          assert len(versions) == len(set(versions)), "Duplicate version entries remain in the version journal"
+          live_start = source.find("async function bflLiveView(c){")
+          live_end = source.find("\\nasync function showTab", live_start)
+          live = source[live_start:live_end] if live_start >= 0 and live_end > live_start else ""
+          assert live.count("networks.join(\', \')") == 1, "BFL Live repeats the selected social network"
+          assert "'non trouvé'" not in source, "The internal missing-rank fallback remains visible"
+          print("V7 duplicate helper, version journal, BFL Live and rank fallback checks passed")
           print("Staff panel, Account deletion reauthentication, private version gate and header smoke checks passed")
           PY
       - name: Commit and publish
