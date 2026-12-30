@@ -2818,6 +2818,15 @@ s=s.replace("    await creatorView(target);\\n    await bflRenderStaffMissions('
 s=s.replace('Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.','Tant que ce bouton n’a pas terminé la publication, V7 reste masquée pour les autres comptes.')
 done.append('remove duplicate Influenceur mission list and correct private V7 release wording')
 
+# Normalize the Influenceur panel to use its actionable mission workflow only.
+panel_start=s.find('async function openPanel(which){')
+panel_end=s.find('\\n function createModal',panel_start)
+if panel_start>=0 and panel_end>panel_start:
+    panel=s[panel_start:panel_end]
+    panel=re.sub(r"await creatorView\\(target\\);\\s*await bflRenderStaffMissions\\('influenceur',target\\);", "await creatorView(target);", panel)
+    s=s[:panel_start]+panel+s[panel_end:]
+    done.append('remove duplicate read-only Influenceur mission list')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
