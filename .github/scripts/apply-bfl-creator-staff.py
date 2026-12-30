@@ -2793,6 +2793,9 @@ if live_start>=0 and live_end>live_start:
     s=s[:live_start]+live+s[live_end:]
     done.append('normalize BFL Live network display')
 s=s.replace("||role||'non trouvé'","||(typeof role==='string'&&role.trim()?role:'Player')")
+s=s.replace("if(which==='owner') if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');","if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');")
+s=s.replace("await creatorView(target); await bflRenderStaffMissions('influenceur',target);","await creatorView(target);")
+done.append('apply collapsible sections to all authorized staff panels and avoid duplicate Influenceur mission lists')
 journal_start=s.find('const BFL_VERSION_NOTES=[')
 journal_end=s.find('\n ];',journal_start)
 if journal_start>=0 and journal_end>journal_start:
