@@ -2684,6 +2684,28 @@ if "bflAdminCollaborationInbox" not in s:
         done.append("Staff collaboration inbox skipped: Admin report section boundary missing")
 
 
+
+# Ensure the collaboration form markup is inserted inside the actual creator panel.
+creator_start=s.find("async function creatorView(c){")
+creator_end=s.find("\nasync function ",creator_start+30)
+if creator_start>=0 and creator_end>creator_start:
+    creator=s[creator_start:creator_end]
+    if 'id="bflCreatorCollaboration"' not in creator and "c.innerHTML=html;" in creator:
+        collaboration_markup = r"""  if(isCreator)html+='<section class="bfl-owner-block" id="bflCreatorCollaboration"><h4>🤝 Proposer une collaboration</h4><p>Présente ton idée de collaboration à l’équipe. Tu peux préciser les réseaux concernés et suivre la réponse depuis ce panel.</p><label for="bflCollabSubject">Sujet</label><input id="bflCollabSubject" maxlength="120" placeholder="Ex. Présentation commune d’une nouveauté"><label for="bflCollabDescription">Description de la proposition</label><textarea id="bflCollabDescription" maxlength="3000" rows="4" placeholder="Décris ton idée et ce dont tu aurais besoin…"></textarea><label>Réseaux concernés</label><div id="bflCollabNetworks" class="bfl-v7-network-grid"><label><input type="checkbox" value="youtube"> YouTube</label><label><input type="checkbox" value="tiktok"> TikTok</label><label><input type="checkbox" value="instagram"> Instagram</label><label><input type="checkbox" value="x"> X</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="twitch"> Twitch</label><label><input type="checkbox" value="discord"> Discord</label><label><input type="checkbox" value="reddit"> Reddit</label></div><button type="button" class="primary" id="bflCollabSend">Envoyer la proposition</button><p id="bflCollabStatus" class="bfl-social-muted" aria-live="polite"></p><h4>Mes propositions</h4><div id="bflCollabHistory">Chargement…</div></section>';"""
+        creator=creator.replace("  c.innerHTML=html;",collaboration_markup+"\n  c.innerHTML=html;",1)
+        s=s[:creator_start]+creator+s[creator_end:]
+        done.append("insert visible collaboration form into Influenceur panel")
+    elif 'id="bflCreatorCollaboration"' in creator:
+        done.append("visible Influenceur collaboration form already present")
+    else:
+        done.append("visible collaboration form skipped: creator HTML anchor missing")
+else:
+    done.append("visible collaboration form skipped: creator function boundary missing")
+
+# Avoid duplicate staff collaboration inbox sections when reopening Admin Panel.
+s=s.replace("  const collab=document.createElement('section');collab.id='bflAdminCollaborationInbox';",
+            "  target.querySelector('#bflAdminCollaborationInbox')?.remove();const collab=document.createElement('section');collab.id='bflAdminCollaborationInbox';",1)
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
