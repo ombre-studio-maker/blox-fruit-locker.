@@ -2577,7 +2577,7 @@ s=s.replace("Ajoute le lien de ta vidéo YouTube.","Ajoute le lien de ta publica
 
 
 # V7: tester screenshots and staff-side issue triage.
-if 'id="bflTesterScreenshot"' not in s:
+if "screenshot.id='bflTesterScreenshot'" not in s:
     old = """const msg=document.createElement('textarea');msg.maxLength=2000;msg.rows=4;msg.placeholder='Détails, étapes observées ou remarque complémentaire…';msg.style.cssText='width:100%;box-sizing:border-box';"""
     new = """const msg=document.createElement('textarea');msg.maxLength=2000;msg.rows=4;msg.placeholder='Détails, étapes observées ou remarque complémentaire…';msg.style.cssText='width:100%;box-sizing:border-box';const screenshot=document.createElement('input');screenshot.type='file';screenshot.accept='image/png,image/jpeg,image/webp';screenshot.id='bflTesterScreenshot';const screenshotHint=document.createElement('small');screenshotHint.textContent='Capture facultative · PNG, JPG ou WebP · 5 Mo maximum.';"""
     if old in s:
@@ -2705,6 +2705,22 @@ else:
 # Avoid duplicate staff collaboration inbox sections when reopening Admin Panel.
 s=s.replace("  const collab=document.createElement('section');collab.id='bflAdminCollaborationInbox';",
             "  target.querySelector('#bflAdminCollaborationInbox')?.remove();const collab=document.createElement('section');collab.id='bflAdminCollaborationInbox';",1)
+
+
+# Make screenshot support idempotent and ensure the attachment is actually uploaded.
+constShot = "const screenshot=document.createElement('input');screenshot.type='file';screenshot.accept='image/png,image/jpeg,image/webp';screenshot.id='bflTesterScreenshot';const screenshotHint=document.createElement('small');screenshotHint.textContent='Capture facultative · PNG, JPG ou WebP · 5 Mo maximum.';"
+s=s.replace(constShot+constShot,constShot)
+old_start = "const note=msg.value.trim(),completed=tasks.filter(x=>x.result.value!=='todo');if(!completed.length&&!note){status.textContent='Vérifie au moins une fonctionnalité ou ajoute un commentaire.';return;}"
+new_start = "const note=msg.value.trim(),completed=tasks.filter(x=>x.result.value!=='todo'),file=screenshot.files?.[0];if(!completed.length&&!note&&!file){status.textContent='Vérifie au moins une fonctionnalité, ajoute un commentaire ou joins une capture.';return;}"
+if old_start in s:
+    s=s.replace(old_start,new_start,1)
+if "if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880))" not in s:
+    old_type = "const type=tasks.some(x=>x.result.value==='bug')?'bug':tasks.some(x=>x.result.value==='blocked')?'question':kind.value;send.disabled=true;try{const {error:saveError}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:type,message:body});"
+    new_type = "if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880)){status.textContent='La capture doit être en PNG, JPG ou WebP et ne pas dépasser 5 Mo.';return;}const type=tasks.some(x=>x.result.value==='bug')?'bug':tasks.some(x=>x.result.value==='blocked')?'question':kind.value;send.disabled=true;try{let screenshot_path=null;if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';screenshot_path=currentSession.user.id+'/'+release.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const uploaded=await sb.storage.from('bfl-test-feedback').upload(screenshot_path,file,{contentType:file.type,upsert:false});if(uploaded.error)throw uploaded.error;}const {error:saveError}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:type,message:body,screenshot_path});"
+    if old_type in s:
+        s=s.replace(old_type,new_type,1)
+if "screenshot.value='';" not in s:
+    s=s.replace("status.textContent='Compte-rendu envoyé à l’Owner.';msg.value='';tasks.forEach", "status.textContent='Compte-rendu envoyé à l’équipe.';msg.value='';screenshot.value='';tasks.forEach",1)
 
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
