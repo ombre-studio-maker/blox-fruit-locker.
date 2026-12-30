@@ -2820,10 +2820,10 @@ done.append('remove duplicate Influenceur mission list and correct private V7 re
 
 # Normalize the Influenceur panel to use its actionable mission workflow only.
 panel_start=s.find('async function openPanel(which){')
-panel_end=s.find('\\n function createModal',panel_start)
+panel_end=s.find('\n function createModal',panel_start)
 if panel_start>=0 and panel_end>panel_start:
     panel=s[panel_start:panel_end]
-    panel=re.sub(r"await creatorView\\(target\\);\\s*await bflRenderStaffMissions\\('influenceur',target\\);", "await creatorView(target);", panel)
+    panel=re.sub(r"await creatorView\(target\);\s*await bflRenderStaffMissions\('influenceur',target\);", "await creatorView(target);", panel)
     s=s[:panel_start]+panel+s[panel_end:]
     done.append('remove duplicate read-only Influenceur mission list')
 
