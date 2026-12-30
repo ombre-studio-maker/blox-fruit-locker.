@@ -2575,6 +2575,115 @@ else:
 s=s.replace('<option value="video">Vidéo YouTube</option>','<option value="video">Vidéo / contenu</option>')
 s=s.replace("Ajoute le lien de ta vidéo YouTube.","Ajoute le lien de ta publication.")
 
+
+# V7: tester screenshots and staff-side issue triage.
+if 'id="bflTesterScreenshot"' not in s:
+    old = """const msg=document.createElement('textarea');msg.maxLength=2000;msg.rows=4;msg.placeholder='Détails, étapes observées ou remarque complémentaire…';msg.style.cssText='width:100%;box-sizing:border-box';"""
+    new = """const msg=document.createElement('textarea');msg.maxLength=2000;msg.rows=4;msg.placeholder='Détails, étapes observées ou remarque complémentaire…';msg.style.cssText='width:100%;box-sizing:border-box';const screenshot=document.createElement('input');screenshot.type='file';screenshot.accept='image/png,image/jpeg,image/webp';screenshot.id='bflTesterScreenshot';const screenshotHint=document.createElement('small');screenshotHint.textContent='Capture facultative · PNG, JPG ou WebP · 5 Mo maximum.';"""
+    if old in s:
+        s=s.replace(old,new,1)
+        s=s.replace("card.append(h,d,sectionTitle,taskList,progress,kind,msg,send,status);host.append(card);","card.append(h,d,sectionTitle,taskList,progress,kind,msg,screenshot,screenshotHint,send,status);host.append(card);",1)
+        done.append("add optional screenshot attachment to Tester reports")
+    else:
+        done.append("Tester screenshot input skipped: report form anchor missing")
+    old_handler = """send.onclick=async()=>{const note=msg.value.trim(),completed=tasks.filter(x=>x.result.value!=='todo');if(!completed.length&&!note){status.textContent='Vérifie au moins une fonctionnalité ou ajoute un commentaire.';return;}const labels={todo:'À tester',pass:'Fonctionne',bug:'Problème',blocked:'Bloqué'};const lines=tasks.map(x=>'- '+x.label+' : '+labels[x.result.value]);const body=['Compte-rendu de test · '+release.version,...lines,note?'Commentaire : '+note:''].filter(Boolean).join('\\\\n');if(body.length>3000){status.textContent='Le compte-rendu est trop long. Raccourcis le commentaire.';return;}const type=tasks.some(x=>x.result.value==='bug')?'bug':tasks.some(x=>x.result.value==='blocked')?'question':kind.value;send.disabled=true;try{const {error:saveError}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:type,message:body});if(saveError)throw saveError;status.textContent='Compte-rendu envoyé à l’Owner.';msg.value='';tasks.forEach(x=>x.result.value='todo');updateProgress();}catch(e){status.textContent='Envoi impossible : '+(e.message||'erreur inconnue');}finally{send.disabled=false;}};"""
+    new_handler = """send.onclick=async()=>{const note=msg.value.trim(),completed=tasks.filter(x=>x.result.value!=='todo'),file=screenshot.files?.[0];if(!completed.length&&!note&&!file){status.textContent='Vérifie au moins une fonctionnalité, ajoute un commentaire ou joins une capture.';return;}if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880)){status.textContent='La capture doit être en PNG, JPG ou WebP et ne pas dépasser 5 Mo.';return;}const labels={todo:'À tester',pass:'Fonctionne',bug:'Problème',blocked:'Bloqué'};const lines=tasks.map(x=>'- '+x.label+' : '+labels[x.result.value]);const body=['Compte-rendu de test · '+release.version,...lines,note?'Commentaire : '+note:''].filter(Boolean).join('\\\\n');if(body.length>3000){status.textContent='Le compte-rendu est trop long. Raccourcis le commentaire.';return;}const type=tasks.some(x=>x.result.value==='bug')?'bug':tasks.some(x=>x.result.value==='blocked')?'question':kind.value;send.disabled=true;try{let screenshot_path=null;if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';screenshot_path=currentSession.user.id+'/'+release.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const uploaded=await sb.storage.from('bfl-test-feedback').upload(screenshot_path,file,{contentType:file.type,upsert:false});if(uploaded.error)throw uploaded.error;}const {error:saveError}=await sb.from('bfl_early_access_feedback').insert({release_id:release.id,user_id:currentSession.user.id,feedback_type:type,message:body,screenshot_path});if(saveError)throw saveError;status.textContent='Compte-rendu envoyé à l’équipe.';msg.value='';screenshot.value='';tasks.forEach(x=>x.result.value='todo');updateProgress();}catch(e){status.textContent='Envoi impossible : '+(e.message||'erreur inconnue');}finally{send.disabled=false;}};"""
+    if old_handler in s:
+        s=s.replace(old_handler,new_handler,1)
+        done.append("upload tester screenshots privately and attach their storage path to feedback")
+    else:
+        done.append("Tester screenshot upload skipped: report submit handler anchor missing")
+else:
+    done.append("Tester screenshot attachment already present")
+
+# V7: Admin/Owner can triage tester reports and view private screenshot attachments.
+admin_helper = r"""
+ async function bflRenderAdminBugReports(target){
+  if(!target||!signed()||!(role==='admin'||role==='owner'||window.BFL_OWNER_ACCESS===true))return;
+  let section=target.querySelector('#bflAdminBugReports');
+  if(!section){section=document.createElement('section');section.id='bflAdminBugReports';section.className='bfl-owner-block';target.append(section);}
+  section.innerHTML='<h3>🐞 Suivi des bugs et retours Testeur</h3><p>Les rapports sont visibles par l’Administration et l’Owner. Les captures restent privées et ne sont accessibles qu’aux membres autorisés.</p><button type="button" id="bflAdminBugRefresh">Actualiser les rapports</button><div id="bflAdminBugList">Chargement…</div>';
+  const list=section.querySelector('#bflAdminBugList');
+  async function load(){
+   list.textContent='Chargement…';
+   const {data,error}=await sb.from('bfl_early_access_feedback').select('id,release_id,user_id,feedback_type,message,status,screenshot_path,created_at').order('created_at',{ascending:false}).limit(150);
+   if(error){list.textContent='Rapports indisponibles : '+error.message;return;}
+   if(!data?.length){list.textContent='Aucun rapport de test reçu.';return;}
+   list.replaceChildren();
+   for(const item of data){
+    const card=document.createElement('article');card.className='bfl-social-row';
+    const title=document.createElement('strong');title.textContent=(item.feedback_type||'retour').toUpperCase()+' · '+new Date(item.created_at).toLocaleString('fr-FR');
+    const meta=document.createElement('p');meta.className='bfl-social-muted';meta.textContent='Compte : '+item.user_id+' · Version / aperçu : '+item.release_id;
+    const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=item.message;
+    const state=document.createElement('select');state.setAttribute('aria-label','État du rapport');state.innerHTML=['new','in_progress','resolved'].map(v=>'<option value="'+v+'" '+(item.status===v?'selected':'')+'>'+({new:'Nouveau',in_progress:'En cours',resolved:'Traité'}[v])+'</option>').join('');
+    state.onchange=async()=>{state.disabled=true;const {error:updateError}=await sb.from('bfl_early_access_feedback').update({status:state.value,updated_at:new Date().toISOString()}).eq('id',item.id);state.disabled=false;if(updateError){alert('Mise à jour impossible : '+updateError.message);state.value=item.status;}else item.status=state.value;};
+    card.append(title,meta,body,state);
+    if(item.screenshot_path){const imageLink=document.createElement('a');imageLink.href='#';imageLink.textContent='Ouvrir la capture privée';imageLink.onclick=async event=>{event.preventDefault();const {data:link,error:linkError}=await sb.storage.from('bfl-test-feedback').createSignedUrl(item.screenshot_path,300);if(linkError){alert('Capture inaccessible : '+linkError.message);return;}window.open(link.signedUrl,'_blank','noopener,noreferrer');};card.append(imageLink);}
+    list.append(card);
+   }
+  }
+  section.querySelector('#bflAdminBugRefresh').onclick=load;
+  await load();
+ }
+"""
+if "async function bflRenderAdminBugReports(target)" not in s:
+    marker="async function openPanel(which){"
+    if marker in s:
+        s=s.replace(marker,admin_helper+"\n"+marker,1)
+        done.append("add Admin/Owner bug-report triage with private screenshot viewing")
+    else:
+        done.append("Admin bug tracker skipped: openPanel boundary missing")
+if "await bflRenderAdminBugReports(target);" not in s:
+    old="if(typeof renderAdminSocialModeration==='function')await renderAdminSocialModeration();"
+    if old in s:
+        s=s.replace(old,old+"\n    await bflRenderAdminBugReports(target);",1)
+        done.append("connect bug tracker to Admin Panel")
+    else:
+        done.append("Admin bug tracker hook skipped: moderation render anchor missing")
+
+# V7: Influenceur collaboration request form and own request history.
+const_placeholder = "  c.innerHTML=html;\\n  const programmeTitle=c.querySelector(':scope > h3');"
+collab_markup = r"""  if(isCreator)html+='<section class="bfl-owner-block" id="bflCreatorCollaboration"><h4>🤝 Proposer une collaboration</h4><p>Présente ton idée de collaboration à l’équipe. Tu peux préciser les réseaux concernés et suivre la réponse depuis ce panel.</p><label for="bflCollabSubject">Sujet</label><input id="bflCollabSubject" maxlength="120" placeholder="Ex. Présentation commune d’une nouveauté"><label for="bflCollabDescription">Description de la proposition</label><textarea id="bflCollabDescription" maxlength="3000" rows="4" placeholder="Décris ton idée et ce dont tu aurais besoin…"></textarea><label>Réseaux concernés</label><div id="bflCollabNetworks" class="bfl-v7-network-grid"><label><input type="checkbox" value="youtube"> YouTube</label><label><input type="checkbox" value="tiktok"> TikTok</label><label><input type="checkbox" value="instagram"> Instagram</label><label><input type="checkbox" value="x"> X</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="twitch"> Twitch</label><label><input type="checkbox" value="discord"> Discord</label><label><input type="checkbox" value="reddit"> Reddit</label></div><button type="button" class="primary" id="bflCollabSend">Envoyer la proposition</button><p id="bflCollabStatus" class="bfl-social-muted" aria-live="polite"></p><h4>Mes propositions</h4><div id="bflCollabHistory">Chargement…</div></section>';
+  c.innerHTML=html;
+  const programmeTitle=c.querySelector(':scope > h3');"""
+if "id=\"bflCreatorCollaboration\"" not in s:
+    if const_placeholder in s:
+        s=s.replace(const_placeholder,collab_markup,1)
+        done.append("add Influenceur collaboration proposal interface")
+    else:
+        done.append("Influenceur collaboration form skipped: creator render anchor missing")
+if "bflCollabSend" not in s:
+    handler = r"""
+  if(isCreator){
+   const collabHistory=$('bflCollabHistory'),collabStatus=$('bflCollabStatus');
+   const loadCollabs=async()=>{if(!collabHistory)return;collabHistory.textContent='Chargement…';const {data,error}=await sb.from('bfl_creator_collaboration_requests').select('id,subject,description,preferred_networks,status,staff_note,created_at').eq('creator_id',userId).order('created_at',{ascending:false}).limit(50);if(error){collabHistory.textContent='Historique indisponible : '+error.message;return;}if(!data?.length){collabHistory.textContent='Aucune proposition envoyée.';return;}collabHistory.innerHTML=data.map(x=>'<article class="bfl-social-row"><strong>'+esc(x.subject)+'</strong><p>'+esc(x.description)+'</p><p class="bfl-social-muted">Réseaux : '+esc(Array.isArray(x.preferred_networks)?x.preferred_networks.join(', '):'Non précisés')+' · '+({pending:'En attente',in_review:'En cours d’examen',approved:'Acceptée',rejected:'Refusée'}[x.status]||x.status)+'</p>'+(x.staff_note?'<p><strong>Retour de l’équipe :</strong> '+esc(x.staff_note)+'</p>':'')+'<small>'+new Date(x.created_at).toLocaleString('fr-FR')+'</small></article>').join('');};
+   $('bflCollabSend')?.addEventListener('click',async()=>{const button=$('bflCollabSend'),subject=$('bflCollabSubject').value.trim(),description=$('bflCollabDescription').value.trim(),preferred_networks=[...$('bflCollabNetworks').querySelectorAll('input:checked')].map(x=>x.value);if(subject.length<3){collabStatus.textContent='Le sujet doit contenir au moins 3 caractères.';return;}if(!description){collabStatus.textContent='Décris brièvement ta proposition.';return;}button.disabled=true;const {error}=await sb.from('bfl_creator_collaboration_requests').insert({creator_id:userId,subject,description,preferred_networks});button.disabled=false;if(error){collabStatus.textContent='Envoi impossible : '+error.message;return;}collabStatus.textContent='Proposition transmise à l’équipe.';$('bflCollabSubject').value='';$('bflCollabDescription').value='';$('bflCollabNetworks').querySelectorAll('input').forEach(x=>x.checked=false);await loadCollabs();});
+   await loadCollabs();
+  }
+"""
+    marker="  const programmeTitle=c.querySelector(':scope > h3');"
+    if marker in s:
+        s=s.replace(marker,handler+"\n"+marker,1)
+        done.append("wire Influenceur collaboration submissions and history")
+    else:
+        done.append("Influenceur collaboration handler skipped: creator handler anchor missing")
+
+# Owner/Administrator collaboration inbox is rendered alongside bug reports.
+if "bflAdminCollaborationInbox" not in s:
+    marker="  section.querySelector('#bflAdminBugRefresh').onclick=load;"
+    extra=r"""
+  const collab=document.createElement('section');collab.id='bflAdminCollaborationInbox';collab.className='bfl-owner-block';collab.innerHTML='<h3>🤝 Propositions de collaboration Influenceur</h3><div id="bflAdminCollabList">Chargement…</div>';target.append(collab);
+  const collabList=collab.querySelector('#bflAdminCollabList');
+  async function loadCollabs(){collabList.textContent='Chargement…';const {data,error}=await sb.from('bfl_creator_collaboration_requests').select('id,creator_id,subject,description,preferred_networks,status,staff_note,created_at').order('created_at',{ascending:false}).limit(100);if(error){collabList.textContent='Propositions indisponibles : '+error.message;return;}if(!data?.length){collabList.textContent='Aucune proposition de collaboration.';return;}collabList.replaceChildren();for(const item of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=item.subject;const meta=document.createElement('p');meta.className='bfl-social-muted';meta.textContent='Influenceur : '+item.creator_id+' · '+new Date(item.created_at).toLocaleString('fr-FR')+' · Réseaux : '+(Array.isArray(item.preferred_networks)?item.preferred_networks.join(', '):'—');const body=document.createElement('p');body.textContent=item.description;const note=document.createElement('textarea');note.maxLength=2000;note.rows=2;note.placeholder='Retour à transmettre à l’Influenceur';note.value=item.staff_note||'';const state=document.createElement('select');state.innerHTML=['pending','in_review','approved','rejected'].map(v=>'<option value="'+v+'" '+(item.status===v?'selected':'')+'>'+({pending:'En attente',in_review:'En cours d’examen',approved:'Acceptée',rejected:'Refusée'}[v])+'</option>').join('');const save=document.createElement('button');save.type='button';save.textContent='Enregistrer le suivi';save.onclick=async()=>{save.disabled=true;const {error:updateError}=await sb.from('bfl_creator_collaboration_requests').update({status:state.value,staff_note:note.value.trim(),reviewed_by:uid(),reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',item.id);save.disabled=false;if(updateError)alert('Enregistrement impossible : '+updateError.message);else save.textContent='Enregistré';};card.append(title,meta,body,note,state,save);collabList.append(card);}}
+  await loadCollabs();
+"""
+    if marker in s:
+        s=s.replace(marker,extra+"\n"+marker,1)
+        done.append("add staff collaboration inbox and review controls")
+    else:
+        done.append("Staff collaboration inbox skipped: Admin report section boundary missing")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
