@@ -2916,25 +2916,26 @@ s=s.replace("if(staffChannel&&staffPresenceUserId===currentId&&!['errored','clos
 s=s.replace("if(fruit==='Gas'&&skin==='Hellfire')return 'https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';", "if(fruit==='Gas'&&skin==='Hellfire')return 'assets/hellfire.webp';")
 s=s.replace("function bflSkinImageFallback(img){\n if(!img)return;", "function bflSkinImageFallback(img){\n if(!img)return;\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';return;}")
 s=s.replace('onerror="bflSkinImageFallback(this)"', 'referrerpolicy="no-referrer" onerror="bflSkinImageFallback(this)"')
-done.append("repair Owner quick-action visibility and all Owner manager a# Keep the Hellfire artwork on the same origin as the site when the upstream source is reachable.
-try:
-    import urllib.request
-    hellfire_path=Path('assets/hellfire.webp')
-    hellfire_path.parent.mkdir(parents=True,exist_ok=True)
-    request=urllib.request.Request('https://bffr.fr/wiki/assets/img/hellfire/card-400.webp',headers={'User-Agent':'Mozilla/5.0 (compatible; BloxFruitsLockerBuild/1.0)','Referer':'https://bffr.fr/'})
-    with urllib.request.urlopen(request,timeout=20) as response:
-        hellfire_bytes=response.read(2_000_000)
-    if len(hellfire_bytes)>1000 and hellfire_bytes[:4]==b'RIFF' and hellfire_bytes[8:12]==b'WEBP':
-        hellfire_path.write_bytes(hellfire_bytes)
-        done.append('Hellfire image downloaded as a same-origin WebP asset')
-    else:
-        done.append('Hellfire upstream returned an invalid image; remote fallback retained')
-except Exception as error:
-    done.append('Hellfire local image unavailable; remote fallback retained: '+str(error)[:120])
-
-uthorization guards")
+done.append("repair Owner quick-action visibility and all Owner manager authorization guards")
 done.append("normalize staff presence identities, role aliases and self-presence")
 done.append("add no-referrer handling and a verified fallback for Hellfire art")
+
+# Keep the Hellfire artwork on the same origin as the site when the upstream source is reachable.
+try:
+    import urllib.request
+    hellfire_path=Path("assets/hellfire.webp")
+    hellfire_path.parent.mkdir(parents=True,exist_ok=True)
+    request=urllib.request.Request("https://bffr.fr/wiki/assets/img/hellfire/card-400.webp",headers={"User-Agent":"Mozilla/5.0 (compatible; BloxFruitsLockerBuild/1.0)","Referer":"https://bffr.fr/"})
+    with urllib.request.urlopen(request,timeout=20) as response:
+        hellfire_bytes=response.read(2_000_000)
+    if len(hellfire_bytes)>1000 and hellfire_bytes[:4]==b"RIFF" and hellfire_bytes[8:12]==b"WEBP":
+        hellfire_path.write_bytes(hellfire_bytes)
+        done.append("Hellfire image downloaded as a same-origin WebP asset")
+    else:
+        done.append("Hellfire upstream returned an invalid image; remote fallback retained")
+except Exception as error:
+    done.append("Hellfire local image unavailable; remote fallback retained: "+str(error)[:120])
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
