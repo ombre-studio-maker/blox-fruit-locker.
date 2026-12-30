@@ -2812,6 +2812,12 @@ if journal_start>=0 and journal_end>journal_start:
     s=s[:journal_start]+'\n'.join(unique_rows)+s[journal_end+3:]
     done.append('deduplicate built-in version history')
 
+# Final panel wiring: the creator workspace already contains actionable missions.
+s=s.replace("if(which==='owner')\\n   if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');","if(which==='owner'||which==='admin'||which==='tester'||which==='influenceur')bflV7MakeSectionsCollapsible(target,which==='owner');")
+s=s.replace("    await creatorView(target);\\n    await bflRenderStaffMissions('influenceur',target);","    await creatorView(target);")
+s=s.replace('Tant que ce bouton n’a pas terminé la publication, V6 reste désactivée pour les autres comptes.','Tant que ce bouton n’a pas terminé la publication, V7 reste masquée pour les autres comptes.')
+done.append('remove duplicate Influenceur mission list and correct private V7 release wording')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
