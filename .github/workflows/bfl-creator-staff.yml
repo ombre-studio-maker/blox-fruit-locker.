@@ -93,7 +93,7 @@ jobs:
           assert "window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;" in source, "Owner quick-action visibility bridge is missing"
           assert "bar.insertAdjacentElement('afterend',staffMenu);window.BFL_REFRESH_RELEASE_ACCESS?.();" in source, "Owner quick-action row must refresh after it is inserted into the header"
           assert "staffMenu.querySelectorAll('[data-release-open]')" in source, "Owner quick-action buttons must be wired to their release manager actions"
-          assert "const releaseMenu=$('bflReleaseStaffMenu');if(releaseMenu)releaseMenu.hidden=!(signed()&&(role==='owner'||window.BFL_OWNER_ACCESS===true));" in source, "Owner quick-action row must follow the authenticated Owner role refresh"
+          assert "const releaseMenu=$('bflReleaseStaffMenu'),showReleaseMenu=!!(signed()&&(role==='owner'||window.BFL_OWNER_ACCESS===true));if(releaseMenu){releaseMenu.hidden=!showReleaseMenu;releaseMenu.style.display=showReleaseMenu?'flex':'none';" in source, "Owner quick-action row must follow the authenticated Owner role refresh"
           assert 'id="bfl-release-quick-actions-layout"' in source, "Owner quick-action row layout must remain between navigation and countdown"
           assert "function bflEnsureReleaseQuickActions()" in source, "Owner quick-action row must recreate itself if missing"
           assert "currentIsPermanentOwner===true" in source, "Permanent Owner must always see the four home actions"
