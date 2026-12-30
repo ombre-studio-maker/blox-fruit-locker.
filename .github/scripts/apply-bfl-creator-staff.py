@@ -2827,6 +2827,50 @@ if panel_start>=0 and panel_end>panel_start:
     s=s[:panel_start]+panel+s[panel_end:]
     done.append('remove duplicate read-only Influenceur mission list')
 
+
+# Repair Owner home quick actions even when the menu already exists in the HTML.
+old="""if(menu&&created)menu.querySelectorAll('[data-release-open]').forEach(button=>button.addEventListener('click',()=>window.BFL_OPEN_RELEASE_MANAGER?.(button.dataset.releaseOpen)));return menu;"""
+new="""if(menu)menu.querySelectorAll('[data-release-open]').forEach(button=>{button.onclick=event=>{event.preventDefault();event.stopPropagation();const type=button.dataset.releaseOpen;if(typeof window.BFL_OPEN_RELEASE_MANAGER==='function')window.BFL_OPEN_RELEASE_MANAGER(type);else alert('Le gestionnaire Owner n’est pas encore chargé. Recharge la page puis réessaie.');};});return menu;"""
+if old in s:
+    s=s.replace(old,new,1)
+    done.append("bind all four Owner shortcuts whether the menu was created dynamically or already existed")
+else:
+    done.append("Owner quick-action binding pattern not found; left existing implementation unchanged")
+
+# Presence must recognize the current Influenceur role, not the retired YouTubeur role.
+s=s.replace("['admin','owner','testeur','youtubeur'].includes(role)","['admin','owner','testeur','influenceur'].includes(role)")
+s=s.replace("role==='youtubeur'","role==='influenceur'")
+s=s.replace("['youtubeur','owner','admin'].includes(role)","['influenceur','owner','admin'].includes(role)")
+done.append("align staff presence role checks with the Influenceur role")
+
+# Make countdown controls render in a visible, explicit panel and report every load/save error.
+start=s.find(" async function bflV7CountdownManager(target){")
+end=s.find("\n\n\n",start)
+if start>=0 and end>start:
+    replacement=r""" async function bflV7CountdownManager(target){
+  if(!target||currentRole!=='owner')return;
+  target.querySelector('#bflV7CountdownManager')?.remove();
+  const section=document.createElement('section');section.id='bflV7CountdownManager';section.className='bfl-owner-block';section.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;min-height:180px';
+  section.innerHTML='<h3>⏳ Gestion des comptes à rebours</h3><p>Crée, modifie et supprime plusieurs comptes à rebours nommés.</p><label for="bflV7CountdownTitle">Nom</label><input id="bflV7CountdownTitle" maxlength="100" placeholder="Nom du compte à rebours"><label for="bflV7CountdownDescription">Description</label><textarea id="bflV7CountdownDescription" maxlength="1000" rows="2"></textarea><label for="bflV7CountdownTarget">Date et heure cible</label><input id="bflV7CountdownTarget" type="datetime-local"><label class="bflReleaseCheck"><input id="bflV7CountdownPublic" type="checkbox"> Visible par tous les joueurs</label><div class="bflReleaseActions"><button type="button" class="primary" id="bflV7CountdownSave">Ajouter</button><button type="button" id="bflV7CountdownCancel" hidden>Annuler la modification</button></div><p id="bflV7CountdownFeedback" aria-live="polite"></p><h4>Comptes à rebours enregistrés</h4><div id="bflV7CountdownList">Chargement…</div>';
+  target.append(section);const q=id=>section.querySelector('#'+id);let editing=null;
+  const reset=()=>{editing=null;q('bflV7CountdownTitle').value='';q('bflV7CountdownDescription').value='';q('bflV7CountdownTarget').value='';q('bflV7CountdownPublic').checked=false;q('bflV7CountdownSave').textContent='Ajouter';q('bflV7CountdownCancel').hidden=true;};
+  const localValue=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):'';};
+  const load=async()=>{const h=q('bflV7CountdownList');h.textContent='Chargement…';const {data,error}=await sb.from('bfl_countdowns').select('id,title,description,target_at,is_public').order('target_at');if(error){h.textContent='Erreur de chargement : '+error.message;return;}h.replaceChildren();if(!data?.length){h.textContent='Aucun compte à rebours enregistré.';return;}for(const row of data){const card=document.createElement('article');card.className='bfl-social-row';const title=document.createElement('strong');title.textContent=row.title;const date=document.createElement('p');date.textContent=new Date(row.target_at).toLocaleString('fr-FR')+' · '+(row.is_public?'Public':'Staff');const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier';edit.onclick=()=>{editing=row.id;q('bflV7CountdownTitle').value=row.title||'';q('bflV7CountdownDescription').value=row.description||'';q('bflV7CountdownTarget').value=localValue(row.target_at);q('bflV7CountdownPublic').checked=!!row.is_public;q('bflV7CountdownSave').textContent='Enregistrer';q('bflV7CountdownCancel').hidden=false;q('bflV7CountdownTitle').scrollIntoView({behavior:'smooth',block:'center'});q('bflV7CountdownTitle').focus();};const del=document.createElement('button');del.type='button';del.textContent='Supprimer';del.onclick=async()=>{if(!confirm('Supprimer ce compte à rebours ?'))return;del.disabled=true;const {error:deleteError}=await sb.from('bfl_countdowns').delete().eq('id',row.id);if(deleteError){q('bflV7CountdownFeedback').textContent='Suppression impossible : '+deleteError.message;del.disabled=false;return;}if(editing===row.id)reset();await load();};card.append(title,date,edit,del);h.append(card);}};
+  q('bflV7CountdownCancel').onclick=reset;
+  q('bflV7CountdownSave').onclick=async()=>{const title=q('bflV7CountdownTitle').value.trim(),v=q('bflV7CountdownTarget').value;if(title.length<2||!v){q('bflV7CountdownFeedback').textContent='Le nom et la date/heure sont obligatoires.';return;}const targetDate=new Date(v);if(!Number.isFinite(targetDate.getTime())){q('bflV7CountdownFeedback').textContent='Date ou heure invalide.';return;}const button=q('bflV7CountdownSave');button.disabled=true;const payload={title,description:q('bflV7CountdownDescription').value.trim(),target_at:targetDate.toISOString(),is_public:q('bflV7CountdownPublic').checked,updated_by:uid()};const res=editing?await sb.from('bfl_countdowns').update(payload).eq('id',editing):await sb.from('bfl_countdowns').insert({...payload,created_by:uid()});button.disabled=false;if(res.error){q('bflV7CountdownFeedback').textContent='Enregistrement impossible : '+res.error.message;return;}q('bflV7CountdownFeedback').textContent=editing?'Compte à rebours modifié.':'Compte à rebours ajouté.';reset();await load();};
+  await load();
+ }"""
+    s=s[:start]+replacement+s[end:]
+    done.append("rebuild countdown manager with visible fields, cancel/edit/save/delete and explicit errors")
+else:
+    done.append("countdown manager replacement skipped: function boundary missing")
+
+# Make the version editor visibly react to Modify and focus its form.
+s=s.replace("edit.onclick=()=>{editing=index;version.value=entry.v||'';name.value=entry.title||'';date.value=bflLocalDateTime(entry.published_at);notes.value=(entry.notes||[]).join('\\\\n');body.querySelector('#bflReleaseJournalAdd').textContent='Enregistrer la version';};",
+"edit.onclick=()=>{editing=index;version.value=entry.v||'';name.value=entry.title||'';date.value=bflLocalDateTime(entry.published_at);notes.value=(entry.notes||[]).join('\\\\n');body.querySelector('#bflReleaseJournalAdd').textContent='Enregistrer la version';feedback.textContent='Modification de '+(entry.v||'cette version')+' : modifie les champs puis clique sur « Enregistrer la version ».';version.scrollIntoView({behavior:'smooth',block:'center'});version.focus();};",1)
+done.append("make version journal edit action scroll to and focus the populated editor")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
