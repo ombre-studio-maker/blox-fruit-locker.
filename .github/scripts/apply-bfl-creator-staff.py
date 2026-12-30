@@ -3050,6 +3050,30 @@ if old_event_focus_exact in s:
 else:
     done.append("calendar editor focus already present or exact source anchor changed")
 
+
+# Correctifs ciblés V7 — menu Owner unique, présence fiable et chemin Hellfire.
+old = "const bar=$id('bflHeaderActions')||document.querySelector('header .top')||document.querySelector('header');"
+new = "const bar=$id('bflHeaderActions');"
+if old not in s:
+    raise SystemExit("PATCH_ERROR: ancre du menu Owner introuvable")
+s = s.replace(old, new, 1)
+
+old = "const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');"
+new = "const statusAvailable=!!staffReady;"
+if old not in s:
+    raise SystemExit("PATCH_ERROR: ancre de présence staff introuvable")
+s = s.replace(old, new, 1)
+
+old = "if(fruit==='Gas'&&skin==='Hellfire')return './assets/hellfire.webp';"
+new = "if(fruit==='Gas'&&skin==='Hellfire')return new URL('./assets/hellfire.webp',document.baseURI).href;"
+if old not in s:
+    raise SystemExit("PATCH_ERROR: ancre image Hellfire introuvable")
+s = s.replace(old, new, 1)
+
+done.append("Owner: empêcher la création anticipée d’un second menu avant bflHeaderActions")
+done.append("Staff: se baser sur le statut SUBSCRIBED confirmé, sans dépendre de channel.state")
+done.append("Hellfire: résoudre l’image locale depuis document.baseURI")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
