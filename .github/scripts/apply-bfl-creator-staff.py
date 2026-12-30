@@ -2936,6 +2936,62 @@ try:
 except Exception as error:
     done.append("Hellfire local image unavailable; remote fallback retained: "+str(error)[:120])
 
+
+# V7 final bugfix pass: Owner access, calendar controls, presence and Hellfire path.
+# Create the Owner toolbar even if the header module initializes after role loading.
+old_quick_re = r"function bflEnsureReleaseQuickActions\(\)\{.*?window\.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;"
+new_quick_re = r"""function bflEnsureReleaseQuickActions(){let menu=$id('bflReleaseStaffMenu');const bar=$id('bflHeaderActions')||document.querySelector('header .top')||document.querySelector('header');if(!menu&&bar){menu=document.createElement('nav');menu.id='bflReleaseStaffMenu';menu.setAttribute('aria-label','Raccourcis Owner');menu.innerHTML='<button type="button" data-release-open="countdown">🕒 Gérer le compte à rebours</button><button type="button" data-release-open="journal">📁 Gérer le journal des versions</button><button type="button" data-release-open="scheduled_update">📅 Programmer une mise à jour</button><button type="button" data-release-open="review">📋 Demandes de publication</button>';if(bar.id==='bflHeaderActions')bar.insertAdjacentElement('afterend',menu);else bar.append(menu);}if(menu){menu.style.display=window.BFL_OWNER_ACCESS===true?'flex':'none';menu.style.flexWrap='wrap';menu.style.justifyContent='center';menu.style.gap='8px';menu.querySelectorAll('[data-release-open]').forEach(button=>{button.onclick=event=>{event.preventDefault();event.stopPropagation();if(typeof window.BFL_OPEN_RELEASE_MANAGER==='function')window.BFL_OPEN_RELEASE_MANAGER(button.dataset.releaseOpen);else alert('Le gestionnaire Owner n’est pas encore chargé. Recharge la page puis réessaie.');};});}return menu;}function bflRefreshReleaseAccess(){const staff=!!currentSession&&(currentRole==='owner'||currentIsPermanentOwner===true);window.BFL_OWNER_ACCESS=staff;const menu=bflEnsureReleaseQuickActions();if(menu){menu.hidden=!staff;menu.style.display=staff?'flex':'none';}const clock=$id('bflCountdownSettingsButton');if(clock)clock.hidden=!staff;const gear=$id('bflVersionSettingsButton');if(gear)gear.hidden=!staff;if(staff)bflRefreshReleaseRequestBadge();}window.BFL_REFRESH_RELEASE_ACCESS=bflRefreshReleaseAccess;"""
+import re
+s,quick_n=re.subn(old_quick_re,new_quick_re,s,count=1,flags=re.S)
+if quick_n!=1: done.append("FINAL BUGFIX WARNING: Owner quick-action function replacement did not match")
+else: done.append("Owner toolbar now creates in header fallback and always binds all four actions")
+
+# Keep the toolbar synchronized after the authoritative role context is refreshed.
+old_header="refreshBanAppealBadge();bflRefreshReleaseRequestBadge();const releaseMenu=$('bflReleaseStaffMenu')"
+new_header="refreshBanAppealBadge();bflRefreshReleaseRequestBadge();window.BFL_REFRESH_RELEASE_ACCESS?.();const releaseMenu=$('bflReleaseStaffMenu')"
+if old_header in s:
+    s=s.replace(old_header,new_header,1)
+    done.append("refresh Owner toolbar whenever header role state refreshes")
+else:
+    done.append("FINAL BUGFIX WARNING: header role refresh anchor not found")
+
+# The countdown renderer is synchronous; calling .catch on its return value threw.
+old_count="bflV7CountdownManager(body).catch(error=>{body.textContent='Gestion des comptes à rebours impossible : '+(error?.message||error);});"
+new_count="try{bflV7CountdownManager(body);}catch(error){body.textContent='Gestion des comptes à rebours impossible : '+(error?.message||error);}"
+if old_count in s:
+    s=s.replace(old_count,new_count,1)
+    done.append("remove invalid Promise.catch from synchronous countdown renderer")
+else:
+    done.append("FINAL BUGFIX WARNING: countdown renderer call anchor not found")
+
+# A viewer must never mark their own directory entry online merely by viewing it.
+old_presence="const statusAvailable=!!(staffReady||staffChannel?.state==='joined'||staffDirectory.length>0);\\n  const isOnline=x=>(staffIdentity(x)&&staffIdentity(x)===String(uid()))||(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"
+new_presence="const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');\\n  const isOnline=x=>(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"
+if old_presence in s:
+    s=s.replace(old_presence,new_presence,1)
+    done.append("staff online state now reflects shared realtime presence, not the current viewer")
+else:
+    done.append("FINAL BUGFIX WARNING: staff presence matching anchor not found")
+
+# Fix relative asset resolution on GitHub Pages project paths and remove duplicate fallback.
+s=s.replace("if(fruit==='Gas'&&skin==='Hellfire')return 'assets/hellfire.webp';","if(fruit==='Gas'&&skin==='Hellfire')return './assets/hellfire.webp';",1)
+duplicate_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';return;}\\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';return;}"
+single_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='https://bffr.fr/wiki/assets/img/hellfire/card-400.webp';return;}"
+if duplicate_fallback in s:
+    s=s.replace(duplicate_fallback,single_fallback,1)
+s=s.replace('referrerpolicy="no-referrer" referrerpolicy="no-referrer"','referrerpolicy="no-referrer"')
+done.append("correct Hellfire asset path for project subdirectory and clean duplicate fallback")
+
+# Make calendar edit mode visibly return focus to the form.
+old_event=" $e('bflEventSave').textContent='Enregistrer les modifications';$e('bflEventCancel').hidden=false;});"
+new_event=" $e('bflEventSave').textContent='Enregistrer les modifications';$e('bflEventCancel').hidden=false;$e('bflEventTitle').scrollIntoView({behavior:'smooth',block:'center'});$e('bflEventTitle').focus();});"
+if old_event in s:
+    s=s.replace(old_event,new_event,1)
+    done.append("calendar edit action scrolls to and focuses the event form")
+else:
+    done.append("FINAL BUGFIX WARNING: calendar edit handler anchor not found")
+
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
