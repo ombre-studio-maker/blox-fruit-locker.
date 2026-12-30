@@ -2766,6 +2766,49 @@ if journal_start>=0 and journal_end>journal_start:
 else:
     done.append("version journal normalization skipped: notes array not found")
 
+# Final integrity normalization for the generated V7 source.
+social_start=s.find('<script id="bfl-v16-social-ui">')
+social_end=s.find('</script>',social_start)
+if social_start>=0 and social_end>social_start:
+    social=s[social_start:social_end]
+    pattern=re.compile(r'(?ms)^ (?:async )?function ([A-Za-z_$][\\w$]*)\\s*\\(.*?^ \\}')
+    found=list(pattern.finditer(social))
+    groups={}
+    for match in found: groups.setdefault(match.group(1),[]).append(match)
+    remove=[]
+    for name,matches in groups.items():
+        if len(matches)>1:
+            keep=matches[-1] if name=='bflV7DisplayCountdowns' else matches[0]
+            remove.extend(m for m in matches if m is not keep)
+    for match in sorted(remove,key=lambda x:x.start(),reverse=True): social=social[:match.start()]+social[match.end():]
+    s=s[:social_start]+social+s[social_end:]
+    done.append('remove duplicate V7 helper declarations')
+live_start=s.find('async function bflLiveView(c){')
+live_end=s.find('\\nasync function showTab',live_start)
+if live_start>=0 and live_end>live_start:
+    live=s[live_start:live_end]
+    network_label="+' · '+(networks.join(', ')||'Réseau non précisé')"
+    while network_label+network_label in live: live=live.replace(network_label+network_label,network_label)
+    live=live.replace("</div><strong>'+esc(post.title)+'</strong><p>","</div><p>")
+    s=s[:live_start]+live+s[live_end:]
+    done.append('normalize BFL Live network display')
+s=s.replace("||role||'non trouvé'","||(typeof role==='string' and role.strip()?role:'Player')")
+journal_start=s.find('const BFL_VERSION_NOTES=[')
+journal_end=s.find('\\n ];',journal_start)
+if journal_start>=0 and journal_end>journal_start:
+    rows=s[journal_start:journal_end+3].splitlines()
+    seen_versions=set()
+    unique_rows=[]
+    for line in rows:
+        stripped=line.lstrip()
+        if stripped.startswith(\"{v:'\"):
+            version=stripped.split(\"'\",2)[1]
+            if version in seen_versions: continue
+            seen_versions.add(version)
+        unique_rows.append(line)
+    s=s[:journal_start]+'\\n'.join(unique_rows)+s[journal_end+3:]
+    done.append('deduplicate built-in version history')
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
