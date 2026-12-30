@@ -3002,6 +3002,25 @@ if presence_n == 1:
 else:
     done.append("FINAL BUGFIX WARNING: realtime staff presence regex did not match")
 
+
+# V7 final follow-up: use literal multiline replacement for presence and focus calendar edit form.
+presence_re = r"const statusAvailable=!!\((?:staffReady\|\|staffChannel\?\.state==='joined'\|\|staffDirectory\.length>0|staffReady\|\|staffChannel\?\.state==='joined')\);\s*const isOnline=x=>[^;]+;"
+presence_new = """const statusAvailable=!!(staffReady&&staffChannel?.state==='joined');
+  const isOnline=x=>(staffIdentity(x)&&onlineIds.has(staffIdentity(x)))||onlineKeys.has(key(x));"""
+s, presence_n = re.subn(presence_re, lambda _: presence_new, s, count=1)
+if presence_n == 1:
+    done.append("finalize staff presence using only shared realtime identities")
+else:
+    done.append("FINAL BUGFIX WARNING: final presence replacement did not match")
+
+calendar_re = r"(\$e\('bflEventSave'\)\.textContent='Enregistrer les modifications';\$e\('bflEventCancel'\)\.hidden=false;)(\}\);host\.querySelectorAll\('\[data-event-delete'\]\))"
+calendar_new = r"\1$e('bflEventTitle').scrollIntoView({behavior:'smooth',block:'center'});$e('bflEventTitle').focus();\2"
+s, calendar_n = re.subn(calendar_re, calendar_new, s, count=1)
+if calendar_n == 1:
+    done.append("focus calendar edit form after selecting an event")
+else:
+    done.append("FINAL BUGFIX WARNING: final calendar edit replacement did not match")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
