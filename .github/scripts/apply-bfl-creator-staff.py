@@ -121,7 +121,7 @@ rep(
  return customSkinImages[skinImageKey(fruit,skin)]||original||'';
 }''',
 '''function getSkinImage(fruit,skin,original){
- if(fruit==='Gas'&&skin==='Hellfire')return 'new URL('./assets/hellfire.webp',document.baseURI).href';
+ if(fruit==='Gas'&&skin==='Hellfire')return original||'./assets/hellfire.webp';
  if(fruit==='Tiger'&&skin==='Werewolf')return original||'https://bffr.fr/wiki/assets/img/werewolf/card-400.webp';
  return customSkinImages[skinImageKey(fruit,skin)]||original||'';
 }''',
@@ -2913,8 +2913,8 @@ s=s.replace("const isOnline=x=>(x.user_id&&onlineIds.has(String(x.user_id)))||on
 s=s.replace("async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','influenceur'].includes(role)){", "async function trackStaffPresence(){if(!staffChannel||!(staffReady||staffChannel.state==='joined')||!session||!['admin','owner','testeur','influenceur'].includes(normalizeStaffRole(role))){")
 s=s.replace("await staffChannel.track({user_id:uid(),role,username,online_at:new Date().toISOString()});", "await staffChannel.track({user_id:uid(),userId:uid(),role:normalizeStaffRole(role),username,display_name:username,online_at:new Date().toISOString()});renderStaffPresence();")
 s=s.replace("if(staffChannel&&staffPresenceUserId===currentId&&!['errored','closed'].includes(staffChannel.state))return;", "if(staffChannel&&staffPresenceUserId===currentId&&!['errored','closed','channel_error','timed_out'].includes(String(staffChannel.state||'').toLowerCase()))return;")
-s=s.replace("if(fruit==='Gas'&&skin==='Hellfire')return 'new URL('./assets/hellfire.webp',document.baseURI).href';", "if(fruit==='Gas'&&skin==='Hellfire')return 'assets/hellfire.webp';")
-s=s.replace("function bflSkinImageFallback(img){\n if(!img)return;", "function bflSkinImageFallback(img){\n if(!img)return;\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='new URL('./assets/hellfire.webp',document.baseURI).href';return;}")
+s=s.replace("if(fruit==='Gas'&&skin==='Hellfire')return original||'./assets/hellfire.webp';", "if(fruit==='Gas'&&skin==='Hellfire')return 'assets/hellfire.webp';")
+s=s.replace("function bflSkinImageFallback(img){\n if(!img)return;", "function bflSkinImageFallback(img){\n if(!img)return;\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='./assets/hellfire.webp';return;}")
 s=s.replace('onerror="bflSkinImageFallback(this)"', 'referrerpolicy="no-referrer" onerror="bflSkinImageFallback(this)"')
 done.append("repair Owner quick-action visibility and all Owner manager authorization guards")
 done.append("normalize staff presence identities, role aliases and self-presence")
@@ -2925,7 +2925,7 @@ try:
     import urllib.request
     hellfire_path=Path("assets/hellfire.webp")
     hellfire_path.parent.mkdir(parents=True,exist_ok=True)
-    request=urllib.request.Request("new URL('./assets/hellfire.webp',document.baseURI).href",headers={"User-Agent":"Mozilla/5.0 (compatible; BloxFruitsLockerBuild/1.0)","Referer":"https://bffr.fr/"})
+    request=urllib.request.Request("https://bffr.fr/wiki/assets/img/hellfire/card-400.webp",headers={"User-Agent":"Mozilla/5.0 (compatible; BloxFruitsLockerBuild/1.0)","Referer":"https://bffr.fr/"})
     with urllib.request.urlopen(request,timeout=20) as response:
         hellfire_bytes=response.read(2_000_000)
     if len(hellfire_bytes)>1000 and hellfire_bytes[:4]==b"RIFF" and hellfire_bytes[8:12]==b"WEBP":
@@ -2975,8 +2975,8 @@ else:
 
 # Fix relative asset resolution on GitHub Pages project paths and remove duplicate fallback.
 s=s.replace("if(fruit==='Gas'&&skin==='Hellfire')return 'assets/hellfire.webp';","if(fruit==='Gas'&&skin==='Hellfire')return './assets/hellfire.webp';",1)
-duplicate_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='new URL('./assets/hellfire.webp',document.baseURI).href';return;}\\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='new URL('./assets/hellfire.webp',document.baseURI).href';return;}"
-single_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='new URL('./assets/hellfire.webp',document.baseURI).href';return;}"
+duplicate_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='./assets/hellfire.webp';return;}\\n if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='./assets/hellfire.webp';return;}"
+single_fallback="if(img.dataset.fruit==='Gas'&&img.dataset.skin==='Hellfire'&&img.dataset.hellfireRemoteTried!=='1'){img.dataset.hellfireRemoteTried='1';img.src='./assets/hellfire.webp';return;}"
 if duplicate_fallback in s:
     s=s.replace(duplicate_fallback,single_fallback,1)
 s=s.replace('referrerpolicy="no-referrer" referrerpolicy="no-referrer"','referrerpolicy="no-referrer"')
