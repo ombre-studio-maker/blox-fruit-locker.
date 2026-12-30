@@ -2722,6 +2722,50 @@ if "if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file
 if "screenshot.value='';" not in s:
     s=s.replace("status.textContent='Compte-rendu envoyé à l’Owner.';msg.value='';tasks.forEach", "status.textContent='Compte-rendu envoyé à l’équipe.';msg.value='';screenshot.value='';tasks.forEach",1)
 
+
+# Final V7 version-journal normalization: preserve every confirmed version and remove duplicate V7 entries.
+journal_start=s.find("const BFL_VERSION_NOTES=[")
+journal_end=s.find("];",journal_start)
+if journal_start>=0 and journal_end>journal_start:
+    journal_lines=s[journal_start:journal_end+2].splitlines()
+    out=[]
+    seen=set()
+    inserted_missing=False
+    missing=[
+      "  {v:'v5.9.4',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.9.3',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.9.2',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.9.1',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.8',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.7',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},",
+      "  {v:'v5.6',notes:['Version confirmée dans l’historique demandé. Les détails exacts de ses nouveautés ne sont pas présents dans les archives actuellement accessibles ; à compléter sans inventer.']},"
+    ]
+    for line in journal_lines:
+        stripped=line.lstrip()
+        if stripped.startswith("{v:'"):
+            version=stripped.split("'",2)[1]
+            if version in seen:
+                continue
+            seen.add(version)
+            if version=='V7':
+                line="  {v:'V7',title:'Version privée V7',visibility:'private',notes:['Quatre panneaux Staff complets : Admin, Owner, Testeur et Influenceur, avec accès selon le rôle.','Quatre raccourcis Owner sur l’accueil pour le compte à rebours, le journal des versions, la programmation des mises à jour et les demandes de publication.','Rôle Influenceur remplaçant YouTubeur dans les interfaces, missions et présence Staff ; choix du réseau social pour les publications et présentations.','BFL Live et notifications Staff pour les publications ; demandes de publication privées réservées à l’Owner.','Calendrier multi-événements jusqu’à 30 entrées, avec dates de début et de fin, et comptes à rebours nommés multiples.','Récompenses et missions Testeur/Influenceur, gestion des présentations et historique des récompenses.','Signalements Testeur avec captures privées, suivi des bugs dans l’Admin Panel et propositions de collaboration Influenceur avec notifications.','Améliorations de sécurité, de gestion des comptes, du journal des versions et de l’interface.']},"
+            elif version=='V6.5':
+                line="  {v:'V6.5',title:'Version privée V6.5',visibility:'private',notes:['Organisation du Staff en ligne par rôle et accès privés réservés aux membres autorisés.','Gestion Owner des bannissements, demandes de débanissement, décisions de recours et restauration des comptes archivés.','Correction de la suppression de compte avec réauthentification fraîche, vérification de l’identité du compte et protection du compte Owner.','Préparation de publication privée avec file Owner, décisions individuelles et garde-fous empêchant toute mise en ligne automatique.','Les changements V6.5 restent privés jusqu’à l’action explicite « Mettre en ligne » de l’Owner.']},"
+            elif version=='V6':
+                line="  {v:'V6',title:'Version privée V6',visibility:'private',notes:['Phase de test privée réservée au Staff autorisé ; les autres joueurs continuent de voir la version publique V5.5.','Préparation et vérification des panneaux Staff et des fonctionnalités de compte, collection, échanges et builds.','Les nouveautés V6 ne deviennent publiques qu’après validation et action explicite de l’Owner.']},"
+            elif version=='v5.0':
+                line=line.replace("v:'v5.0'","v:'V5'",1)
+            if version=='v5.5' and not inserted_missing:
+                out.extend(missing)
+                inserted_missing=True
+        out.append(line)
+    if not inserted_missing:
+        out.extend(missing)
+    s=s[:journal_start]+"\n".join(out)+s[journal_end+2:]
+    done.append("restore complete ordered V5.6–V5.9.4 journal slots, expand V6/V6.5/V7 notes and deduplicate entries")
+else:
+    done.append("version journal normalization skipped: notes array not found")
+
 p.write_text(s,encoding="utf-8")
 print("PATCH_OK",done)
 
