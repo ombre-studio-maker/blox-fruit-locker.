@@ -26,7 +26,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
  }
  async function installPhoneProfile(doc){
   const host=doc.getElementById('bflAccountProfile');
-  if(!host||host.dataset.v8PhoneReady==='1'||!host.querySelector('#bflProfileSave'))return;
+  if(!host||!host.querySelector('#bflProfileSave'))return;if(host.dataset.v8PhoneReady==='1'&&host.querySelector('#bflV8PhoneSave'))return;
   const client=frame.contentWindow.lockerSupabase;
   if(!client)return;
   host.dataset.v8PhoneReady='1';
@@ -121,11 +121,34 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
   new MutationObserver(sync).observe(header,{attributes:true,attributeFilter:['class']});
   const marker=doc.createElement('meta');marker.id='bfl-v8-menu-patch';doc.head.appendChild(marker);sync();
  }
+ function installStaffStatus(doc){
+  const box=doc.getElementById('bflStaffOnlineList');
+  if(!box||box.dataset.v8StatusPatch==='1')return;
+  box.dataset.v8StatusPatch='1';
+  const refresh=()=>{
+   let online=0,offline=0;
+   box.querySelectorAll('.staff-line').forEach(row=>{
+    const state=[...row.querySelectorAll('.bfl-social-muted')].find(el=>['En ligne','Inactif','Hors ligne'].includes(el.textContent.trim()));
+    if(!state)return;
+    const dot=state.querySelector('span');
+    if(state.textContent.trim()==='Inactif'){
+     state.childNodes.forEach(node=>{if(node.nodeType===3)node.textContent=node.textContent.replace('Inactif','Hors ligne');});
+     if(dot)dot.style.background='#e04b4b';
+    }
+    if(state.textContent.trim()==='En ligne'){online++;if(dot)dot.style.background='#25c56a';}
+    else if(state.textContent.trim()==='Hors ligne'){offline++;if(dot)dot.style.background='#e04b4b';}
+   });
+   const summary=box.querySelector(':scope > .bfl-social-muted');
+   if(summary&&box.querySelector('.staff-line'))summary.textContent=online+' en ligne · '+offline+' hors ligne';
+  };
+  new MutationObserver(refresh).observe(box,{childList:true,subtree:true,characterData:true});
+  refresh();
+ }
  function install(){
   try{
    const doc=frame.contentDocument;
    if(!doc||doc.readyState!=='complete')return;
-   installMenu(doc);installLogin(doc);installPhoneProfile(doc);
+   installMenu(doc);installLogin(doc);installPhoneProfile(doc);installStaffStatus(doc);
    const observer=new MutationObserver(()=>{installLogin(doc);installPhoneProfile(doc);});
    observer.observe(doc.body,{childList:true,subtree:true});
   }catch(error){console.error('BFL V8 setup:',error);}
