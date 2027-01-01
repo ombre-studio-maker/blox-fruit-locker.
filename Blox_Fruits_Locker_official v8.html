@@ -19,10 +19,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
   try{const el=frame.contentDocument.getElementById('bflCloudStatus');if(el)el.textContent=message;}catch(_){}
  }
  function normalizePhone(value){
-  let p=String(value||'').trim().replace(/[\\s().-]/g,'');
+  let p=String(value||'').trim().replace(/[\s().-]/g,'');
   if(p.startsWith('00'))p='+'+p.slice(2);
   if(/^0[1-9][0-9]{8}$/.test(p))p='+33'+p.slice(1);
-  return /^\\+[1-9][0-9]{7,14}$/.test(p)?p:null;
+  return /^\+[1-9][0-9]{7,14}$/.test(p)?p:null;
  }
  async function installPhoneProfile(doc){
   const host=doc.getElementById('bflAccountProfile');
