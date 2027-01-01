@@ -139,7 +139,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
     else if(state.textContent.trim()==='Hors ligne'){offline++;if(dot)dot.style.background='#e04b4b';}
    });
    const summary=box.querySelector(':scope > .bfl-social-muted');
-   if(summary&&box.querySelector('.staff-line'))summary.textContent=online+' en ligne · '+offline+' hors ligne';
+   if(summary&&box.querySelector('.staff-line')){const next=online+' en ligne · '+offline+' hors ligne';if(summary.textContent!==next)summary.textContent=next;}
   };
   new MutationObserver(refresh).observe(box,{childList:true,subtree:true,characterData:true});
   refresh();
@@ -149,7 +149,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
    const doc=frame.contentDocument;
    if(!doc||doc.readyState!=='complete')return;
    installMenu(doc);installLogin(doc);installPhoneProfile(doc);installStaffStatus(doc);
-   const observer=new MutationObserver(()=>{installLogin(doc);installPhoneProfile(doc);});
+   const observer=new MutationObserver(()=>{installLogin(doc);installPhoneProfile(doc);installStaffStatus(doc);});
    observer.observe(doc.body,{childList:true,subtree:true});
   }catch(error){console.error('BFL V8 setup:',error);}
  }
