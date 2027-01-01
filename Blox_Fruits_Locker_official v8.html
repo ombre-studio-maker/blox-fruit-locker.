@@ -15,32 +15,116 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
 <script>
 (function(){
  const frame=document.getElementById('bfl-v8-app');
+ function status(message){
+  try{const el=frame.contentDocument.getElementById('bflCloudStatus');if(el)el.textContent=message;}catch(_){}
+ }
+ function normalizePhone(value){
+  let p=String(value||'').trim().replace(/[\\s().-]/g,'');
+  if(p.startsWith('00'))p='+'+p.slice(2);
+  if(/^0[1-9][0-9]{8}$/.test(p))p='+33'+p.slice(1);
+  return /^\\+[1-9][0-9]{7,14}$/.test(p)?p:null;
+ }
+ async function installPhoneProfile(doc){
+  const host=doc.getElementById('bflAccountProfile');
+  if(!host||host.dataset.v8PhoneReady==='1'||!host.querySelector('#bflProfileSave'))return;
+  const client=frame.contentWindow.lockerSupabase;
+  if(!client)return;
+  host.dataset.v8PhoneReady='1';
+  const saveButton=doc.createElement('button');
+  saveButton.type='button';saveButton.id='bflV8PhoneSave';saveButton.className='primary';
+  saveButton.textContent='Enregistrer le numéro de téléphone';
+  const label=doc.createElement('label');
+  label.htmlFor='bflV8Phone';label.textContent='Numéro de téléphone (facultatif, pour se connecter)';
+  const input=doc.createElement('input');
+  input.id='bflV8Phone';input.type='tel';input.autocomplete='tel';
+  input.placeholder='Ex. +33 6 12 34 56 78 ou 06 12 34 56 78';
+  input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:10px;border:1px solid #53677f;border-radius:9px;background:#0d1928;color:inherit;font:inherit';
+  const anchor=host.querySelector('#bflProfileSave');
+  host.insertBefore(label,anchor);host.insertBefore(input,anchor);host.insertBefore(saveButton,anchor);
+  try{
+   const {data:userData}=await client.auth.getUser();
+   const userId=userData?.user?.id;
+   if(userId){
+    const {data}=await client.from('bfl_account_contacts').select('phone_e164').eq('user_id',userId).maybeSingle();
+    if(data?.phone_e164)input.value=data.phone_e164;
+   }
+  }catch(error){console.warn('Chargement du numéro de contact impossible',error);}
+  saveButton.addEventListener('click',async()=>{
+   saveButton.disabled=true;saveButton.textContent='Enregistrement…';
+   try{
+    const {data:userData,error:userError}=await client.auth.getUser();
+    if(userError||!userData?.user?.id)throw new Error('Connecte-toi pour enregistrer ton numéro.');
+    const raw=input.value.trim();
+    if(!raw){
+     const {error}=await client.from('bfl_account_contacts').delete().eq('user_id',userData.user.id);
+     if(error)throw error;
+     status('Numéro de téléphone supprimé de ton compte.');
+    }else{
+     const phone=normalizePhone(raw);
+     if(!phone)throw new Error('Numéro invalide. Utilise le format international (+33…) ou un numéro français à 10 chiffres.');
+     const {error}=await client.from('bfl_account_contacts').upsert({user_id:userData.user.id,phone_e164:phone,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+     if(error&&error.code==='23505')throw new Error('Ce numéro est déjà associé à un autre compte.');
+     if(error)throw error;
+     input.value=phone;status('Numéro enregistré. Tu peux maintenant l’utiliser avec ton mot de passe.');
+    }
+   }catch(error){status('Enregistrement du numéro impossible : '+(error?.message||error));}
+   finally{saveButton.disabled=false;saveButton.textContent='Enregistrer le numéro de téléphone';}
+  });
+ }
+ function installLogin(doc){
+  const login=doc.getElementById('bflLogin');
+  if(!login||login.dataset.v8PhoneLogin==='1')return;
+  login.dataset.v8PhoneLogin='1';
+  const field=doc.getElementById('bflAuthEmail');
+  if(field){field.placeholder='E-mail, pseudonyme ou numéro de téléphone';field.autocomplete='username tel';}
+  login.addEventListener('click',async event=>{
+   const identifier=String(field?.value||'').trim();
+   const digits=(identifier.match(/[0-9]/g)||[]).length;
+   const looksLikePhone=(identifier.startsWith('+')||identifier.startsWith('00')||/^0[1-9]/.test(identifier))&&digits>=8;
+   if(!looksLikePhone)return;
+   event.preventDefault();event.stopImmediatePropagation();
+   const password=doc.getElementById('bflAuthPassword')?.value||'';
+   if(!password){status('Saisis ton mot de passe.');return;}
+   const client=frame.contentWindow.lockerSupabase;
+   if(!client){status('Service de connexion indisponible.');return;}
+   login.disabled=true;status('Connexion avec ton numéro de téléphone…');
+   try{
+    const {data,error}=await client.functions.invoke('bfl-username-login',{body:{phone:identifier,password}});
+    if(error||!data?.session?.access_token||!data?.session?.refresh_token)throw new Error('Numéro ou mot de passe incorrect.');
+    const {error:setError}=await client.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+    if(setError)throw setError;
+    status('Connexion réussie.');
+   }catch(error){status('Connexion impossible : '+(error?.message||'identifiants incorrects ou service indisponible.'));}
+   finally{login.disabled=false;}
+  },true);
+ }
+ function installMenu(doc){
+  if(doc.getElementById('bfl-v8-menu-patch'))return;
+  const header=doc.querySelector('header'),top=header&&header.querySelector('.top');
+  const menu=doc.getElementById('menuOpen'),toggle=doc.getElementById('bflV6HeaderToggle');
+  if(!header||!top||!menu||!toggle)return;
+  function sync(){
+   const collapsed=header.classList.contains('bfl-v6-header-collapsed');
+   if(collapsed&&menu.parentElement===top)header.insertBefore(menu,top);
+   else if(!collapsed&&menu.parentElement!==top)top.appendChild(menu);
+   menu.style.setProperty('position','fixed','important');
+   menu.style.setProperty('top','16px','important');
+   menu.style.setProperty('right','16px','important');
+   menu.style.setProperty('z-index','10050','important');
+   menu.style.setProperty('display','inline-flex','important');
+  }
+  toggle.addEventListener('click',()=>setTimeout(sync,0));
+  new MutationObserver(sync).observe(header,{attributes:true,attributeFilter:['class']});
+  const marker=doc.createElement('meta');marker.id='bfl-v8-menu-patch';doc.head.appendChild(marker);sync();
+ }
  function install(){
   try{
    const doc=frame.contentDocument;
-   if(!doc||doc.getElementById('bfl-v8-menu-patch'))return;
-   const header=doc.querySelector('header');
-   const top=header&&header.querySelector('.top');
-   const menu=doc.getElementById('menuOpen');
-   const toggle=doc.getElementById('bflV6HeaderToggle');
-   if(!header||!top||!menu||!toggle)return;
-   function sync(){
-    const collapsed=header.classList.contains('bfl-v6-header-collapsed');
-    if(collapsed&&menu.parentElement===top)header.insertBefore(menu,top);
-    else if(!collapsed&&menu.parentElement!==top)top.appendChild(menu);
-    menu.style.setProperty('position','fixed','important');
-    menu.style.setProperty('top','16px','important');
-    menu.style.setProperty('right','16px','important');
-    menu.style.setProperty('z-index','10050','important');
-    menu.style.setProperty('display','inline-flex','important');
-   }
-   toggle.addEventListener('click',()=>setTimeout(sync,0));
-   new MutationObserver(sync).observe(header,{attributes:true,attributeFilter:['class']});
-   const marker=doc.createElement('meta');
-   marker.id='bfl-v8-menu-patch';
-   doc.head.appendChild(marker);
-   sync();
-  }catch(error){console.error('BFL V8 menu patch:',error);}
+   if(!doc||doc.readyState!=='complete')return;
+   installMenu(doc);installLogin(doc);installPhoneProfile(doc);
+   const observer=new MutationObserver(()=>{installLogin(doc);installPhoneProfile(doc);});
+   observer.observe(doc.body,{childList:true,subtree:true});
+  }catch(error){console.error('BFL V8 setup:',error);}
  }
  frame.addEventListener('load',install);
  if(frame.contentDocument&&frame.contentDocument.readyState==='complete')install();
