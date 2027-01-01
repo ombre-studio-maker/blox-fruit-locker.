@@ -105,13 +105,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a}
   if(!header||!top||!menu||!toggle)return;
   function sync(){
    const collapsed=header.classList.contains('bfl-v6-header-collapsed');
-   if(collapsed&&menu.parentElement===top)header.insertBefore(menu,top);
-   else if(!collapsed&&menu.parentElement!==top)top.appendChild(menu);
-   menu.style.setProperty('position','fixed','important');
-   menu.style.setProperty('top','16px','important');
-   menu.style.setProperty('right','16px','important');
-   menu.style.setProperty('z-index','10050','important');
-   menu.style.setProperty('display','inline-flex','important');
+   if(collapsed){
+    if(menu.parentElement!==header)header.insertBefore(menu,top);
+    menu.style.setProperty('position','fixed','important');
+    menu.style.setProperty('top','16px','important');
+    menu.style.setProperty('right','16px','important');
+    menu.style.setProperty('z-index','10050','important');
+    menu.style.setProperty('display','inline-flex','important');
+   }else{
+    if(menu.parentElement!==top)top.appendChild(menu);
+    ['position','top','right','z-index','display'].forEach(property=>menu.style.removeProperty(property));
+   }
   }
   toggle.addEventListener('click',()=>setTimeout(sync,0));
   new MutationObserver(sync).observe(header,{attributes:true,attributeFilter:['class']});
